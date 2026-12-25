@@ -1,7 +1,10 @@
 import assert from 'node:assert/strict'
+import { createHash } from 'node:crypto'
+import { setImmediate as nextTurn } from 'node:timers/promises'
 import { test } from 'node:test'
 import { gzipSync } from 'node:zlib'
 import {
+  AbortError,
   PayV2Client,
   RequestValidationError,
   ResponseValidationError,
@@ -10,10 +13,10 @@ import {
 } from '../../src/v2/index.js'
 import { config } from '../v2-helpers.js'
 
-function client(bytes: Buffer) {
+function client(bytes: Buffer, headers: Record<string, string> = {}) {
   const transport = {
     async send() {
-      return new Response(Uint8Array.from(bytes))
+      return new Response(Uint8Array.from(bytes), { headers })
     },
   }
   return new PayV2Client({
@@ -39,6 +42,77 @@ const funds = [
 ].join('\n')
 const day = { bill_date: '20261201' }
 const compressed = { ...day, tar_type: 'GZIP' as const }
+
+test('资金账单核对文件或解压原文的完整摘要，响应头只返回通过核对的值', async () => {
+  const raw = Buffer.from(funds)
+  const gzip = gzipSync(raw)
+  const digest = (data: Buffer) => 'SHA=' + createHash('sha1').update(data).digest('hex')
+  const params = { ...day, account_type: 'Basic' as const }
+  for (const [bytes, options] of [
+    [raw, params],
+    [gzip, { ...compressed, ...params }],
+  ] as const) {
+    const absent = await client(bytes).bills.fundFlow(options).withResponse()
+    assert.equal(absent.response.headers.get('digest'), null)
+    for (const value of [digest(bytes), digest(raw).toUpperCase()]) {
+      const pay = client(bytes, { Digest: value, 'Set-Cookie': 'private' })
+      const { data, response } = await pay.bills.fundFlow(options).withResponse()
+      assert.deepEqual(data, bytes)
+      assert.deepEqual([...response.headers], [['digest', value]])
+    }
+    for (const value of [
+      '',
+      'SHA=bad',
+      'private',
+      digest(raw.subarray(0, -1)),
+      digest(raw) + ', ' + digest(raw),
+    ]) {
+      await assert.rejects(client(bytes, { Digest: value }).bills.fundFlow(options), {
+        name: 'ResponseValidationError',
+        operation: 'v2.bills.fundFlow',
+      })
+    }
+  }
+  const xml = Buffer.from(
+    '<xml><return_code>FAIL</return_code><error_code>20001</error_code></xml>',
+  )
+  await assert.rejects(client(xml, { Digest: 'bad' }).bills.fundFlow(params), V2APIError)
+  const other = await client(Buffer.from(trade), { Digest: digest(raw) })
+    .bills.trade(day)
+    .withResponse()
+  assert.equal(other.response.headers.get('digest'), null)
+})
+
+test('大账单分批校验时让出事件循环，支持取消并继续校验尾部汇总', async () => {
+  const [header, row, , summary] = funds.split('\n')
+  const bytes = Buffer.from(
+    [header, (row + '\n').repeat(2000) + summary, '2000,2000,2400,0,0'].join('\n'),
+  )
+  let yielded = false
+  const tick = nextTurn().then(() => {
+    yielded = true
+  })
+  await validateV2Bill('fundFlow', bytes)
+  assert.equal(yielded, true)
+  await tick
+  const controller = new AbortController()
+  setImmediate(() => controller.abort(new Error('private')))
+  const options = { signal: controller.signal }
+  await assert.rejects(validateV2Bill('fundFlow', bytes, options), {
+    name: 'AbortError',
+    operation: 'v2.bills.validate',
+    message: '调用已取消',
+  })
+  await assert.rejects(validateV2Bill('fundFlow', gzipSync(bytes), options), AbortError)
+  await assert.rejects(
+    validateV2Bill('fundFlow', bytes, { signal: {} as AbortSignal }),
+    RequestValidationError,
+  )
+  await assert.rejects(
+    validateV2Bill('fundFlow', Buffer.from(bytes.toString().replace('2400,0,0', '2399,0,0'))),
+    ResponseValidationError,
+  )
+})
 
 test('下载检查当前账单种类和压缩格式，原始字节保持不变，兼容历史交易表头', async () => {
   const legacy = Buffer.from(

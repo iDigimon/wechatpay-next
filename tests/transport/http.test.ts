@@ -3,6 +3,7 @@ import { createServer, type RequestListener } from 'node:http'
 import assert from 'node:assert/strict'
 import { once } from 'node:events'
 import type { AddressInfo } from 'node:net'
+import pkg from '../../package.json' with { type: 'json' }
 import WeChatPay, {
   AbortError,
   APIError,
@@ -27,6 +28,30 @@ async function local(t: TestContext, handle: RequestListener) {
   })
   return new RequestsTransport('http://127.0.0.1:' + (server.address() as AddressInfo).port)
 }
+
+const userAgent = 'wechatpay-next/' + pkg.version
+
+test('全部直连和服务商路由在 HTTP 接收端携带当前包版本', async (t) => {
+  const defaults = routes.filter((row) => row.variant === 'default')
+  const observed: (string | undefined)[] = []
+  const transport = await local(t, (req, res) => {
+    req.resume()
+    const row = defaults[observed.length]!
+    observed.push(req.headers['user-agent'])
+    const raw = row.success === null ? '' : JSON.stringify(row.success)
+    res.writeHead(raw ? 200 : 204, headersFor(raw)).end(raw)
+  })
+  const merchant = new WeChatPay({ ...config, transport })
+  const partner = new PartnerClient({ ...config, transport })
+  for (const row of defaults) {
+    const pay = row.id.startsWith('v3.partner.') ? partner : merchant
+    await run(pay, row.id, row.params)
+  }
+  assert.deepEqual(
+    observed,
+    defaults.map(() => userAgent),
+  )
+})
 
 test('回环端验证原始路径、UTF-8 正文和真实签名', async (t) => {
   const received: { url: string; headers: Record<string, string>; body: Buffer; method: string }[] =
@@ -265,12 +290,13 @@ test('回环 GET 重试按实际请求重新签名和观测，421 直接上报',
 
 test('传输实现可明确标记临时故障，包括在读取流时发生的故障', async () => {
   for (const stage of ['send', 'read']) {
-    let count = 0
+    const agents: (string | undefined)[] = []
     const pay = new WeChatPay({
       ...config,
       transport: {
-        async send() {
-          if (++count === 2) return reply(unpaid)
+        async send(request) {
+          agents.push(request.headers['User-Agent'])
+          if (agents.length === 2) return reply(unpaid)
           const error = new ConnectionError('transport', true)
           if (stage === 'send') throw error
           const stream = new ReadableStream({
@@ -283,7 +309,36 @@ test('传输实现可明确标记临时故障，包括在读取流时发生的�
       },
     })
     await pay.transactions.get(query, { maxRetries: 1 })
-    assert.equal(count, 2)
+    assert.deepEqual(agents, [userAgent, userAgent])
+  }
+})
+
+test('发送和读流的连接错误保留 retryable，并使用与观测事件相同的操作名', async () => {
+  for (const stage of ['send', 'read']) {
+    for (const retryable of [true, false]) {
+      const observed: RequestDetails[] = []
+      const original = new ConnectionError('adapter', retryable)
+      const pay = new WeChatPay({
+        ...config,
+        onRequest: (event) => observed.push(event),
+        transport: {
+          async send() {
+            if (stage === 'send') throw original
+            const stream = new ReadableStream({ start: (controller) => controller.error(original) })
+            return new Response(stream, { headers: headersFor('') })
+          },
+        },
+      })
+      await assert.rejects(pay.transactions.get(query), (error) => {
+        assert(error instanceof ConnectionError)
+        assert.notEqual(error, original)
+        assert.equal(error.retryable, retryable)
+        assert.equal(error.operation, routes[0]!.id)
+        assert.equal(observed[0]?.operation, error.operation)
+        assert.equal(observed[0]?.status, stage === 'send' ? undefined : 200)
+        return true
+      })
+    }
   }
 })
 

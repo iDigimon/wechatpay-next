@@ -11,10 +11,12 @@ export interface Repository {
   commitOnce(event: Event): Promise<void>
 }
 /** HTTP 路由应固定选择场景，限制请求体大小并拒绝重复签名头。 */
-export async function receive(
-  notifications: Notifications,
+export async function receive<R extends NotificationRequest>(
+  notifications: Pick<Notifications, 'acknowledge' | 'reject'> & {
+    parse: (request: NoInfer<R>) => Promise<Event>
+  },
   store: Repository,
-  request: NotificationRequest,
+  request: R & Record<Exclude<keyof R, keyof NotificationRequest>, never>,
 ): Promise<NotificationReply> {
   try {
     const event = await notifications.parse(request)

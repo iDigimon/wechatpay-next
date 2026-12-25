@@ -21,14 +21,21 @@ export interface V2Transport {
   /** 只向指定源发送一次，不跟随重定向。签名和报文不得写日志。 */
   send(request: V2TransportRequest): Promise<Response>
 }
-export interface V2TransportOptions {
-  /** 双向 TLS 凭据，仅用于声明需要商户证书的接口。 */
-  certificate?: V2Certificate
+export type V2TransportOptions = {
   /** 可信的普通请求传输。 */
   transport?: V2Transport
-  /** 已配置商户双向 TLS 的专用传输，与 certificate 二选一。 */
-  certificateTransport?: V2Transport
-}
+} & (
+  | {
+      /** 双向 TLS 凭据，仅用于声明需要商户证书的接口。 */
+      certificate?: V2Certificate
+      certificateTransport?: never
+    }
+  | {
+      certificate?: never
+      /** 已配置商户双向 TLS 的专用传输，与 certificate 二选一。 */
+      certificateTransport: V2Transport
+    }
+)
 
 function certificateOptions(input: V2Certificate): SecureContextOptions {
   try {

@@ -2,7 +2,7 @@ import type { Merchant } from '../auth/merchant.js'
 import { systemSources, validAppId, type Sources } from '../auth/shared.js'
 import { ConfigurationError, RequestValidationError } from '../core/errors.js'
 import { validPrepayId } from '../resources/formats.js'
-import { isRecord } from '../resources/input.js'
+import { hasOnlyDataFields, isRecord } from '../resources/input.js'
 
 export type PaymentChannel = 'jsapi' | 'miniapp'
 export interface PaymentParams<C extends PaymentChannel = PaymentChannel> {
@@ -45,11 +45,8 @@ export class Frontend<P extends PaymentParams = PaymentParams> {
     let appId = this.#merchant.appId
     if (!appId) throw new ConfigurationError(operation, 'appId', 'missing_app_id')
     if (!isRecord(params)) throw new RequestValidationError(operation, 'params')
-    if (
-      Object.keys(params).some(
-        (k) => k !== 'channel' && k !== 'prepay_id' && !(partner && k === 'sub_appid'),
-      )
-    )
+    const fields = partner ? ['channel', 'prepay_id', 'sub_appid'] : ['channel', 'prepay_id']
+    if (!hasOnlyDataFields(params, fields))
       throw new RequestValidationError(operation, 'params', 'unknown_field')
     if (partner && Object.hasOwn(params, 'sub_appid')) {
       const subAppId = params.sub_appid

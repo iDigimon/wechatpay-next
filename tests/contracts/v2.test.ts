@@ -1,7 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
-import { readFileSync } from 'node:fs'
 import {
   PayV2Client,
   ResponseValidationError,
@@ -10,7 +9,7 @@ import {
 } from '../../src/v2/index.js'
 import { parseXml } from '../../src/v2/xml.js'
 import { v2Routes } from '../../src/generated/v2.js'
-import { config, digest, examples, xml } from '../v2-helpers.js'
+import { config, digest, examples, v2Contracts, xml } from '../v2-helpers.js'
 
 function lookup(pay: PayV2Client, name: V2Operation) {
   return name.split('.').reduce((node, k) => Reflect.get(node, k), pay as object) as (
@@ -90,9 +89,7 @@ for (const name of Object.keys(examples) as V2Operation[]) {
 test('V2 每个方法均有独立端点样例', () =>
   assert.deepEqual(Object.keys(v2Routes).sort(), Object.keys(examples).sort()))
 
-const contracts = readFileSync('tests/fixtures/v2-contracts.jsonl', 'utf8').trim().split('\n')
-for (const line of contracts) {
-  const { name, required }: { name: V2Operation; required: string[] } = JSON.parse(line)
+for (const { name, required } of v2Contracts) {
   const [, , params, success, format = 'signed'] = examples[name]
   if (Buffer.isBuffer(success)) continue
   test('V2 ' + name + ' 删除任一必填响应字段均拒绝交付', async () => {

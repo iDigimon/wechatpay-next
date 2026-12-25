@@ -17,6 +17,7 @@ export class TransactionsNative {
     return this.#executor.request('transactions.native.prepay', params, options)
   }
 }
+export interface TransactionsNativeResource extends TransactionsNative {}
 export class TransactionsJsapi {
   readonly #executor: Executor
   constructor(executor: Executor) {
@@ -31,6 +32,7 @@ export class TransactionsJsapi {
     return this.#executor.request('transactions.jsapi.prepay', params, options)
   }
 }
+export interface TransactionsJsapiResource extends TransactionsJsapi {}
 export class Transactions {
   readonly #executor: Executor
   constructor(executor: Executor) {
@@ -72,14 +74,15 @@ export class Transactions {
     return this.#executor.request('transactions.close', params, options)
   }
   #native?: TransactionsNative
-  get native() {
+  get native(): TransactionsNativeResource {
     return (this.#native ??= new TransactionsNative(this.#executor))
   }
   #jsapi?: TransactionsJsapi
-  get jsapi() {
+  get jsapi(): TransactionsJsapiResource {
     return (this.#jsapi ??= new TransactionsJsapi(this.#executor))
   }
 }
+export interface TransactionsResource extends Transactions {}
 export class Refunds {
   readonly #executor: Executor
   constructor(executor: Executor) {
@@ -102,17 +105,18 @@ export class Refunds {
     return this.#executor.request('refunds.get', params, options)
   }
 }
+export interface RefundsResource extends Refunds {}
 export class Resources {
   readonly #executor: Executor
   constructor(executor: Executor) {
     this.#executor = executor
   }
   #transactions?: Transactions
-  get transactions() {
+  get transactions(): TransactionsResource {
     return (this.#transactions ??= new Transactions(this.#executor))
   }
   #refunds?: Refunds
-  get refunds() {
+  get refunds(): RefundsResource {
     return (this.#refunds ??= new Refunds(this.#executor))
   }
 }
@@ -130,6 +134,7 @@ export class PartnerTransactionsNative {
     return this.#executor.request('partner.transactions.native.prepay', params, options)
   }
 }
+export interface PartnerTransactionsNativeResource extends PartnerTransactionsNative {}
 export class PartnerTransactionsJsapi {
   readonly #executor: Executor
   constructor(executor: Executor) {
@@ -144,6 +149,7 @@ export class PartnerTransactionsJsapi {
     return this.#executor.request('partner.transactions.jsapi.prepay', params, options)
   }
 }
+export interface PartnerTransactionsJsapiResource extends PartnerTransactionsJsapi {}
 export class PartnerTransactions {
   readonly #executor: Executor
   constructor(executor: Executor) {
@@ -185,14 +191,15 @@ export class PartnerTransactions {
     return this.#executor.request('partner.transactions.close', params, options)
   }
   #native?: PartnerTransactionsNative
-  get native() {
+  get native(): PartnerTransactionsNativeResource {
     return (this.#native ??= new PartnerTransactionsNative(this.#executor))
   }
   #jsapi?: PartnerTransactionsJsapi
-  get jsapi() {
+  get jsapi(): PartnerTransactionsJsapiResource {
     return (this.#jsapi ??= new PartnerTransactionsJsapi(this.#executor))
   }
 }
+export interface PartnerTransactionsResource extends PartnerTransactions {}
 export class PartnerRefunds {
   readonly #executor: Executor
   constructor(executor: Executor) {
@@ -215,17 +222,18 @@ export class PartnerRefunds {
     return this.#executor.request('partner.refunds.get', params, options)
   }
 }
+export interface PartnerRefundsResource extends PartnerRefunds {}
 export class PartnerResources {
   readonly #executor: Executor
   constructor(executor: Executor) {
     this.#executor = executor
   }
   #transactions?: PartnerTransactions
-  get transactions() {
+  get transactions(): PartnerTransactionsResource {
     return (this.#transactions ??= new PartnerTransactions(this.#executor))
   }
   #refunds?: PartnerRefunds
-  get refunds() {
+  get refunds(): PartnerRefundsResource {
     return (this.#refunds ??= new PartnerRefunds(this.#executor))
   }
 }

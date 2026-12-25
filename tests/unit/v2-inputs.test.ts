@@ -23,7 +23,7 @@ const wap: V2H5Scene = {
 const report = {
   interface_url: 'https://api.mch.weixin.qq.com/pay/batchreport/micropay/total',
   user_ip: '127.0.0.1',
-}
+} as const
 const trade: V2ReportTrade = {
   out_trade_no: purchase.out_trade_no,
   begin_time: '20240229123000',

@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
-import { readFileSync, readdirSync, writeFileSync, mkdirSync } from 'node:fs'
+import { readFileSync, readdirSync, lstatSync } from 'node:fs'
+import { replaceOutputs } from './generated-files.mjs'
 import { format } from 'prettier'
 import { compileModels, renderModels } from './models.mjs'
 import { checkV2Contracts } from './v2-contracts.mjs'
@@ -35,7 +36,13 @@ const ids = unique(ops.map((x) => x.id))
 const v2 = lines('spec/v2.jsonl')
 unique(v2.map((x) => x.name))
 unique(v2.map((x) => x.path))
+for (const item of [...v2, ...ops, ...callbacks]) {
+  const key = item.id ?? item.name ?? item.scenario
+  assert.match(item.title, /^[^\r\n|[\]]+$/u, key + '.title')
+  assert(item.title.trim(), key + '.title')
+}
 for (const op of v2) {
+  assert.match(op.doc, /^(?:\d+|face)$/, op.name + '.doc')
   assert.match(op.name, /^[a-zA-Z]+(?:\.[a-zA-Z]+)+$/)
   assert.match(op.path, /^\/[a-z0-9_-]+(?:\/[a-z0-9_-]+)+$/)
   assert.equal(typeof op.cert, 'boolean')
@@ -101,13 +108,18 @@ const files = {
   'api.ts': api,
   'events.ts': callbackTypes(callbacks),
 }
-if (!check) mkdirSync('src/generated', { recursive: true })
-function save(file, content) {
-  if (check) assert.equal(read(file) === content, true, file + ' 过期，请运行 pnpm api:generate')
-  else writeFileSync(file, content)
+for (const dir of ['src', 'src/generated']) {
+  const stat = lstatSync(dir, { throwIfNoEntry: false })
+  assert(!stat || stat.isDirectory(), dir + ' 必须是目录')
 }
+const existing = lstatSync('src/generated', { throwIfNoEntry: false })
+  ? readdirSync('src/generated')
+  : []
+for (const file of existing.filter((name) => name.endsWith('.ts')))
+  assert(Object.hasOwn(files, file), '多余的生成文件 ' + file)
+const outputs = new Map()
 for (const [name, body] of Object.entries(files)) {
-  save(
+  outputs.set(
     'src/generated/' + name,
     await format(heading + body, {
       parser: 'typescript',
@@ -117,12 +129,13 @@ for (const [name, body] of Object.entries(files)) {
     }),
   )
 }
-assert.deepEqual(
-  readdirSync('src/generated')
-    .filter((f) => f.endsWith('.ts'))
-    .sort(),
-  Object.keys(files).sort(),
-)
-save('API.md', renderApiDocs({ ops, channels, callbacks, v2 }))
+outputs.set('API.md', renderApiDocs({ ops, channels, callbacks, v2 }))
+if (check) {
+  for (const [path, content] of outputs)
+    assert(
+      lstatSync(path, { throwIfNoEntry: false })?.isFile() && read(path) === content,
+      path + ' 过期，请运行 pnpm api:generate',
+    )
+} else replaceOutputs(outputs)
 console.log(v2.length, '条 V2 路由')
 console.log(ops.length, '条路由，', callbacks.length, '类通知，', cases.length, '组出站样例')

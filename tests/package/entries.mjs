@@ -5,9 +5,22 @@ const require = createRequire(import.meta.url)
 const version = require('wechatpay-next/package.json').version
 assert.equal(version, process.argv[2])
 for (const [name, entries] of [
-  ['wechatpay-next', ['WeChatPay', 'PartnerClient', 'PayV2Client', 'isPaidTransaction']],
+  [
+    'wechatpay-next',
+    [
+      'WeChatPay',
+      'PartnerClient',
+      'PayV2Client',
+      'APIPromise',
+      'isPaidTransaction',
+      'matchesRefundAmount',
+    ],
+  ],
   ['wechatpay-next/callbacks', ['Notifications']],
-  ['wechatpay-next/v2', ['PayV2Client', 'V2Notifications', 'findV2Refund', 'validateV2Bill']],
+  [
+    'wechatpay-next/v2',
+    ['PayV2Client', 'V2Notifications', 'APIPromise', 'findV2Refund', 'validateV2Bill'],
+  ],
 ]) {
   const esm = await import(name)
   const cjs = require(name)
@@ -21,4 +34,5 @@ for (const [name, entries] of [
     assert.equal(esm[key], cjs[key], name + '.' + key)
   }
 }
+assert.equal(require('wechatpay-next/v2').APIPromise, require('wechatpay-next').APIPromise)
 console.log('Verified ESM and CommonJS entries for wechatpay-next@' + version)

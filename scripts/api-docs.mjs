@@ -19,6 +19,8 @@ export function renderApiDocs({ ops, channels, callbacks, v2 }) {
     '',
     '请求方法支持直接调用和解构传递。服务商的 `out_trade_no` 和 `out_refund_no` 各自在同一服务商号下跨子商户唯一。可用 `isPaidTransaction(order)` 检查成功状态、交易号、总额和币种，入账前仍须核对本地订单与商户归属。',
     '',
+    'V3 请求文本支持 1 至 3 字节的 UTF-8 字符。服务商预付订单可按权限传 `funds_account: "PREPAID"`。退款补查时使用 `matchesRefundAmount(expected, actual)` 核对总额、退款额、币种以及双方均提供的出资明细。',
+    '',
     '| 客户端 | 调用与参数 | 路由 | 成功 | 允许重试 | 依据 |',
     '| --- | --- | --- | --- | --- | --- |',
     ...ops.map(
@@ -61,9 +63,13 @@ export function renderApiDocs({ ops, channels, callbacks, v2 }) {
     '',
     '本地调用包括 `frontend.payment`、`frontend.scoreDetail`、`frontend.couponPlugin`、`frontend.couponUrl`。服务商 APP 调起必须传下单使用的 `sub_mch_id`，由子商户应用调起时还须传 `sub_appid`。',
     '',
+    '`reports.submit` 支持批量上报（`trades`）和[服务商按次上报](https://pay.wechatpay.cn/doc/v2/partner/4011941350)（`sub_mch_id`、`execute_time_`、`return_code`、`result_code`）。两种报文互斥，都要填写 `interface_url` 和 `user_ip`。普通商户批量上报地址固定为 `https://api.mch.weixin.qq.com/pay/batchreport/micropay/total`，[服务商批量上报](https://pay.wechatpay.cn/doc/v2/partner/4011941680)按所报接口填写。普通红包小于 100 分或大于 20000 分时须传 `scene_id`。',
+    '',
     '通过 `V2Notifications` 实例的 `parse` 处理[支付通知](https://pay.wechatpay.cn/doc/v2/merchant/4011937152)和[退款通知](https://pay.wechatpay.cn/doc/v2/merchant/4011940955)。',
     '',
-    '从 `wechatpay-next/v2` 导入 `findV2Refund(result, { out_refund_no })` 可在当前页查找退款明细。账单接口返回经过初筛的原始字节，可用 `await validateV2Bill(kind, bytes)` 核对现行格式的明细表头和汇总，交易账单传 `trade`，资金账单传 `fundFlow`。',
+    '从 `wechatpay-next/v2` 导入 `findV2Refund(result, { out_refund_no })` 可在当前页查找退款明细。超过一年半的订单可用 `refunds.get({ transaction_id, refund_id })` 同时核对两个微信单号。',
+    '',
+    '服务商下载交易账单时，省略 `sub_mch_id` 表示全量，显式传入缺值会被拒绝。资金账单如有 `Digest` 会先校验，随后可通过 `.withResponse()` 读取摘要。两种账单均返回原始字节。调用 `await validateV2Bill(kind, bytes, { signal })` 分批核对现行格式的明细表头和汇总，交易账单传 `trade`，资金账单传 `fundFlow`。',
     '',
   )
 

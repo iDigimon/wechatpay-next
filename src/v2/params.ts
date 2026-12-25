@@ -43,6 +43,25 @@ const packet = {
   'scene_id?': 32,
 } as const
 const bill = { bill_date: 'date', 'tar_type?': ['GZIP'] } as const
+const report = { interface_url: 'reportUrl', user_ip: 'reportIp', 'device_info?': 32 } as const
+const batchReportUrl = 'https://api.mch.weixin.qq.com/pay/batchreport/micropay/total'
+const reportResult = {
+  // 微信支付的接口耗时字段带末尾下划线，单位毫秒。
+  execute_time_: 'uint',
+  return_code: ['SUCCESS', 'FAIL'],
+  'return_msg?': 128,
+  result_code: ['SUCCESS', 'FAIL'],
+  'err_code?': 32,
+  'err_code_des?': 128,
+  'out_trade_no?': 'order',
+  'time?': 'time',
+} as const
+const partnerReport = {
+  ...report,
+  sub_mch_id: 'merchant',
+  'sub_appid?': 'app',
+  ...reportResult,
+} as const
 const customs = {
   customs: 32,
   'out_trade_no?': 'order',
@@ -54,6 +73,7 @@ const customs = {
 interface OperationRules {
   fields: Shape
   oneOf?: readonly string[]
+  allowedPair?: readonly [string, string]
   check?: (operation: string, fields: Fields) => void
 }
 
@@ -63,7 +83,8 @@ const params = {
   'transactions.prepay': {
     fields: { ...prepay, 'scene_info?': 'scene' },
     check(operation, fields) {
-      if (fields.trade_type === 'JSAPI') requireOne(operation, fields, ['openid', 'sub_openid'])
+      if (fields.trade_type === 'JSAPI')
+        validateIdentifiers(operation, fields, ['openid', 'sub_openid'])
       if (fields.trade_type === 'NATIVE' && !fields.product_id) invalid(operation, 'product_id')
       if (fields.sub_openid && !fields.sub_appid) invalid(operation, 'sub_appid')
     },
@@ -91,6 +112,8 @@ const params = {
   'refunds.get': {
     fields: { ...order, 'out_refund_no?': 'refund', 'refund_id?': 32, 'offset?': 'uint' },
     oneOf: [...orderKeys, 'out_refund_no', 'refund_id'],
+    // 超过一年半的历史订单允许同时传微信订单号和微信退款单号。
+    allowedPair: ['transaction_id', 'refund_id'],
   },
   'bills.trade': {
     fields: {
@@ -102,12 +125,11 @@ const params = {
   'bills.fundFlow': { fields: { ...bill, account_type: ['Basic', 'Operation', 'Fees'] } },
   'tools.authCodeToOpenId': { fields: { ...sub, auth_code: 'auth' } },
   'reports.submit': {
-    fields: {
-      ...sub,
-      interface_url: 127,
-      user_ip: 'ip',
-      trades: 'trades',
-      'device_info?': 32,
+    fields: { ...report, ...sub, trades: 'trades' },
+    check(operation, fields) {
+      // 普通商户批量上报的地址固定。服务商按实际调用的接口上报。
+      if (!fields.sub_mch_id && fields.interface_url !== batchReportUrl)
+        invalid(operation, 'interface_url')
     },
   },
   'redPackets.send': {
@@ -115,8 +137,22 @@ const params = {
       ...packet,
       total_num: 'one',
       send_name: 32,
-      client_ip: 'ip',
+      client_ip: 'packetIp',
+      'scene_id?': [
+        'PRODUCT_1',
+        'PRODUCT_2',
+        'PRODUCT_3',
+        'PRODUCT_4',
+        'PRODUCT_5',
+        'PRODUCT_6',
+        'PRODUCT_7',
+        'PRODUCT_8',
+      ],
       'risk_info?': 128,
+    },
+    check(operation, fields) {
+      const amount = Number(fields.total_amount)
+      if ((amount < 100 || amount > 20_000) && !fields.scene_id) invalid(operation, 'scene_id')
     },
   },
   'redPackets.get': {
@@ -192,9 +228,9 @@ const params = {
   },
 } as const satisfies Record<V2Operation, OperationRules>
 
-type OneOf<K extends string> = {
-  [P in K]: Record<P, string> & Partial<Record<Exclude<K, P>, never>>
-}[K]
+type SelectedIds<K extends string, P extends string> = Record<P, string> &
+  Partial<Record<Exclude<K, P>, never>>
+type OneOf<K extends string> = { [P in K]: SelectedIds<K, P> }[K]
 type Prepay =
   | { trade_type: 'JSAPI'; openid: string; sub_openid?: never }
   | {
@@ -215,11 +251,23 @@ type MerchantConstraint<S> = 'sub_appid?' extends keyof S
 // 标识字段的互斥关系由同一份规则生成类型和运行时检查。
 type ParamsFor<R extends OperationRules> = Input<R['fields']> &
   MerchantConstraint<R['fields']> &
-  (R extends { oneOf: readonly string[] } ? OneOf<R['oneOf'][number]> : unknown)
+  (R extends { oneOf: readonly string[] }
+    ? | OneOf<R['oneOf'][number]>
+      | (R extends { allowedPair: readonly [string, string] }
+          ? SelectedIds<R['oneOf'][number], R['allowedPair'][number]>
+          : never)
+    : unknown)
+
+type Report =
+  | (ParamsFor<(typeof params)['reports.submit']> &
+      ({ sub_mch_id: string } | { interface_url: typeof batchReportUrl }) &
+      Partial<Record<keyof Input<typeof reportResult>, never>>)
+  | (Input<typeof partnerReport> & { trades?: never })
 
 type ParamsByOperation = {
-  [N in V2Operation]: ParamsFor<(typeof params)[N]> &
-    (N extends 'transactions.prepay' ? Prepay : unknown)
+  [N in V2Operation]: N extends 'reports.submit'
+    ? Report
+    : ParamsFor<(typeof params)[N]> & (N extends 'transactions.prepay' ? Prepay : unknown)
 }
 export type V2Params<N extends V2Operation> = ParamsByOperation[N]
 
@@ -227,9 +275,16 @@ function invalid(operation: string, field: string): never {
   throw new RequestValidationError(operation, field, 'invalid_combination')
 }
 
-function requireOne(operation: string, fields: Fields, keys: readonly string[]) {
-  if (keys.filter((key) => fields[key] !== undefined).length !== 1)
-    invalid(operation, keys.join('|'))
+function validateIdentifiers(
+  operation: string,
+  fields: Fields,
+  keys: readonly string[],
+  allowedPair?: readonly [string, string],
+) {
+  const supplied = keys.filter((key) => fields[key] !== undefined)
+  if (supplied.length === 1) return
+  if (supplied.length === 2 && allowedPair?.every((key) => supplied.includes(key))) return
+  invalid(operation, keys.join('|'))
 }
 
 function validateCustoms(operation: string, fields: Fields) {
@@ -261,14 +316,22 @@ export function validateParams(name: V2Operation, input: unknown) {
   const rules: OperationRules = params[name]
   const fields = validateFields(
     operation,
-    (data) =>
-      name === 'transactions.prepay' && data.trade_type === 'MWEB' ? h5Prepay : rules.fields,
+    (data) => {
+      // 省略子商户号可以下载全量账单。调用者显式传入缺值时不能扩大商户范围。
+      for (const key of ['sub_mch_id', 'sub_appid']) {
+        if (Object.hasOwn(data, key) && data[key] === undefined)
+          throw new RequestValidationError(operation, key)
+      }
+      if (name === 'transactions.prepay' && data.trade_type === 'MWEB') return h5Prepay
+      if (name === 'reports.submit' && !Object.hasOwn(data, 'trades')) return partnerReport
+      return rules.fields
+    },
     input,
   )
   if (fields.sub_appid && !fields.sub_mch_id) invalid(operation, 'sub_mch_id')
   if (fields.time_start && fields.time_expire && fields.time_start >= fields.time_expire)
     invalid(operation, 'time_expire')
-  if (rules.oneOf) requireOne(operation, fields, rules.oneOf)
+  if (rules.oneOf) validateIdentifiers(operation, fields, rules.oneOf, rules.allowedPair)
   rules.check?.(operation, fields)
   return fields
 }

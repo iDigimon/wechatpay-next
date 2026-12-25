@@ -33,8 +33,11 @@ for (const sample of samples) {
     await assert.rejects(notifications.parse({ ...input, scenario: other }), { code: 'RESOURCE' })
     if (scenario === 'partner_payment' || scenario === 'partner_refund') {
       const subMchId = String(sample.plaintext.sub_mchid)
-      assert.deepEqual(await notifications.parse({ ...input, subMchId }), data)
-      await assert.rejects(notifications.parse({ ...input, subMchId: '999' }), { code: 'RESOURCE' })
+      const request = { ...input, scenario }
+      assert.deepEqual(await notifications.parse({ ...request, subMchId }), data)
+      await assert.rejects(notifications.parse({ ...request, subMchId: '999' }), {
+        code: 'RESOURCE',
+      })
       for (const extra of [
         { sub_mchid: '999' },
         { subMchId: undefined },
@@ -49,7 +52,6 @@ for (const sample of samples) {
       }
       const bound = notifications.forSubMerchant(subMchId)
       const { parse } = bound
-      const request = { ...input, scenario }
       assert.deepEqual(await parse(request), data)
       await assert.rejects(notifications.forSubMerchant('999').parse(request), { code: 'RESOURCE' })
       await assert.rejects(parse({ ...request, subMchId } as never), { code: 'INPUT' })
@@ -57,6 +59,7 @@ for (const sample of samples) {
       assert.deepEqual(bound.acknowledge(), notifications.acknowledge())
       assert.deepEqual(bound.reject(), notifications.reject())
     } else {
+      // @ts-expect-error 直连通知不接受子商户号，仍须覆盖 JavaScript 调用。
       await assert.rejects(notifications.parse({ ...input, subMchId: '999' }), { code: 'INPUT' })
       await assert.rejects(notifications.forSubMerchant('999').parse(input as never), {
         code: 'INPUT',

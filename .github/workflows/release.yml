@@ -7,22 +7,29 @@ on:
 permissions:
   contents: read
 
-concurrency:
-  group: npm-release-${{ github.ref_name }}
-  cancel-in-progress: false
-
 jobs:
   package:
     uses: ./.github/workflows/verify.yml
 
   publish:
     needs: package
+    concurrency:
+      group: npm-wechatpay-next-${{ needs.package.outputs.dist_tag }}
+      queue: max
+      cancel-in-progress: false
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
       contents: read
       id-token: write
+    env:
+      DIST_TAG: ${{ needs.package.outputs.dist_tag }}
     steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: scripts/check-release.mjs
+          sparse-checkout-cone-mode: false
       - uses: actions/download-artifact@v8.0.2
         with:
           name: wechatpay-next
@@ -32,10 +39,12 @@ jobs:
           node-version: '24.x'
           registry-url: https://registry.npmjs.org
           package-manager-cache: false
+      - name: Verify the tarball and require a newer version on the target channel
+        run: node scripts/check-release.mjs before ./package-output/*.tgz
       - name: Publish the verified tarball via npm Trusted Publishing (OIDC)
-        env:
-          DIST_TAG: ${{ needs.package.outputs.dist_tag }}
         run: npm publish ./package-output/*.tgz --access public --tag "$DIST_TAG" --ignore-scripts
+      - name: Confirm the published version and channel before releasing the lock
+        run: node scripts/check-release.mjs after ./package-output/*.tgz
 
   verify-published:
     needs: publish

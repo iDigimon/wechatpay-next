@@ -1,9 +1,11 @@
 import { constants } from 'node:buffer'
+import { createHash } from 'node:crypto'
+import { setImmediate as yieldToLoop } from 'node:timers/promises'
 import { promisify } from 'node:util'
 import { gunzip } from 'node:zlib'
-import { RequestValidationError, ResponseValidationError } from '../core/errors.js'
+import { AbortError, RequestValidationError, ResponseValidationError } from '../core/errors.js'
 import { paymentDateTime } from '../resources/formats.js'
-import { isRecord } from '../resources/input.js'
+import { hasOnlyDataFields } from '../resources/input.js'
 
 type BillType = 'trade' | 'fundFlow'
 const unzip = promisify(gunzip)
@@ -20,11 +22,25 @@ async function unpack(bytes: Buffer, maxOutputLength: number) {
   return bytes
 }
 
+// V2 资金账单使用 SHA= 加 40 位十六进制。GZIP 兼容对下载文件或解压原文计算的摘要。
+function matchesDigest(digest: string, bytes: Buffer, plain: Buffer) {
+  if (!/^SHA=[a-f\d]{40}$/i.test(digest)) return false
+  const expected = digest.slice(4).toLowerCase()
+  const matches = (data: Buffer) => createHash('sha1').update(data).digest('hex') === expected
+  return matches(bytes) || (plain !== bytes && matches(plain))
+}
+
 /** 保留旧版明细列及原始字节。实际解压可发现无效流、截断、CRC 和长度错误。 */
-export async function decodeBill(kind: BillType, bytes: Buffer, gzip: boolean) {
+export async function decodeBill(
+  kind: BillType,
+  bytes: Buffer,
+  gzip: boolean,
+  digest: string | null,
+) {
   try {
     if (gzip !== isGzip(bytes)) throw new Error()
     const plain = await unpack(bytes, billLimit)
+    if (digest !== null && !matchesDigest(digest, bytes, plain)) throw new Error()
     const rows = lines(plain)
     const header = rows.next().value
     if (!header || header[0] !== firstColumn[kind] || !header[1] || !rows.next().value?.[0])
@@ -117,13 +133,15 @@ function fundSummary(header: string[]) {
   }
 }
 
-function consistent(kind: BillType, bytes: Buffer) {
+async function consistent(kind: BillType, bytes: Buffer, signal?: AbortSignal) {
   const rows = lines(bytes)
   const header = rows.next().value
   if (!header || header[0] !== firstColumn[kind] || new Set(header).size !== header.length)
     return false
   const summary = kind === 'trade' ? tradeSummary(header) : fundSummary(header)
   const labels = Object.keys(summary.totals())
+  let batch = 0
+  let started = performance.now()
   for (const row of rows) {
     if (row[0] === labels[0]) {
       if (row.length !== labels.length || row.some((name, index) => name !== labels[index]))
@@ -144,6 +162,13 @@ function consistent(kind: BillType, bytes: Buffer) {
     )
       return false
     summary.add(row)
+    // 行数限制保证持续让出事件循环，时间限制兼顾较长的明细行。
+    if (++batch >= 512 || performance.now() - started >= 8) {
+      await yieldToLoop()
+      signal?.throwIfAborted()
+      batch = 0
+      started = performance.now()
+    }
   }
   return false
 }
@@ -152,17 +177,16 @@ function consistent(kind: BillType, bytes: Buffer) {
 export async function validateV2Bill(
   kind: BillType,
   bytes: Buffer,
-  options: { maxOutputBytes?: number } = {},
+  options: { maxOutputBytes?: number; signal?: AbortSignal } = {},
 ): Promise<void> {
   const operation = 'v2.bills.validate'
   if (kind !== 'trade' && kind !== 'fundFlow') throw new RequestValidationError(operation, 'kind')
   if (!Buffer.isBuffer(bytes)) throw new RequestValidationError(operation, 'bytes')
-  if (!isRecord(options) || Reflect.ownKeys(options).some((key) => key !== 'maxOutputBytes'))
+  if (!hasOnlyDataFields(options, ['maxOutputBytes', 'signal']))
     throw new RequestValidationError(operation, 'options')
-  const option = Object.getOwnPropertyDescriptor(options, 'maxOutputBytes')
-  if (option && !('value' in option))
-    throw new RequestValidationError(operation, 'options.maxOutputBytes')
-  const { maxOutputBytes = billLimit } = options
+  const { maxOutputBytes = billLimit, signal } = options
+  if (signal !== undefined && !(signal instanceof AbortSignal))
+    throw new RequestValidationError(operation, 'options.signal')
   if (
     !Number.isSafeInteger(maxOutputBytes) ||
     maxOutputBytes <= 0 ||
@@ -170,8 +194,12 @@ export async function validateV2Bill(
   )
     throw new RequestValidationError(operation, 'options.maxOutputBytes')
   try {
-    if (!consistent(kind, await unpack(bytes, maxOutputBytes))) throw new Error()
+    signal?.throwIfAborted()
+    const plain = await unpack(bytes, maxOutputBytes)
+    signal?.throwIfAborted()
+    if (!(await consistent(kind, plain, signal))) throw new Error()
   } catch {
+    if (signal?.aborted) throw new AbortError(operation)
     throw new ResponseValidationError('v2.bills.' + kind)
   }
 }

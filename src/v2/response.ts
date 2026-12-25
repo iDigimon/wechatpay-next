@@ -69,6 +69,15 @@ export function validAmounts(data: Fields) {
   )
 }
 
+/** 仅用于已支付订单。券额可省略，全额抵扣时现金为零。 */
+export function consistentPaymentAmounts({ total_fee, cash_fee, coupon_fee }: Fields) {
+  return (
+    total_fee !== undefined &&
+    cash_fee !== undefined &&
+    (coupon_fee === undefined || Number(total_fee) - Number(coupon_fee) === Number(cash_fee))
+  )
+}
+
 function fail(operation: string, stage: 'return_code' | 'result_code', data: Fields): never {
   const code = data.err_code ?? data.error_code ?? 'FAIL'
   const recall = data.sign && (data.recall === 'Y' || data.recall === 'N') ? data.recall : undefined
@@ -87,10 +96,12 @@ const responseRules: Partial<Record<V2Operation, ResponseRule>> = {
     validPrepayId(data.prepay_id) &&
     (sent.trade_type !== 'NATIVE' || !!data.code_url?.trim()) &&
     (sent.trade_type !== 'MWEB' || !!data.mweb_url?.trim()),
-  'transactions.micropay': (data) => data.trade_type === 'MICROPAY',
+  'transactions.micropay': (data) =>
+    data.trade_type === 'MICROPAY' && consistentPaymentAmounts(data),
   'transactions.get': (data, sent) =>
     (!sent.transaction_id || data.transaction_id === sent.transaction_id) &&
-    (data.trade_state !== 'SUCCESS' || !!(data.transaction_id?.trim() && data.total_fee)),
+    (data.trade_state !== 'SUCCESS' ||
+      (!!data.transaction_id?.trim() && consistentPaymentAmounts(data))),
   'customs.get': validCustomsQuery,
   'refunds.create': (data) => validRefundCoupons(data),
   'refunds.get': validRefundQuery,
@@ -102,6 +113,7 @@ export function decodeV2<N extends V2Operation>(
   sent: Fields,
   key: string,
   algorithm: V2SignType,
+  digest?: string | null,
 ): Promise<V2Result<N>>
 export async function decodeV2(
   name: V2Operation,
@@ -109,6 +121,7 @@ export async function decodeV2(
   sent: Fields,
   key: string,
   algorithm: V2SignType,
+  digest: string | null = null,
 ) {
   const operation = 'v2.' + name
   const route = v2Routes[name]
@@ -120,6 +133,7 @@ export async function decodeV2(
         name === 'bills.trade' ? 'trade' : 'fundFlow',
         raw,
         sent.tar_type === 'GZIP',
+        digest,
       )
   }
   let xml

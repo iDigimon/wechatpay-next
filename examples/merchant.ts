@@ -11,6 +11,7 @@ import WeChatPay, {
   SignatureError,
   TimeoutError,
   ResponseValidationError,
+  matchesRefundAmount,
   type RefundCreateParams,
   type ClientOptions,
 } from 'wechatpay-next'
@@ -75,7 +76,16 @@ export async function closeIfUnpaid(pay: WeChatPay, out_trade_no: string) {
   try {
     await pay.transactions.close({ out_trade_no })
   } catch (error) {
-    if (!(error instanceof APIError && error.code === 'ORDERPAID') && !uncertain(error)) throw error
+    const conflict =
+      (error instanceof APIError && ['ORDERPAID', 'TRADE_ERROR'].includes(error.code)) ||
+      (error instanceof HTTPError && [400, 403].includes(error.status))
+    if (!conflict && !uncertain(error)) throw error
+    // 交易错误本身不能证明已支付。补查失败或状态仍未确定时保留关单错误。
+    const latest = await get().catch(() => {
+      throw error
+    })
+    if (!['SUCCESS', 'CLOSED', 'REFUND'].includes(latest.trade_state)) throw error
+    return latest
   }
   return get()
 }
@@ -108,14 +118,13 @@ export async function refund(
 ) {
   const { out_refund_no, transaction_id, out_trade_no, amount } = params
   const expected = { ...amount }
+  if (Array.isArray(expected.from)) expected.from = expected.from.map((source) => ({ ...source }))
   function checked(result: Refund) {
     if (
       result.out_refund_no !== out_refund_no ||
       (transaction_id !== undefined && result.transaction_id !== transaction_id) ||
       (out_trade_no !== undefined && result.out_trade_no !== out_trade_no) ||
-      result.amount.total !== expected.total ||
-      result.amount.refund !== expected.refund ||
-      result.amount.currency !== expected.currency
+      !matchesRefundAmount(expected, result.amount)
     )
       throw new ResponseValidationError('refund.verify')
     return result
@@ -129,7 +138,11 @@ export async function refund(
     if (!remote && !(original instanceof AbortError) && !uncertain(original)) throw original
     try {
       if (remote && original.status === 429) await wait(60_000)
-      return checked(await pay.refunds.get({ out_refund_no }))
+      const latest = await pay.refunds.get({ out_refund_no })
+      // 原响应可能与申请的出资分配冲突。补查缺少明细时无法消除这个疑点。
+      if (original instanceof ResponseValidationError && expected.from && !latest.amount.from)
+        throw new ResponseValidationError('refund.verify')
+      return checked(latest)
     } catch (check) {
       if (!(check instanceof WeChatPayError)) throw check
       throw new RefundPendingError(original, check)

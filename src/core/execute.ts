@@ -1,4 +1,5 @@
 import { setTimeout as sleep } from 'node:timers/promises'
+import pkg from 'wechatpay-next/package.json' with { type: 'json' }
 import { Merchant, type MerchantConfig } from '../auth/merchant.js'
 import { systemSources, type Sources } from '../auth/shared.js'
 import { TrustStore, type TrustConfig } from '../auth/platform.js'
@@ -25,6 +26,8 @@ import {
   observeRequest,
   type RequestObserver,
 } from './request-options.js'
+
+const userAgent = `${pkg.name}/${pkg.version}`
 
 export interface ClientOptions extends MerchantConfig, TrustConfig, Omit<RequestOptions, 'signal'> {
   /** 同时配置多把公钥或证书时显式指定出站材料。 */
@@ -161,6 +164,7 @@ export class Executor {
     const serial = this.#trust.active(this.#active, this.#sources.now())
     const headers: Record<string, string> = {
       Accept: 'application/json',
+      'User-Agent': userAgent,
       'Wechatpay-Serial': serial,
       Authorization: this.#merchant.authorize(op.id, op.method, target, body, this.#sources),
     }
@@ -196,6 +200,7 @@ export class Executor {
       return result
     } catch (cause) {
       deadline.check()
+      if (cause instanceof ConnectionError) throw connectionFailure(op.id, cause)
       if (cause instanceof WeChatPayError) throw cause
       if (status === undefined) throw connectionFailure(op.id, cause)
       throw new ResponseValidationError(op.id)

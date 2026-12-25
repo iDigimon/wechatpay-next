@@ -113,7 +113,8 @@
     },
     "PartnerRefundCreateParams": {
       "$base": "RefundCreateParams",
-      "sub_mchid": "mchId"
+      "sub_mchid": "mchId",
+      "funds_account?": ["AVAILABLE", "UNSETTLED", "PREPAID"]
     },
     "PartnerRefundGetParams": {
       "$base": "RefundGetParams",
@@ -331,6 +332,7 @@
     "PartnerNativePrepayParams.out_trade_no": "商户订单号，同一服务商号下跨子商户唯一。",
     "PartnerJsapiPrepayParams.out_trade_no": "商户订单号，同一服务商号下跨子商户唯一。",
     "PartnerRefundCreateParams.out_refund_no": "商户退款单号，同一服务商号下跨子商户唯一，同一笔退款保持不变。",
+    "PartnerRefundCreateParams.funds_account": "指定退款资金来源。PREPAID 仅适用于有相应权限的服务商预付订单。",
     "transaction_id": "微信支付订单号，以字符串传递。",
     "out_refund_no": "商户退款单号，同一笔退款保持不变。",
     "notify_url": "公网 HTTPS 回调地址，不携带查询参数。",

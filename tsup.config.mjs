@@ -7,6 +7,10 @@ export default defineConfig([
   {
     entry,
     platform: 'node',
+    // 由包自身的公开入口读取发布版本，避免把开发依赖和脚本打入运行时代码。
+    esbuildOptions(options) {
+      options.external = ['wechatpay-next/package.json']
+    },
     target: 'node22',
     format: ['cjs'],
     splitting: true,

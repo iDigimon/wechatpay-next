@@ -4,9 +4,14 @@ import { validAppId, validMerchant } from '../auth/shared.js'
 import type { FieldRule } from '../core/operation.js'
 import { paymentDateTime, validPrepayId } from './formats.js'
 import { rules } from '../generated/rules.js'
-import type { RefundRequestAmount } from '../generated/models.js'
+import type { RefundAmount, RefundRequestAmount } from '../generated/models.js'
 import { RequestValidationError } from '../core/errors.js'
 import { checkInput, isRecord, notificationURL } from './input.js'
+
+// V3 请求只允许 1–3 字节的 UTF-8 字符。按 UTF-16 码元检查，同时排除代理对和孤立代理项。
+function supportedText(value: string) {
+  return !/[\ud800-\udfff]/.test(value)
+}
 
 function fieldType(rule: FieldRule, open: boolean): z.ZodType {
   switch (rule.kind) {
@@ -40,19 +45,26 @@ function fieldType(rule: FieldRule, open: boolean): z.ZodType {
     case 'goodsId':
       return z.string().regex(/^[A-Za-z0-9_-]{1,32}$/)
     case 'ip':
-      return z.string().refine((v) => isIP(v) !== 0)
+      return z
+        .string()
+        .max(45)
+        .refine((v) => isIP(v) !== 0)
     case 'dateTime':
       return z.string().max(64).refine(paymentDateTime)
     case 'url':
-      return z.string().max(rule.limit).refine(notificationURL)
+      return z.string().max(rule.limit).refine(supportedText).refine(notificationURL)
     case 'bytes':
-      return z.string().refine((v) => Buffer.byteLength(v) <= rule.limit)
+      return z
+        .string()
+        .refine(supportedText)
+        .refine((v) => Buffer.byteLength(v) <= rule.limit)
     case 'text':
     case 'string':
       return z
         .string()
         .refine(
           (v) =>
+            (open || supportedText(v)) &&
             (rule.kind === 'string' || v.trim().length > 0) &&
             (rule.limit === undefined || Array.from(v).length <= rule.limit),
         )
@@ -95,6 +107,15 @@ export function validOutput(name: string, value: unknown): value is Record<strin
   return isRecord(value) && schema(name).safeParse(value).success
 }
 
+/** 申请和响应中的出资明细同样要求账户唯一，总额与本次退款一致。 */
+export function validRefundSources({ from, refund }: RefundRequestAmount | RefundAmount) {
+  return (
+    from === undefined ||
+    (new Set(from.map((x) => x.account)).size === from.length &&
+      from.reduce((n, x) => n + x.amount, 0) === refund)
+  )
+}
+
 export function validate(operation: string, model: string, input: unknown) {
   try {
     checkInput(input)
@@ -116,13 +137,9 @@ export function validate(operation: string, model: string, input: unknown) {
     if (values.detail && Buffer.byteLength(JSON.stringify(values.detail)) > 6144)
       throw new RequestValidationError(operation, 'detail')
     if (model === 'RefundCreateParams' || model === 'PartnerRefundCreateParams') {
-      const { refund, total, from } = values.amount as RefundRequestAmount
-      if (refund > total) throw new RequestValidationError(operation, 'amount.refund')
-      if (
-        from &&
-        (new Set(from.map((x) => x.account)).size !== from.length ||
-          from.reduce((n, x) => n + x.amount, 0) !== refund)
-      )
+      const amount = values.amount as RefundRequestAmount
+      if (amount.refund > amount.total) throw new RequestValidationError(operation, 'amount.refund')
+      if (!validRefundSources(amount))
         throw new RequestValidationError(operation, 'amount.from', 'invalid_combination')
     }
     return values

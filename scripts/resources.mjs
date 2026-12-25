@@ -77,7 +77,9 @@ import type {RequestOptions} from '../core/operation.js'`,
         const child = name.replace(/Resources$/, '') + key[0].toUpperCase() + key.slice(1)
         renderClass(value, child)
         body.push(`#${key}?: ${child}
-   get ${key}(){return this.#${key}??=new ${child}(this.#executor)}`)
+   get ${key}(): ${child}Resource {return this.#${key}??=new ${child}(this.#executor)}`)
+        // 具名接口继承私有成员的类型身份及全部重载，不导出运行时构造函数。
+        api.push(`export interface ${child}Resource extends ${child} {}`)
       }
     }
     api.push(`export class ${name}{

@@ -2,7 +2,7 @@
 export interface ResponseInfo {
   /** HTTP 状态码。 */
   readonly status: number
-  /** 筛选后的响应头，仅包含请求标识和允许的内容类型。 */
+  /** 筛选后的响应头，按接口保留请求标识、允许的内容类型和已核对的 V2 资金账单摘要。 */
   readonly headers: Headers
 }
 /** 业务数据和对应的 HTTP 元数据。 */

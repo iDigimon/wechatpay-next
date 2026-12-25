@@ -158,3 +158,6 @@ vite.config.ts.timestamp-*
 
 # Verified tarballs
 /package-output/
+
+# Backups retained after a failed API generator rollback
+/.wechatpay-gen-*/

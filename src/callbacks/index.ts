@@ -23,15 +23,17 @@ export interface NotificationConfig extends TrustConfig {
   /** 32 字节的 APIv3 密钥，不接受商户私钥。 */
   apiV3Key: string | Uint8Array
 }
-export interface NotificationRequest<S extends Scenario = Scenario> {
-  /** 商户服务端指定的可信场景。 */
-  scenario: S
-  /** 服务商可按可信路由指定预期子商户号。共用入口须在入账前按本地订单核对。 */
-  subMchId?: S extends PartnerScenario ? string : never
-  headers: SignatureHeaders
-  /** JSON 中间件处理前保留的原始请求体。 */
-  rawBody: Uint8Array
-}
+export type NotificationRequest<S extends Scenario = Scenario> = {
+  [K in S]: {
+    /** 商户服务端指定的可信场景。 */
+    scenario: K
+    /** 服务商可按可信路由指定预期子商户号。共用入口须在入账前按本地订单核对。 */
+    subMchId?: K extends PartnerScenario ? string : never
+    headers: SignatureHeaders
+    /** JSON 中间件处理前保留的原始请求体。 */
+    rawBody: Uint8Array
+  }
+}[S]
 type Acknowledgement = { status: 204; headers: Record<string, string>; body: null }
 type Rejection = { status: 500; headers: Record<string, string>; body: string }
 /** 可直接交给 new Response(reply.body, reply)，204 不携带正文。 */
@@ -48,7 +50,10 @@ export interface SubMerchantNotifications {
 
 const requestFields = ['scenario', 'headers', 'rawBody', 'subMchId']
 
-function expectedSubMerchant(request: NotificationRequest, boundId?: string) {
+function expectedSubMerchant<S extends Scenario>(
+  request: NotificationRequest<S>,
+  boundId?: string,
+) {
   if (!hasOnlyDataFields(request, requestFields)) throw new CallbackError('INPUT')
   const rule = events.find((event) => event.scenario === request.scenario)
   if (!rule) throw new CallbackError('INPUT')

@@ -11,15 +11,18 @@ import type { V2Result } from './response.js'
 import { credentials, type V2Credentials } from './sign.js'
 import type { V2TransportOptions } from './transport.js'
 
-export interface V2ClientOptions extends V2Credentials, V2TransportOptions {
-  /** 仅发放企业红包和向员工付款时需要的企业应用 Secret。 */
-  workSecret?: string
-  /** 请求总时限，单位毫秒，默认 10000。 */
-  timeout?: number
-  /** 每次 HTTP 尝试结束时收到脱敏事件。不会触发重试。 */
-  onRequest?: RequestObserver
-}
+export type V2ClientOptions = V2Credentials &
+  V2TransportOptions & {
+    /** 仅发放企业红包和向员工付款时需要的企业应用 Secret。 */
+    workSecret?: string
+    /** 请求总时限，单位毫秒，默认 10000。 */
+    timeout?: number
+    /** 每次 HTTP 尝试结束时收到脱敏事件。不会触发重试。 */
+    onRequest?: RequestObserver
+  }
 export type V2RequestOptions = Pick<RequestOptions, 'timeout' | 'signal'>
+// eslint-disable-next-line @typescript-eslint/no-empty-object-type -- 声明生成需具名接口保留私有成员的身份。
+export interface V2FrontendResource extends V2Frontend {}
 
 const clientFields = {
   appId: true,
@@ -44,7 +47,7 @@ type PrepayResult<T extends Prepay['trade_type']> = Extract<
 export class PayV2Client {
   readonly #executor: V2Executor
   readonly notifications: V2Notifications
-  readonly frontend: V2Frontend
+  readonly frontend: V2FrontendResource
   constructor(options: V2ClientOptions) {
     const config = credentials(options)
     if (Object.keys(options).some((key) => !Object.hasOwn(clientFields, key)))

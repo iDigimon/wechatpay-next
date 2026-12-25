@@ -5,6 +5,18 @@ export type { ClientOptions } from './core/execute.js'
 export type { RequestDetails } from './core/request-options.js'
 export type { RequestOptions } from './core/operation.js'
 export type { PlatformKey } from './auth/platform.js'
+// 封装库导出客户端资源时，声明文件需要能通过公开入口引用其类型。
+export type {
+  TransactionsResource,
+  TransactionsNativeResource,
+  TransactionsJsapiResource,
+  RefundsResource,
+  PartnerTransactionsResource,
+  PartnerTransactionsNativeResource,
+  PartnerTransactionsJsapiResource,
+  PartnerRefundsResource,
+} from './generated/api.js'
+export type { FrontendResource } from './clients/index.js'
 export type {
   PaymentChannel,
   PaymentParams,

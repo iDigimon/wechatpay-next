@@ -15,11 +15,15 @@ export function encodeXml(fields: Fields) {
       /[^\t\n\r\u0020-\ud7ff\ue000-\ufffd\u{10000}-\u{10ffff}]/u.test(value)
     )
       invalid()
-    const escaped = value
-      .replaceAll('&', '&amp;')
-      .replaceAll('<', '&lt;')
-      .replaceAll('>', '&gt;')
-      .replaceAll('\r', '&#13;')
+    // 上报明细按协议放在 CDATA 中。拆开结束标记，保证解析结果与签名原文一致。
+    const escaped =
+      name === 'trades'
+        ? '<![CDATA[' + value.replaceAll(']]>', ']]]]><![CDATA[>') + ']]>'
+        : value
+            .replaceAll('&', '&amp;')
+            .replaceAll('<', '&lt;')
+            .replaceAll('>', '&gt;')
+            .replaceAll('\r', '&#13;')
     parts.push('<' + name + '>' + escaped + '</' + name + '>')
   }
   const bytes = Buffer.from(parts.join('') + '</xml>')

@@ -1,8 +1,10 @@
 import type { Merchant } from '../auth/merchant.js'
 import type { Operation } from '../core/operation.js'
+import type { Refund, RefundNotificationAmount, RefundRequestAmount } from '../generated/models.js'
 import { rules } from '../generated/rules.js'
 import { isRecord } from './input.js'
-import { validOutput } from './validate.js'
+import { matchesRefundAmount } from './status.js'
+import { validOutput, validRefundSources } from './validate.js'
 
 function atMost(value: unknown, limit: unknown) {
   return typeof value === 'number' && typeof limit === 'number' && value <= limit
@@ -20,19 +22,26 @@ function validTransaction(data: Record<string, unknown>) {
   )
 }
 
-/** 优惠抵扣后实付和实退都可以为零，不假定不同资金来源的合计关系。 */
-function validRefund(amount: unknown, settlement: boolean) {
-  if (!isRecord(amount)) return false
+/** 支付订单可全额抵扣。退款通知未必包含结算和优惠明细。 */
+function validRefundAmount(amount: RefundNotificationAmount) {
   const { total, refund, payer_total, payer_refund } = amount
   return (
-    atMost(payer_total, total) &&
-    atMost(refund, total) &&
-    atMost(payer_refund, payer_total) &&
-    atMost(payer_refund, refund) &&
-    (!settlement ||
-      (atMost(amount.settlement_total, total) &&
-        atMost(amount.settlement_refund, refund) &&
-        atMost(amount.discount_refund, refund)))
+    payer_total <= total && refund <= total && payer_refund <= payer_total && payer_refund <= refund
+  )
+}
+
+function validRefund({ amount, promotion_detail }: Refund) {
+  return (
+    validRefundAmount(amount) &&
+    validRefundSources(amount) &&
+    amount.settlement_total <= amount.total &&
+    amount.settlement_refund <= amount.settlement_total &&
+    amount.settlement_refund <= amount.refund &&
+    amount.discount_refund <= amount.refund - amount.payer_refund &&
+    (promotion_detail === undefined ||
+      (promotion_detail.every((item) => item.refund_amount <= item.amount) &&
+        promotion_detail.reduce((sum, item) => sum + item.refund_amount, 0) <=
+          amount.discount_refund))
   )
 }
 
@@ -52,8 +61,9 @@ export function validResource(model: string, data: unknown): data is Record<stri
         validTransaction(data)
       )
     case 'refund':
+      return validRefund(data as Refund)
     case 'refundNotification':
-      return validRefund(data.amount, resource === 'refund')
+      return validRefundAmount(data.amount as RefundNotificationAmount)
   }
 }
 
@@ -98,10 +108,8 @@ export function matchesRequest(
     if (params[field] !== undefined && value[field] !== undefined && value[field] !== params[field])
       return false
   }
-  const { amount } = value
-  const expected = params.amount
-  if (rules[model]?.resource === 'refund' && isRecord(amount) && isRecord(expected)) {
-    return ['total', 'refund', 'currency'].every((field) => amount[field] === expected[field])
+  if (rules[model]?.resource === 'refund' && params.amount !== undefined) {
+    return matchesRefundAmount(params.amount as RefundRequestAmount, (value as Refund).amount)
   }
   return true
 }

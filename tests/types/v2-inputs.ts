@@ -45,7 +45,10 @@ client.transactions.prepay({ ...prepay, scene_info: {} })
 const badScene: V2H5Scene = { h5_info: { type: 'IOS', app_name: '店铺', package_name: 'foo' } }
 void badScene
 
-const report = { interface_url: 'https://shop.example', user_ip: '127.0.0.1' }
+const report = {
+  interface_url: 'https://api.mch.weixin.qq.com/pay/batchreport/micropay/total',
+  user_ip: '127.0.0.1',
+} as const
 const trade: V2ReportTrade = {
   ...id,
   state: 'OK',

@@ -222,12 +222,13 @@ export type PartnerRefundCreateParams = {
   reason?: string
   /** 公网 HTTPS 回调地址，不携带查询参数。 */
   notify_url?: string
-  funds_account?: 'AVAILABLE' | 'UNSETTLED'
   /** 金额对象，人民币以分为单位。 */
   amount: RefundRequestAmount
   goods_detail?: Array<RefundGoods>
   /** 本次交易的子商户号（特约商户号）。 */
   sub_mchid: string
+  /** 指定退款资金来源。PREPAID 仅适用于有相应权限的服务商预付订单。 */
+  funds_account?: 'AVAILABLE' | 'UNSETTLED' | 'PREPAID'
 } & (
   | {
       /** 商户订单号。与 transaction_id 二选一。 */

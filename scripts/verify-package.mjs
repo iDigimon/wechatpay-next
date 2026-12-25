@@ -106,9 +106,17 @@ function verifyConsumer(file, expected) {
   copyFileSync('tests/package/consumer.mjs', join(cwd, 'consumer.mjs'))
   for (const test of ['vectors.json', 'routes.jsonl', 'callback_samples.jsonl'])
     copyFileSync('tests/fixtures/' + test, join(cwd, test))
+  // 类型测试会相对引用示例。保持目录关系，示例一律取自已安装的归档。
+  mkdirSync(join(cwd, 'tests/types'), { recursive: true })
+  mkdirSync(join(cwd, 'examples'))
+  for (const example of ['merchant.ts', 'notifications.ts'])
+    copyFileSync(
+      join(cwd, 'node_modules/wechatpay-next/examples', example),
+      join(cwd, 'examples', example),
+    )
   const consumers = []
   for (const test of readdirSync('tests/types').filter((name) => name.endsWith('.ts'))) {
-    const target = test.replace(/\.ts$/, '.mts')
+    const target = join('tests/types', test.replace(/\.ts$/, '.mts'))
     copyFileSync(join('tests/types', test), join(cwd, target))
     consumers.push(target)
   }
@@ -132,17 +140,38 @@ void p
 `,
   )
 
-  run(process.execPath, [
+  const compiler = [
     resolve('node_modules/typescript/bin/tsc'),
     '--strict',
     '--exactOptionalPropertyTypes',
-    '--noEmit',
     '--target',
     'ES2022',
     '--module',
     'NodeNext',
     '--lib',
     'ES2022',
+  ]
+  // 单独验证封装库的声明生成。下游只读取生成的声明，不能回退到原始 .mts。
+  if (!expected) {
+    for (const name of ['v2-only', 'resources']) {
+      copyFileSync('tests/package/' + name + '.mts', join(cwd, name + '.mts'))
+      run(process.execPath, [
+        ...compiler,
+        '--declaration',
+        '--emitDeclarationOnly',
+        '--outDir',
+        'decl',
+        name + '.mts',
+      ])
+      const declaration = readFileSync(join(cwd, 'decl', name + '.d.mts'), 'utf8')
+      assert.doesNotMatch(declaration, /node_modules|\/dist\/|__#private/)
+    }
+    copyFileSync('tests/package/downstream.mts', join(cwd, 'decl/downstream.mts'))
+    consumers.push('decl/downstream.mts')
+  }
+  run(process.execPath, [
+    ...compiler,
+    '--noEmit',
     ...consumers,
     'mixed.mts',
     'consumer.cts',

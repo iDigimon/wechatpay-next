@@ -10,7 +10,7 @@
 - 服务商请求以服务商身份签名，两种查单的查询串都含 `sp_mchid`、`sub_mchid`。退款申请在正文传 `sub_mchid`，退款查询在查询串传。调起向量使用子商户 AppID 和服务商测试私钥。[支付](https://pay.wechatpay.cn/doc/v3/partner/4012085146)和[退款](https://pay.wechatpay.cn/doc/v3/partner/4012085298)回调使用独立 nonce，同名事件分别验证场景和商户身份。
 
 - `v3-resources.jsonl` 独立列出 V3 响应与通知的模型、分类和关键字段的必填性。
-- `v2-contracts.jsonl` 单独维护 21 个操作的字段注入、证书、签名和必填响应字段，禁止从生成路由反向生成。路由样例见 `tests/v2-helpers.ts`，`tests/contracts/v2.test.ts` 对每个成功样例逐项删除必填字段，并在需要时重新签名。
+- `v2-contracts.jsonl` 单独维护 21 个操作的路径、字段注入、证书、签名和必填响应字段，禁止从生成路由反向生成。生成检查与 `tests/v2-helpers.ts` 的路由样例共用预期路径和证书要求。`tests/contracts/v2.test.ts` 对每个成功样例逐项删除必填字段，并在需要时重新签名。
 - V2 [签名向量](https://pay.wechatpay.cn/doc/v2/merchant/4011985891)在 `tests/unit/v2.test.ts`。测试端独立构造签名和退款密文，通知用例在 `tests/unit/v2-notifications.test.ts`。`tests/transport/v2.test.ts` 在本地 HTTPS 回环服务上检查客户端证书隔离。
 
 这些文件只作为测试预期。构建、测试和验包无需 Python 或外部商户服务。

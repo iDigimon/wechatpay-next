@@ -1,10 +1,80 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { RequestValidationError, ResponseValidationError } from '../../src/core/errors.js'
-import { findV2Refund } from '../../src/v2/index.js'
+import { findV2Refund, V2Notifications } from '../../src/v2/index.js'
 import { decodeV2, validAmounts } from '../../src/v2/response.js'
 import type { Fields } from '../../src/v2/xml.js'
-import { config, identity, ok, base, order, xml } from '../v2-helpers.js'
+import {
+  auth_code,
+  clientFor,
+  config,
+  identity,
+  ok,
+  base,
+  order,
+  paid,
+  purchase,
+  xml,
+} from '../v2-helpers.js'
+
+test('已支付查单、付款码和支付通知在金额齐全时核对现金与券额之和', async () => {
+  const { parse } = new V2Notifications(config)
+  for (const [cash_fee, coupon_fee, valid] of [
+    ['90', '80', false],
+    ['90', '9', false],
+    ['90', '10', true],
+    ['0', '100', true],
+    ['100', '0', true],
+    ['100', undefined, true],
+    ['90', undefined, true],
+  ] as const) {
+    const payment = {
+      ...base,
+      ...paid,
+      cash_fee,
+      ...(coupon_fee === undefined ? {} : { coupon_fee }),
+    }
+    const get = () =>
+      clientFor(xml({ ...payment, trade_state: 'SUCCESS' }, 'MD5')).transactions.get(order)
+    const micropay = () =>
+      clientFor(xml({ ...payment, trade_type: 'MICROPAY' }, 'MD5')).transactions.micropay({
+        ...purchase,
+        auth_code,
+      })
+    const notify = () => parse({ scenario: 'payment', rawBody: Buffer.from(xml(payment, 'MD5')) })
+    if (valid) {
+      assert.equal((await get()).cash_fee, cash_fee)
+      assert.equal((await micropay()).cash_fee, cash_fee)
+      assert.equal((await notify()).cash_fee, cash_fee)
+    } else {
+      await assert.rejects(get(), ResponseValidationError)
+      await assert.rejects(micropay(), ResponseValidationError)
+      await assert.rejects(notify(), { code: 'RESOURCE' })
+    }
+  }
+})
+
+test('成功查单必须有现金金额，未支付订单和退款查询不套用已支付订单等式', async () => {
+  const sparse = clientFor(
+    xml(
+      {
+        ...base,
+        ...order,
+        transaction_id: 'TX100',
+        trade_state: 'SUCCESS',
+        total_fee: '100',
+        coupon_fee: '10',
+      },
+      'MD5',
+    ),
+  )
+  await assert.rejects(sparse.transactions.get(order), ResponseValidationError)
+  const fields = { ...base, ...order, total_fee: '100', cash_fee: '0', coupon_fee: '0' }
+  const pending = clientFor(xml({ ...fields, trade_state: 'NOTPAY' }, 'MD5'))
+  assert.equal((await pending.transactions.get(order)).trade_state, 'NOTPAY')
+  const query = clientFor(xml({ ...fields, transaction_id: 'TX100', refund_count: '0' }, 'MD5'))
+  assert.equal((await query.refunds.get(order)).refund_count, '0')
+})
 
 function signed<N extends 'refunds.create' | 'refunds.get' | 'customs.get'>(
   name: N,

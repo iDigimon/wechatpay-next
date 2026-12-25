@@ -206,6 +206,10 @@ const server = createServer(async (req, res) => {
     assert.equal(auth.mchid, v.mchId)
     assert.equal(auth.serial_no, v.merchantSerialNo)
     assert.equal(req.headers['wechatpay-serial'], v.platformId)
+    assert.equal(
+      req.headers['user-agent'],
+      'wechatpay-next/' + require('wechatpay-next/package.json').version,
+    )
     const message = [req.method, req.url, auth.timestamp, auth.nonce_str, raw, ''].join('\n')
     assert(
       verify(

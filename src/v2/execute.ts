@@ -70,7 +70,7 @@ async function sendOnce(send: ReturnType<V2Sender['select']>, body: Buffer, dead
   }
 }
 
-function responseHeaders(response: Response) {
+function responseHeaders(response: Response, digest: string | null) {
   const headers = new Headers()
   const type = response.headers.get('content-type')
   if (
@@ -78,6 +78,7 @@ function responseHeaders(response: Response) {
     /^(text\/(xml|plain|csv)|application\/(xml|gzip|octet-stream))(; *charset=utf-8)?$/i.test(type)
   )
     headers.set('content-type', type)
+  if (digest !== null) headers.set('digest', digest)
   return headers
 }
 
@@ -146,11 +147,12 @@ export class V2Executor {
       const limit = v2Routes[name].response === 'bill' ? billLimit : xmlLimit
       const raw = await readBody(operation, response, deadline, limit)
       deadline.check()
+      const digest = name === 'bills.fundFlow' ? response.headers.get('digest') : null
       const data = await deadline.wait(
-        decodeV2(name, raw, request.fields, this.#config.apiV2Key, request.algorithm),
+        decodeV2(name, raw, request.fields, this.#config.apiV2Key, request.algorithm, digest),
       )
       deadline.check()
-      return { data, response: { status, headers: responseHeaders(response) } }
+      return { data, response: { status, headers: responseHeaders(response, digest) } }
     } finally {
       observeRequest(this.#defaults.onRequest, 'v2', operation, 1, start, status)
     }

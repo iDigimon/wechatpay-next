@@ -128,7 +128,9 @@ const current = await pay.refunds.get({ out_refund_no: refundNo })
 
 [申请退款](https://pay.wechatpay.cn/doc/v3/merchant/4012791862)成功表示受理。结合查询与退款通知确认最终状态。申请未收到 200 或结果不明时，保留退款额度并按原退款单号核实。429 限频时退款可能仍在受理，[示例](examples/merchant.ts)默认等待 60 秒再查一次，生产环境可用持久化任务安排补查。核对原交易标识、退款单号、总额、退款额和币种，冲突或查询失败时保持待核实状态，切勿换号重提。详见[退款最佳实践](https://pay.wechatpay.cn/doc/v3/merchant/4014959631)。
 
-分次退款的累计额由商户数据库约束。`amount.from` 指定账户时不得重复，出资总和应等于本次退款额，部分资金来源需要额外权限。
+分次退款的累计额由商户数据库约束。`amount.from` 指定账户时不得重复，出资总和应等于本次退款额。SDK 对申请和返回的出资明细按账户核对，顺序可以不同。补查时可从根入口导入 `matchesRefundAmount`，用 `matchesRefundAmount(saved.amount, result.amount)` 对比总额、退款额和币种。只有两边都提供 `from` 时才能核对分配。若原响应校验失败，补查又缺少已指定的出资明细，[退款示例](examples/merchant.ts)会保留待核实状态。
+
+V3 请求文本只接受占用 1 至 3 个 UTF-8 字节的字符。四字节字符和不完整的代理项会在发送前触发 `RequestValidationError`，可通过 `field` 定位。关单遇到 `ORDERPAID` 或 `TRADE_ERROR` 时，示例按原单号补查，无法确认终态时抛出原错误。
 
 `isKnownTradeState(value)` 和 `isKnownRefundStatus(value)` 可识别已知状态。查询会保留未来新增的状态值，遇到未知状态请保留待核实状态。
 
@@ -178,6 +180,7 @@ const order = await partner.transactions.get({ sub_mchid, out_trade_no: orderNo 
 
 - [JSAPI 和小程序下单](https://pay.wechatpay.cn/doc/v3/partner/4012738519)的 `payer` 只传一种 OpenID。使用子商户应用时传 `sub_appid` 和 `payer.sub_openid`，调起时传相同的 `sub_appid`。使用服务商应用时传 `payer.sp_openid`，调起时省略 `sub_appid`。Native 下单传 `sub_mchid`，无需 `payer`。
 - 每次下单、查单、关单、[申请退款](https://pay.wechatpay.cn/doc/v3/partner/4012739034)和[查询退款](https://pay.wechatpay.cn/doc/v3/partner/4012739043)都传 `sub_mchid`。例如 `partner.refunds.get({ sub_mchid, out_refund_no })`。退款接口可能不回传子商户号，应用应按服务商号、子商户号和原单号隔离订单与退款记录。
+- 服务商为有权限的预付订单申请退款时可传 `funds_account: 'PREPAID'`。普通商户不能使用这个值。
 - 一个客户端可以并发服务多家子商户。请按服务端授权关系确定子商户号，避免直接使用前端传来的商户标识。服务商与普通商户客户端互相独立。
 
 ## 接收通知
@@ -216,7 +219,7 @@ const event = await fixedReceiver.parse({
 
 `orders.commitOnce` 由应用实现。事务内按通知 ID 去重，核对商户、AppID、订单、交易号、金额和币种，以订单状态条件防止同一交易被多次入账。退款还要核对原交易、退款单和金额。可靠持久化或确认重复后才返回 204，失败返回 500。Fetch 框架可直接使用 `new Response(reply.body, reply)`。成功应答的 `body` 为 `null`，失败应答为 JSON 字符串。Node 示例见下方链接。在 5 秒内完成验证和可靠接收，耗时任务异步处理。应用需要通过查单补偿漏通知。
 
-参见[出站示例](examples/merchant.ts)和[通知与幂等处理示例](examples/notifications.ts)。示例中的内存仓储只用于演示，生产需替换为数据库事务、唯一约束和可靠任务队列。
+参见[出站示例](examples/merchant.ts)和[通知与幂等处理示例](examples/notifications.ts)。`receive` 可直接接收 `receiver.forSubMerchant(id)` 返回的实例，此时不能在单次调用中改绑。直连和服务商的支付通知明文都可传给 `isPaidTransaction`。示例中的内存仓储只用于演示，生产需替换为数据库事务、唯一约束和可靠任务队列。
 
 ## API v3 的超时、错误与安全
 
@@ -231,7 +234,9 @@ const event = await fixedReceiver.parse({
 | `TimeoutError`、`AbortError`、`ConnectionError`                   | 区分总时限、主动取消与网络异常。应用决定何时查询                   |
 | `CallbackError`                                                   | 通过 `code` 区分输入、验签、信封、解密和业务资源错误，对外统一失败 |
 
-全部错误继承 `WeChatPayError`。签名时间允许与服务端相差 300 秒，响应及通知上限各为 2 MiB。SDK 默认不记录日志。V2 和 V3 的 `onRequest` 每次 HTTP 尝试结束时只提供 `protocol`（`v2` 或 `v3`）、操作名、尝试次数、耗时和可用的 HTTP 状态。观测函数抛错或异步拒绝不会改变请求结果。仅向可信实现注入 `transport`，它能看到签名和完整请求。禁止记录密钥、支付凭据、完整 URL、原始报文或用户信息。
+全部错误继承 `WeChatPayError`。签名时间允许与服务端相差 300 秒，响应及通知上限各为 2 MiB。SDK 默认不记录日志。V2 和 V3 的 `onRequest` 每次 HTTP 尝试结束时只提供 `protocol`（`v2` 或 `v3`）、操作名、尝试次数、耗时和可用的 HTTP 状态。观测函数抛错或异步拒绝不会改变请求结果。
+
+V3 每次尝试均设置 `User-Agent: wechatpay-next/<包版本>`。自定义传输应透传此头。传输的 `ConnectionError` 会保留 `retryable`，操作名与观测事件一致。仅向可信实现注入 `transport`，它能看到签名和完整请求。禁止记录密钥、支付凭据、完整 URL、原始报文或用户信息。
 
 ## API v2
 
@@ -260,7 +265,8 @@ const order = await payV2.transactions.get({ out_trade_no: orderNo })
 - [统一下单](https://pay.wechatpay.cn/doc/v2/merchant/4011936530)支持 JSAPI（含小程序）、NATIVE、APP、MWEB。Native 传 `product_id`，H5 传 `scene_info`。付款码支付调用 `transactions.micropay`。
 - [服务商](https://pay.wechatpay.cn/doc/v2/partner/4011939925)使用自己的凭据，在支持的接口上传 `sub_mch_id`（V3 写作 `sub_mchid`）。用子商户应用下单时用 `sub_appid`、`sub_openid` 替换示例中的 `openid`，调起时传相同的 `sub_appid`。
 - 请求金额使用整数分。响应和通知保留 XML 字段名和字符串值，例如 `order.total_fee === '125'`。入账前核对商户、应用、订单号、交易号、金额、币种和 `trade_state`。Native 和 H5 分别按 `trade_type` 推导出必填的 `code_url` 和 `mweb_url`。
-- H5 的 `scene_info` 可以传 `V2H5Scene` 对象或对应的 JSON 文本。交易保障上报使用 `V2ReportTrade` 明细。参数校验失败时通过 `RequestValidationError.field` 定位字段。
+- 已支付查单、付款码支付成功和支付通知均要求现金金额，支持零现金。返回券额时，现金与券额之和须等于订单总额。
+- H5 的 `scene_info` 可以传 `V2H5Scene` 对象或对应的 JSON 文本。参数校验失败时通过 `RequestValidationError.field` 定位字段。可选的 `sub_mch_id` 和 `sub_appid` 不使用时直接省略，显式传入 `undefined` 会被拒绝。
 - [服务商 APP 调起](https://pay.wechatpay.cn/doc/v2/partner/4011941437)必须传入下单时的 `sub_mch_id`，SDK 用它填写 `partnerid`，签名密钥仍由服务商提供。使用服务商应用时省略 `sub_appid`，使用子商户应用时传入原值。直连 APP 调起时两个字段都省略。
 
 ```ts
@@ -269,6 +275,26 @@ const appLaunch = await payV2.frontend.payment({
   prepay_id: appPrepayId,
   sub_mch_id: subMchId,
   sub_appid: subAppId,
+})
+```
+
+### 交易保障
+
+批量调用 `reports.submit` 时传 `trades` 数组，元素类型为 `V2ReportTrade`。SDK 将明细放入 XML 的 CDATA 节点。
+
+- [普通商户付款码批量上报](https://pay.wechatpay.cn/doc/v2/merchant/4011939966)的 `interface_url` 固定为 `https://api.mch.weixin.qq.com/pay/batchreport/micropay/total`。单独定义参数对象时可用 `as const` 保留地址的字面量类型。
+- [服务商批量上报](https://pay.wechatpay.cn/doc/v2/partner/4011941680)需包含 `sub_mch_id`，并按所报接口填写完整 URL。
+- [服务商按次上报](https://pay.wechatpay.cn/doc/v2/partner/4011941350)不传 `trades`，应保留 `execute_time_` 末尾的下划线。下例上报一次统一下单调用。
+
+```ts
+await payV2.reports.submit({
+  sub_mch_id: '1900000109',
+  interface_url: 'https://api.mch.weixin.qq.com/pay/unifiedorder',
+  user_ip: '192.0.2.1',
+  execute_time_: 125, // 实际接口耗时，单位为毫秒
+  return_code: 'SUCCESS',
+  result_code: 'SUCCESS',
+  out_trade_no: orderNo,
 })
 ```
 
@@ -298,7 +324,9 @@ const refund = findV2Refund(page, { out_refund_no: refundNo })
 const status = refund?.refund_status
 ```
 
-返回值保留所有原始下标字段。`findV2Refund` 也可以按 `{ refund_id }` 查找，当前页未命中返回 `undefined`，此时应继续查证。普通红包发放成功必须包含 `send_listid`，遇到不完整的响应请按原 `mch_billno` 查证，避免重复发放。
+返回值保留所有原始下标字段。`findV2Refund` 也可以按 `{ refund_id }` 查找，当前页未命中返回 `undefined`，此时应继续查证。[查询退款](https://pay.wechatpay.cn/doc/v2/merchant/4011939577)通常只传一个标识。对超过一年半的订单，可传 `{ transaction_id }` 或 `{ transaction_id, refund_id }`。后者会同时核对微信订单号和当前页的微信退款单号。SDK 无法从请求参数判断订单年龄。
+
+[普通红包](https://pay.wechatpay.cn/doc/v2/merchant/4011974053)小于 100 分或大于 20000 分时必须传 `scene_id`，取值为 `PRODUCT_1` 至 `PRODUCT_8`。发放成功必须包含 `send_listid`，遇到不完整的响应请按原 `mch_billno` 查证，避免重复发放。
 
 退款申请、撤销、资金账单、红包和员工付款等接口需要商户双向 TLS 证书。可以传上例的 PEM 内容，也可传 `certificate: { pfx: readFileSync(pfxPath), passphrase }`。仅证书接口会使用这些凭据。自定义传输时，`transport` 只接管普通请求，证书请求使用 `certificate` 或单独配置的 `certificateTransport`，二选一。传输能看到完整请求，请勿记录报文、签名、付款码或密钥。
 
@@ -306,7 +334,11 @@ const status = refund?.refund_status
 
 ### 交易账单和资金账单
 
-下载返回原始 `Buffer`，保留 GZIP 压缩格式。传输和解压上限各为 64 MiB。下载阶段检查文件开头、压缩格式和解压是否成功。处理现行格式的[交易账单](https://pay.wechatpay.cn/doc/v2/merchant/4011939627)和[资金账单](https://pay.wechatpay.cn/doc/v2/merchant/4011939779)时，建议再用 `validateV2Bill` 核对关键表头、明细列数、笔数和金额汇总。
+服务商调用 `bills.trade` 时，省略 `sub_mch_id` 会下载全量交易账单。只下载一家子商户的账单时，应从已授权的配置中取得子商户号并显式传入。传入空值会在发送前失败。
+
+下载返回原始 `Buffer`，保留 GZIP 压缩格式。传输和解压上限各为 64 MiB。下载阶段检查文件开头、压缩格式和解压是否成功。[资金账单](https://pay.wechatpay.cn/doc/v2/merchant/4011935220)若带 `Digest`，SDK 会校验 `SHA=` 后的 40 位十六进制摘要。协议未明确 GZIP 摘要覆盖范围，SDK 接受与下载字节或解压原文匹配的值。格式错误或不匹配会抛出 `ResponseValidationError`。通过 `.withResponse()` 读取 `response.headers.get('digest')`，未提供摘要时返回 `null`，下载仍可成功。
+
+处理现行格式的[交易账单](https://pay.wechatpay.cn/doc/v2/merchant/4011939627)和资金账单时，建议再用 `validateV2Bill` 核对关键表头、明细列数、笔数和金额汇总。
 
 ```ts
 import { validateV2Bill } from 'wechatpay-next/v2'
@@ -316,7 +348,7 @@ await validateV2Bill('trade', raw, { maxOutputBytes: 16 * 1024 * 1024 })
 // 资金账单使用 await validateV2Bill('fundFlow', rawFundFlow)
 ```
 
-校验器自动识别 GZIP，文件不完整或汇总不符时抛出 `ResponseValidationError`。历史格式的列名可能不同，可按相应版本处理原始字节。应用仍需核对商户、账单日期与本地流水。
+校验器自动识别 GZIP，文件不完整或汇总不符时抛出 `ResponseValidationError`。校验明细时分批让出事件循环，可传入 `{ signal }` 取消。校验器在解压前后和批次之间检查取消信号，取消时抛出 `AbortError`。大账单建议放在独立对账任务或 Worker 中运行，避免拖慢支付通知。历史格式的列名可能不同，可按相应版本处理原始字节。文件摘要和内部汇总都通过后，应用仍需核对商户、账单日期与本地流水。
 
 ### 支付和退款通知
 
@@ -349,6 +381,8 @@ V2 默认超时 10 秒，单次可传 `timeout` 和 `signal`，所有请求均�
 
 同一安装包的 ESM 和 CommonJS 入口共享运行时类和声明。V2 和 V3 的资源方法均可解构后调用，例如 `const { get } = pay.transactions`。单独加载 `wechatpay-next/v2` 无需初始化 V3 的 Zod 规则。
 
+封装库可从 `wechatpay-next/v2` 导入 `APIPromise`、`WithResponse` 和 `ResponseInfo`。直接导出客户端资源时，声明文件可引用 `TransactionsResource`、`RefundsResource` 等公共类型。通知参数和 V2 客户端选项用联合类型表达互斥关系，扩展选项时可用 `type Options = V2ClientOptions & { label: string }`。
+
 ```js
 // ESM
 import WeChatPay from 'wechatpay-next'
@@ -374,5 +408,9 @@ const connect = (config: SDK.ClientOptions) => new SDK.WeChatPay(config)
 ```
 
 ## 开发与验证
+
+运行 `pnpm build` 后可用 `node --expose-gc scripts/benchmark-bills.mjs` 测量 10 万条合成资金流水的校验耗时、首次让出事件循环的延迟和进程常驻内存采样值。
+
+主分支推送、标签推送和 PR 都运行验证。发布作业按 npm 渠道排队，稳定版使用 `latest`，预发布使用 `next`。发布前检查归档与版本标签一致，且目标版本高于渠道当前版本。补发较旧版本需要另设维护标签。发布后核对渠道指向，再安装确切版本验证入口。
 
 独立操作预期见 `tests/fixtures/`。修改 `spec/` 后运行 `pnpm api:generate`，同时交付生成代码和索引。执行 `pnpm lint`、`pnpm typecheck`、`pnpm test`、`pnpm test:types`、`pnpm api:check`、`pnpm build`、`pnpm test:pack`。pnpm 的 `saxes@6.0.0` 补丁只修正开发时的声明类型，不修改 XML 解析代码。常规测试禁止外网，仅用合成数据和本地回环服务。验包在临时项目安装依赖，可能访问 npm 仓库。MIT 许可证。

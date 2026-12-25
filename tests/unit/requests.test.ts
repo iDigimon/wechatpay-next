@@ -34,6 +34,26 @@ import {
   verifyRequest,
 } from '../helpers.js'
 
+test('直连和服务商调起拒绝访问器、符号键和隐藏的额外字段，不执行 getter', async () => {
+  for (const pay of [new WeChatPay(config), new PartnerClient(config)]) {
+    const params = { channel: 'jsapi' as const, prepay_id: 'prepay' }
+    let reads = 0
+    for (const key of ['channel', 'prepay_id', 'sub_appid', Symbol('private')]) {
+      const input = Object.defineProperty({ ...params }, key, {
+        enumerable: true,
+        get() {
+          reads++
+          throw new Error('private')
+        },
+      })
+      await assert.rejects(pay.frontend.payment(input), RequestValidationError)
+    }
+    const hidden = Object.defineProperty({ ...params }, 'extra', { value: true })
+    await assert.rejects(pay.frontend.payment(hidden), RequestValidationError)
+    assert.equal(reads, 0)
+  }
+})
+
 test('已知状态可收窄，平台新增的状态仍原样交给应用', async () => {
   assert(isKnownTradeState('NOTPAY'))
   assert(isKnownRefundStatus('PROCESSING'))

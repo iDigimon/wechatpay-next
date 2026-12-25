@@ -2,7 +2,7 @@ import { createDecipheriv, createHash } from 'node:crypto'
 import { decodeBase64, validAppId, validMerchant } from '../auth/shared.js'
 import { CallbackError, ConfigurationError } from '../core/errors.js'
 import { hasOnlyDataFields } from '../resources/input.js'
-import { validAmounts } from './response.js'
+import { consistentPaymentAmounts, validAmounts } from './response.js'
 import { credentials, verify, type V2Credentials } from './sign.js'
 import { parseXml, xmlLimit, type Fields } from './xml.js'
 
@@ -25,13 +25,18 @@ export type V2RefundNotification = Order & {
   refund_fee: string
   refund_status: 'SUCCESS' | 'CHANGE' | 'REFUNDCLOSE'
 }
-export interface V2NotificationRequest {
+export type V2NotificationRequest = {
   scenario: 'payment' | 'refund'
   rawBody: Uint8Array
-  /** 服务商回调必传预期子商户号，来自可信配置。 */
-  subMchId?: string
-  subAppId?: string
-}
+} & (
+  | { subMchId?: never; subAppId?: never }
+  | {
+      /** 服务商回调必传预期子商户号，来自可信配置。 */
+      subMchId: string
+      /** 仅当设置了预期子商户号时可指定。 */
+      subAppId?: string
+    }
+)
 
 function callbackError(code: CallbackError['code']) {
   return new CallbackError(code, 'v2.notifications.parse')
@@ -113,9 +118,9 @@ export class V2Notifications {
         data.result_code !== 'SUCCESS' ||
         data.req_info !== undefined ||
         !validOrder(data) ||
+        !consistentPaymentAmounts(data) ||
         !data.openid?.trim() ||
-        !data.trade_type ||
-        data.cash_fee === undefined
+        !data.trade_type
       )
         throw callbackError('RESOURCE')
       return data as V2PaymentNotification
