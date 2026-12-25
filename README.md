@@ -1,5 +1,19 @@
 # wechatpay-next
 
+[![NPM version][npm-image]][npm-url]
+[![Node.js CI][ci-image]][ci-url]
+[![codecov][cov-image]][cov-url]
+[![npm download][download-image]][download-url]
+
+[npm-image]: https://img.shields.io/npm/v/wechatpay-next.svg?style=flat-square
+[npm-url]: https://www.npmjs.com/package/wechatpay-next
+[ci-image]: https://github.com/iDigimon/wechatpay-next/actions/workflows/ci.yml/badge.svg
+[ci-url]: https://github.com/iDigimon/wechatpay-next/actions/workflows/ci.yml
+[cov-image]: https://codecov.io/gh/iDigimon/wechatpay-next/branch/main/graph/badge.svg
+[cov-url]: https://codecov.io/gh/iDigimon/wechatpay-next
+[download-image]: https://img.shields.io/npm/dm/wechatpay-next.svg?style=flat-square
+[download-url]: https://www.npmjs.com/package/wechatpay-next
+
 微信支付 API v3 的 Node.js 服务端 TypeScript SDK。首版面向普通商户，支持 Native、JSAPI 和小程序下单、查单、关单、境内退款、调起签名与支付和退款通知。完整范围见 [API 索引](API.md)。
 
 **0.1.0 试用候选**。仅做离线验证，尚未做真实商户联调或 npm 发布。需要 Node.js 22.0.0 或更高版本。请从本地构建并安装已验证的压缩包。

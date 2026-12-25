@@ -4,13 +4,23 @@ on:
   workflow_dispatch:
   workflow_call:
   push:
+    tags: ['**']
   pull_request:
+    types: [closed]
 
 permissions:
   contents: read
 
 jobs:
   checks:
+    permissions:
+      contents: read
+      id-token: write
+    # workflow_call 会沿用调用方的事件，允许其他工作流在 PR 打开或更新时显式调用。
+    if: >-
+      (github.event_name != 'push' || !github.event.deleted) &&
+      (github.event_name != 'pull_request' || github.event.action != 'closed' ||
+       github.event.pull_request.merged == true)
     strategy:
       fail-fast: false
       matrix:
@@ -29,19 +39,18 @@ jobs:
       - uses: actions/checkout@v7.0.1
       - uses: actions/setup-node@v7.2.0
         with:
-          node-version: '24.x'
+          node-version: ${{ matrix.node }}
           check-latest: true
       - run: npm install --global pnpm@12.3.4
       - run: pnpm install --frozen-lockfile
-      - if: matrix.script != 'test'
-        run: pnpm run ${{ matrix.script }}
-      - if: matrix.script == 'test'
-        uses: actions/setup-node@v7.2.0
+      - run: pnpm run ${{ matrix.script }}
+      - uses: codecov/codecov-action@v7.2.0
+        if: matrix.script == 'test:coverage'
         with:
-          node-version: ${{ matrix.node }}
-          check-latest: true
-      - if: matrix.script == 'test'
-        run: node --import tsx --test --import ./tests/guard.mjs tests/*/*.test.ts
+          use_oidc: true
+          files: coverage.lcov
+          disable_search: true
+          fail_ci_if_error: false
 
   sdk:
     needs: checks
