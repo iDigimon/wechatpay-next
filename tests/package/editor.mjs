@@ -16,6 +16,11 @@ export function verifyEditor(dir, extension) {
   const code = `${imports}
 declare const config: SDK.ClientOptions
 declare const trust: C.NotificationConfig
+declare const source: SDK.RefundSource
+declare const promotion: SDK.Promotion
+declare const selector: SDK.TransactionGetParams
+declare const close: SDK.TransactionCloseParams
+void [source.amount, promotion.amount, selector.out_trade_no, close.out_trade_no]
 const app=new SDK.WeChatPay(config)
 const call=app.transactions.get({ out_trade_no: 'X' }, { timeout: 500 })
 call.withResponse().then(({data})=>data.trade_state)
@@ -83,6 +88,10 @@ notify.parse({scenario:'payment',rawBody:Buffer.alloc(0),headers:{}}).then(e=>e.
     hover("'X' }, { ", /毫秒/)
     hover('call.', /复用/)
     hover('notify.', /验证/)
+    hover('source.', /出资金额.*分/)
+    hover('promotion.', /优惠券面额.*分/)
+    hover('selector.', /二选一/)
+    hover('close.', /^商户订单号。$/)
   } finally {
     service.dispose()
   }

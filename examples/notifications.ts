@@ -26,7 +26,7 @@ export async function receive(
 }
 export function writeReply(response: import('node:http').ServerResponse, reply: NotificationReply) {
   response.writeHead(reply.status, reply.headers)
-  response.end(reply.body)
+  response.end(reply.body ?? undefined)
 }
 
 interface ExpectedOrder {

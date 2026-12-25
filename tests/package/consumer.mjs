@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict'
 import { createRequire } from 'node:module'
 import { readFileSync } from 'node:fs'
-import { createServer } from 'node:http'
+import http, { createServer } from 'node:http'
+import https from 'node:https'
 import { once } from 'node:events'
 import { sign, verify } from 'node:crypto'
 
@@ -13,6 +14,17 @@ const callbacks = await import('wechatpay-next/callbacks')
 const cjs = require('wechatpay-next')
 const commonCallbacks = require('wechatpay-next/callbacks')
 assert.equal(sdk.default, sdk.WeChatPay)
+for (const [esm, common] of [
+  [sdk, cjs],
+  [callbacks, commonCallbacks],
+]) {
+  assert.deepEqual(Object.keys(esm).sort(), Object.keys(common).sort())
+  for (const key of Object.keys(common)) assert.equal(esm[key], common[key], key)
+}
+assert(sdk.isKnownTradeState('SUCCESS') && !sdk.isKnownTradeState('FUTURE'))
+assert(cjs.isKnownRefundStatus('PROCESSING') && !cjs.isKnownRefundStatus('FUTURE'))
+assert.deepEqual(await sdk.APIPromise.all([]), [])
+assert.equal(await cjs.APIPromise.resolve(1), 1)
 assert.equal(cjs.default, cjs.WeChatPay)
 assert.equal(cjs.CallbackError, commonCallbacks.CallbackError)
 assert.equal(sdk.CallbackError, callbacks.CallbackError)
@@ -86,6 +98,33 @@ async function notify(service, sample) {
   return event.plaintext
 }
 
+for (const [caller, catcher] of [
+  [sdk, cjs],
+  [cjs, sdk],
+]) {
+  const client = new caller.WeChatPay({
+    ...options,
+    transport: {
+      async send() {
+        const body = JSON.stringify({ code: 'FREQUENCY_LIMITED' })
+        return new Response(body, { status: 429, headers: signed(body) })
+      },
+    },
+  })
+  await assert.rejects(
+    client.refunds.create(refund.params),
+    (e) =>
+      e instanceof catcher.APIError &&
+      e instanceof catcher.WeChatPayError &&
+      e.code === 'FREQUENCY_LIMITED',
+  )
+  const receiver = new callbacks.Notifications(trust)
+  await assert.rejects(
+    receiver.parse({ scenario: 'payment', rawBody: Buffer.alloc(0), headers: {} }),
+    catcher.CallbackError,
+  )
+}
+
 let count = 0
 let serverFailure
 const server = createServer(async (req, res) => {
@@ -125,14 +164,12 @@ const server = createServer(async (req, res) => {
 })
 server.listen(0, '127.0.0.1')
 await once(server, 'listening')
-const realFetch = globalThis.fetch
+const realRequest = https.request
 try {
-  // 仅在测试进程替换目标源，验证默认传输的实际编码。guard 仍禁止非回环连接。
-  globalThis.fetch = (url, init) => {
-    const expected = 'https://api.mch.weixin.qq.com'
-    assert.equal(new URL(url).origin, expected)
-    assert.equal(init.redirect, 'manual')
-    return realFetch('http://127.0.0.1:' + server.address().port + url.slice(expected.length), init)
+  // 仅在测试进程将固定的 HTTPS 源替换为本地回环，仍由 SDK 组装并发送请求。
+  https.request = (url, options, callback) => {
+    assert.equal(url, 'https://api.mch.weixin.qq.com')
+    return http.request('http://127.0.0.1:' + server.address().port, options, callback)
   }
   for (const [Pay, Receiver] of [
     [sdk.default, callbacks.Notifications],
@@ -140,6 +177,32 @@ try {
   ]) {
     count = 0
     const client = new Pay(options)
+    let sent = 0
+    const timed = new Pay({
+      ...options,
+      transport: {
+        async send() {
+          sent++
+          return new Response(null, { status: 400 })
+        },
+      },
+    })
+    for (const time of ['12:45+08:00', '12:45:00+0800', '12:45:00+88:88']) {
+      await assert.rejects(
+        timed.transactions.native.prepay({ ...native.params, time_expire: '2030-10-10T' + time }),
+        { name: 'RequestValidationError', field: 'time_expire' },
+      )
+    }
+    assert.equal(sent, 0)
+    await assert.rejects(
+      timed.transactions.native.prepay({
+        ...native.params,
+        time_expire: '2030-10-10T12:45:00+08:00',
+        attach: 'ok',
+      }),
+      { name: 'HTTPError' },
+    )
+    assert.equal(sent, 1)
     const notifications = new Receiver(trust)
     assert.deepEqual(await client.transactions.native.prepay(native.params), native.success)
     const call = client.transactions.get({ out_trade_no: native.params.out_trade_no })
@@ -196,7 +259,7 @@ try {
 } catch (error) {
   throw serverFailure ?? error
 } finally {
-  globalThis.fetch = realFetch
+  https.request = realRequest
   server.closeAllConnections()
   server.close()
 }

@@ -1,0 +1,113 @@
+name: Test and pack SDK
+
+on:
+  workflow_call:
+    outputs:
+      dist_tag:
+        description: npm release channel
+        value: ${{ jobs.sdk.outputs.dist_tag }}
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    strategy:
+      fail-fast: false
+      matrix:
+        node: ['24.x']
+        script: [lint, typecheck, 'test:coverage', 'test:types', 'api:check']
+        # Node 24 的覆盖率任务已运行完整测试，其他版本只需运行 test。
+        include:
+          - { node: '22.0.0', script: test }
+          - { node: '22.x', script: test }
+          - { node: '23.x', script: test }
+          - { node: '25.x', script: test }
+          - { node: '26.x', script: test }
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7.2.0
+        with:
+          node-version: ${{ matrix.node }}
+          check-latest: true
+      - run: npm install --global pnpm@12.3.4
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm run ${{ matrix.script }}
+      - uses: actions/upload-artifact@v7.0.2
+        if: matrix.script == 'test:coverage' && github.event_name != 'release'
+        with:
+          name: coverage
+          path: coverage.lcov
+          if-no-files-found: error
+
+  sdk:
+    needs: checks
+    outputs:
+      dist_tag: ${{ steps.version.outputs.dist_tag }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7.2.0
+        with:
+          node-version: '22.0.0'
+      - run: echo "WECHATPAY_TEST_NODES=$(command -v node)" >> "$GITHUB_ENV"
+      - uses: actions/setup-node@v7.2.0
+        with:
+          node-version: '22.x'
+      - &add-test-node
+        run: echo "WECHATPAY_TEST_NODES=$WECHATPAY_TEST_NODES:$(command -v node)" >> "$GITHUB_ENV"
+      - uses: actions/setup-node@v7.2.0
+        with:
+          node-version: '23.x'
+      - *add-test-node
+      - uses: actions/setup-node@v7.2.0
+        with:
+          node-version: '25.x'
+      - *add-test-node
+      - uses: actions/setup-node@v7.2.0
+        with:
+          node-version: '26.x'
+      - *add-test-node
+      # 用 Node 24 构建一次，test:pack 默认会验证当前 Node 和上面收集的各个版本。
+      - uses: actions/setup-node@v7.2.0
+        with:
+          node-version: '24.x'
+      - name: Set package version from the release tag
+        if: github.event_name == 'release'
+        id: version
+        env:
+          PRERELEASE: ${{ github.event.release.prerelease }}
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          if [[ ! "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]; then
+            echo '::error::Expected a version tag such as v1.2.3, 1.2.3 or v1.2.3-rc.1'
+            exit 1
+          fi
+          npm version --no-git-tag-version --allow-same-version --ignore-scripts "$version"
+          if [[ "$(node -p "require('./package.json').version")" != "$version" ]]; then
+            echo '::error::npm normalized the tag to a different version'
+            exit 1
+          fi
+          if [[ "$PRERELEASE" == true || "$version" == *-* ]]; then
+            echo 'dist_tag=next' >> "$GITHUB_OUTPUT"
+          else
+            echo 'dist_tag=latest' >> "$GITHUB_OUTPUT"
+          fi
+      - run: npm install --global pnpm@12.3.4
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+      - run: pnpm test:pack
+        env:
+          WECHATPAY_PACK_DIR: package-output
+      - uses: actions/upload-artifact@v7.0.2
+        with:
+          name: wechatpay-next
+          path: package-output/*.tgz
+          if-no-files-found: error

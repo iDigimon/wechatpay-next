@@ -30,18 +30,17 @@ export class Merchant {
   readonly #serial: string
   readonly #key: KeyObject
   constructor(config: MerchantConfig) {
+    if (!validMerchant(config?.mchId)) throw new ConfigurationError('merchant', 'mchId')
+    const { mchId, appId, merchantSerialNo } = config
+    if (typeof merchantSerialNo !== 'string' || !/^[A-F0-9]{1,64}$/.test(merchantSerialNo))
+      throw new ConfigurationError('merchant', 'merchantSerialNo')
+    if (appId !== undefined && (typeof appId !== 'string' || !/^[a-zA-Z0-9_-]{1,32}$/.test(appId)))
+      throw new ConfigurationError('merchant', 'appId')
+    this.mchId = mchId
+    this.appId = appId
+    this.#serial = merchantSerialNo
     try {
-      const { mchId, appId, merchantSerialNo, merchantPrivateKey: key } = config
-      if (
-        !validMerchant(mchId) ||
-        typeof merchantSerialNo !== 'string' ||
-        !/^[A-F0-9]{1,64}$/.test(merchantSerialNo) ||
-        (appId !== undefined && (typeof appId !== 'string' || !/^[a-zA-Z0-9_-]{1,32}$/.test(appId)))
-      )
-        throw new Error()
-      this.mchId = mchId
-      this.appId = appId
-      this.#serial = merchantSerialNo
+      const key = config.merchantPrivateKey
       this.#key = key instanceof KeyObject ? key : createPrivateKey(key)
       if (
         this.#key.type !== 'private' ||
@@ -50,7 +49,7 @@ export class Merchant {
       )
         throw new Error()
     } catch {
-      throw new ConfigurationError('merchant')
+      throw new ConfigurationError('merchant', 'merchantPrivateKey', 'invalid_key')
     }
   }
   sign(operation: string, bytes: Buffer) {

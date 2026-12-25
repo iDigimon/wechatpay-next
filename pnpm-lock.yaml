@@ -108,10 +108,6 @@ settings:
 importers:
 
   .:
-    dependencies:
-      '@tiyee/requests':
-        specifier: 1.1.2
-        version: 1.1.2
     devDependencies:
       '@eslint/js':
         specifier: ^9.39.1
@@ -671,10 +667,6 @@ packages:
     resolution: {integrity: sha512-YYcodNoko0rmfbnCZIy5m9TXIHNy1c5AxtQBANLZqvUQCVY5EmV4rZNQes15IIk/xJg9ISV0FVie4IzdWTOe8Q==}
     cpu: [x64]
     os: [win32]
-
-  '@tiyee/requests@1.1.2':
-    resolution: {integrity: sha512-j+PQmJXM+ERbXkSQTDT+s3Mx7kUH0cQUjaBvYgrR7Bce+12osQNgUkGEUEDLNXk2/jLJ7VW7TeSetC0/c7+fow==}
-    engines: {node: '>=18.17'}
 
   '@types/estree@1.0.11':
     resolution: {integrity: sha512-YBdNe5JcjYR0sPhJW1QIeRCmI11YhYvaRuGCs9+WCeTTb+Yhb2BE2XMe5/wAqF10FK5g3+q1PDhQABfT7aX0gg==}
@@ -1580,8 +1572,6 @@ snapshots:
 
   '@rollup/rollup-win32-x64-msvc@4.71.1':
     optional: true
-
-  '@tiyee/requests@1.1.2': {}
 
   '@types/estree@1.0.11': {}
 

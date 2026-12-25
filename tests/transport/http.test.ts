@@ -104,6 +104,22 @@ test('HTTP 适配器不重新编码目标，不跟随跳转，不吞 403 正文'
   assert.throws(() => new RequestsTransport('http://localhost'), ConfigurationError)
 })
 
+test('拒绝未读完的响应时立即关闭连接，不等待服务端继续发送', async (t) => {
+  const closed: Promise<unknown>[] = []
+  const transport = await local(t, (_req, res) => {
+    closed.push(once(res, 'close', { signal: AbortSignal.timeout(2000) }))
+    if (closed.length === 1) res.writeHead(421)
+    else res.writeHead(200, { ...headersFor('{}'), 'content-length': '2097153' })
+    res.flushHeaders()
+  })
+  const pay = new WeChatPay({ ...config, transport })
+  await assert.rejects(pay.transactions.get(query), HTTPError)
+  await closed[0]
+  await assert.rejects(pay.transactions.get(query), ResponseValidationError)
+  await closed[1]
+  assert.equal(closed.length, 2)
+})
+
 test('重定向被执行器拒绝，断流归为连接失败', async (t) => {
   let count = 0
   const transport = await local(t, (_req, res) => {
@@ -174,11 +190,139 @@ test('单次选项覆盖默认配置，网络错误后重试再签名', async ()
     timeout: 1,
     transport: {
       async send() {
-        if (++count === 1) throw new Error('connection')
+        if (++count === 1) throw Object.assign(new Error('connection'), { code: 'ECONNRESET' })
         return reply(unpaid)
       },
     },
   })
   await pay.transactions.get(query, { maxRetries: 1, timeout: 2000 })
   assert.equal(count, 2)
+})
+
+for (const failure of [421, 307, 'disconnect'] as const) {
+  test('回环端每次写操作只收到一次 POST，故障为 ' + failure, async (t) => {
+    const received: string[] = []
+    const observed: number[] = []
+    const transport = await local(t, async (req, res) => {
+      for await (const _part of req) {
+        /* 读完再模拟连接故障 */
+      }
+      received.push(req.method + ' ' + req.url)
+      if (failure === 'disconnect') res.destroy()
+      else res.writeHead(failure, { location: '/unexpected' }).end()
+    })
+    const pay = new WeChatPay({ ...config, transport, onRequest: (x) => observed.push(x.attempt) })
+    const writes = routes.filter((r) => r.body && r.variant === 'default')
+    assert.equal(writes.length, 4)
+    for (const row of writes) {
+      for (const maxRetries of [0, 2]) {
+        const before = received.length
+        const { params } = row
+        const options = { maxRetries }
+        const call = row.id.includes('native')
+          ? pay.transactions.native.prepay(params as never, options)
+          : row.id.includes('jsapi')
+            ? pay.transactions.jsapi.prepay(params as never, options)
+            : row.id.includes('close')
+              ? pay.transactions.close(params as never, options)
+              : pay.refunds.create(params as never, options)
+        await assert.rejects(
+          call,
+          failure === 'disconnect' ? ConnectionError : { name: 'HTTPError', status: failure },
+        )
+        assert.deepEqual(received.slice(before), ['POST ' + row.target])
+        assert.deepEqual(observed.slice(before), [1])
+      }
+    }
+  })
+}
+
+test('回环 GET 重试按实际请求重新签名和观测，421 直接上报', async (t) => {
+  const observed: number[] = []
+  const auth: string[] = []
+  const transport = await local(t, (req, res) => {
+    auth.push(req.headers.authorization!)
+    if (auth.length === 1) res.writeHead(421).end()
+    else if (auth.length === 2) res.destroy()
+    else {
+      const raw = JSON.stringify(unpaid)
+      res.writeHead(200, headersFor(raw)).end(raw)
+    }
+  })
+  const pay = new WeChatPay({
+    ...config,
+    transport,
+    maxRetries: 1,
+    onRequest: (x) => observed.push(x.attempt),
+  })
+  await assert.rejects(pay.transactions.get(query), { name: 'HTTPError', status: 421 })
+  assert.equal(auth.length, 1)
+  await pay.transactions.get(query)
+  assert.deepEqual(observed, [1, 1, 2])
+  assert.equal(new Set(auth).size, 3)
+})
+
+test('传输实现可明确标记临时故障，包括在读取流时发生的故障', async () => {
+  for (const stage of ['send', 'read']) {
+    let count = 0
+    const pay = new WeChatPay({
+      ...config,
+      transport: {
+        async send() {
+          if (++count === 2) return reply(unpaid)
+          const error = new ConnectionError('transport', true)
+          if (stage === 'send') throw error
+          const stream = new ReadableStream({
+            start(controller) {
+              controller.error(error)
+            },
+          })
+          return new Response(stream, { headers: headersFor('') })
+        },
+      },
+    })
+    await pay.transactions.get(query, { maxRetries: 1 })
+    assert.equal(count, 2)
+  }
+})
+
+test('固定的传输错误、配置错误和未知断流不重试，不透传错误详情', async () => {
+  for (const error of [
+    new TypeError('private'),
+    new Error('private'),
+    Object.assign(new Error('private'), { code: 'ERR_INVALID_ARG_TYPE' }),
+    Object.defineProperty(new Error('private'), 'code', {
+      get() {
+        throw new Error('private')
+      },
+    }),
+    new ConfigurationError('transport'),
+    'stream',
+  ]) {
+    let count = 0
+    const pay = new WeChatPay({
+      ...config,
+      maxRetries: 2,
+      transport: {
+        async send() {
+          count++
+          if (error === 'stream')
+            return new Response(
+              new ReadableStream({
+                start(controller) {
+                  controller.error(new Error('private'))
+                },
+              }),
+              { headers: headersFor('') },
+            )
+          throw error
+        },
+      },
+    })
+    await assert.rejects(pay.transactions.get(query), (e) => {
+      if (error instanceof ConfigurationError) return e === error
+      return e instanceof ConnectionError && !e.retryable && !String(e).includes('private')
+    })
+    assert.equal(count, 1)
+  }
 })

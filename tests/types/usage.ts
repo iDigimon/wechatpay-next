@@ -1,5 +1,9 @@
 import WeChatPay, {
   APIPromise,
+  isKnownRefundStatus,
+  isKnownTradeState,
+  type KnownRefundStatus,
+  type KnownTradeState,
   type ClientOptions,
   type Transaction,
   type TransactionById,
@@ -96,3 +100,28 @@ notify.parse({ scenario: 'payment', headers: {}, rawBody: {} })
 notify.parse({ scenario: 'partner_payment', headers: {}, rawBody: Buffer.alloc(1) })
 // @ts-expect-error 不提供任意签名请求
 pay.request({})
+
+declare const payment: import('wechatpay-next/callbacks').PaidTransaction
+const couponName: string | undefined = payment.promotion_detail![0]!.name
+// @ts-expect-error 通知里的优惠券名称允许省略
+const requiredCouponName: string = payment.promotion_detail![0]!.name
+declare const transaction: Transaction
+const queryCouponName: string = transaction.promotion_detail![0]!.name
+void [couponName, requiredCouponName, queryCouponName]
+
+const successBody: null = notify.acknowledge().body
+const failureBody: string = notify.reject().body
+void [successBody, failureBody]
+
+declare const state: string
+if (isKnownTradeState(state)) {
+  const known: KnownTradeState = state
+  void known
+}
+if (isKnownRefundStatus(state)) {
+  const known: KnownRefundStatus = state
+  void known
+}
+const dataOnly: Promise<[Transaction, number]> = APIPromise.all([call, 1])
+// @ts-expect-error 组合后的普通 Promise 不具有单次请求的 HTTP 元数据
+dataOnly.withResponse()

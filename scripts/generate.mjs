@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { readFileSync, readdirSync, writeFileSync, mkdirSync } from 'node:fs'
 import { format } from 'prettier'
+import { compileModels, renderModels } from './models.mjs'
 import { callbackTypes } from './callback-types.mjs'
 
 const check = process.argv.includes('--check')
@@ -64,72 +65,9 @@ for (const contract of contracts) {
   }
 }
 for (const c of callbacks) assert(output[c.model])
-const definitions = {}
-function typeOf(field) {
-  if (Array.isArray(field)) return field.map((x) => stringify(x)).join(' | ')
-  if (field.endsWith('[]')) return typeOf(field.slice(0, -2)) + '[]'
-  if (input[field] || output[field]) return field
-  const kind = field.split(':')[0]
-  if (['uint', 'positive'].includes(kind)) return 'number'
-  if (kind === 'boolean') return kind
-  assert(
-    [
-      'string',
-      'text',
-      'orderNo',
-      'tradeNo',
-      'refundNo',
-      'url',
-      'ip',
-      'goodsId',
-      'dateTime',
-      'bytes',
-    ].includes(kind),
-    field,
-  )
-  return 'string'
-}
-function model(name, shape, open) {
-  const { $base, $oneOf, ...own } = shape
-  if ($base) assert(definitions[$base], '父模型必须在前')
-  const base = definitions[$base]
-  const fields = { ...base?.fields }
-  for (const [k, rule] of Object.entries(own)) {
-    const key = k.replace(/\?$/, '')
-    delete fields[key]
-    delete fields[key + '?']
-    fields[k] = rule
-  }
-  const oneOf = $oneOf ?? base?.oneOf
-  definitions[name] = { fields, oneOf, open }
-  const members = []
-  for (const [key, rule] of Object.entries(fields)) {
-    const clean = key.replace(/\?$/, '')
-    if (oneOf?.includes(clean)) continue
-    if (docs[clean]) members.push('/** ' + docs[clean] + ' */')
-    members.push(key + ': ' + typeOf(rule))
-  }
-  if (open) members.push('[key:string]:unknown')
-  let result = '{\n' + members.join('\n') + '\n}'
-  if (oneOf) {
-    const union = oneOf
-      .map(
-        (selected) =>
-          '{' +
-          oneOf
-            .map((key) => key + (key === selected ? ':' + typeOf(fields[key + '?']) : '?:never'))
-            .join(';') +
-          '}',
-      )
-      .join(' | ')
-    result = (members.length ? result + ' & ' : '') + '(' + union + ')'
-  }
-  return 'export type ' + name + ' = ' + result
-}
-const models = [
-  ...Object.entries(input).map(([n, s]) => model(n, s, false)),
-  ...Object.entries(output).map(([n, s]) => model(n, s, true)),
-]
+const definitions = compileModels(input, output)
+const models = renderModels(definitions, docs)
+const requestMap = []
 const tree = {}
 for (const op of ops) {
   const keys = op.name.split('.')
@@ -163,6 +101,9 @@ function resource(obj, name) {
     const response = value
       .map((x) => (x.result === 'void' ? 'void' : 'Types.' + x.result))
       .join('|')
+    requestMap.push(
+      JSON.stringify(first.name) + ': {params:Types.' + first.params + ', result:' + response + '}',
+    )
     if (value.length > 1) {
       for (const route of value) {
         const selector = route.path.match(/\{(\w+)\}/)?.[1]
@@ -175,11 +116,11 @@ function resource(obj, name) {
     }
     const signature = `${key}(params: Types.${first.params}, options?:RequestOptions)`
     body.push(`/** ${value.map((x) => x.title).join('或')}。普通商户，${first.retry ? '可显式开启瞬时故障重试' : '不自动重试'}。
-   * @throws 请求校验失败、验签失败或平台拒绝时抛出 WeChatPayError 的子类。
+   * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    ${value.map((x) => '* @see ' + x.url).join('\n')}
    */
    ${value.length > 1 ? signature + ': APIPromise<' + response + '>\n' : ''}${signature}{
-   return this.#executor.request<${response}>('${first.name}',params,options)
+   return this.#executor.request('${first.name}',params,options)
    }`)
   }
   api.push(`export class ${name}{\n${body.join('\n')}\n}`)
@@ -187,10 +128,12 @@ function resource(obj, name) {
 resource(tree, 'Resources')
 const heading = '// 根据 spec 自动生成。请运行 pnpm api:generate 更新。\n'
 const files = {
-  'models.ts': models.join('\n'),
+  'models.ts': models,
   'rules.ts': `import type {Rules} from '../core/operation.js'
  export const rules:Rules=${stringify(definitions)}`,
   'routes.ts': `import type {Operation} from '../core/operation.js'
+ import type * as Types from './models.js'
+ export interface RequestMap {${requestMap.join('\n')}}
  export const operations:readonly Operation[]=${stringify(ops)}`,
   'api.ts': api.join('\n'),
   'events.ts': callbackTypes(callbacks),

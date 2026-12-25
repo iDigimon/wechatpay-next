@@ -1,15 +1,45 @@
-/** Node 22's reviver exposes the original JSON token before Number rounding.
- * An untyped extension keeps its exact decimal digits. A declared integer must
- * still pass the schema's safe integer check.
- */
-export function parseJSON(input: string): unknown {
-  return JSON.parse(input, (_key: string, value: unknown, context?: { source: string }) => {
-    if (typeof value !== 'number') return value
-    if (!Number.isFinite(value)) throw new RangeError('Non-finite JSON number')
-    if (Number.isInteger(value) && !Number.isSafeInteger(value)) {
-      if (!context || !/^-?\d+$/.test(context.source)) throw new RangeError('Unsafe JSON number')
-      return context.source
-    }
-    return value
-  })
+// JSON.parse 已检查数字语法。只对 JS 读成整数的值检查小数点实际位置，
+// 允许 1.25e2 等精确整数，拒绝 1e-400 等先舍入再变成整数的值。
+function integerToken(source: string) {
+  if (/^-?\d+$/.test(source)) return true
+  const [coefficient = '', exponent = '0'] = source.split(/[eE]/)
+  const point = coefficient.indexOf('.')
+  const scale = (point < 0 ? 0 : coefficient.length - point - 1) - Number(exponent)
+  if (scale <= 0) return true
+  const digits = coefficient.replace(/[-.]/g, '')
+  let end = digits.length
+  while (end && digits[end - 1] === '0') end--
+  return end === 0 || digits.length - end >= scale
+}
+
+// 在类型校验前保持数值与 JSON 字符串可区分。校验通过后，剩下的标记
+// 只存在于未声明的扩展字段中，此时才把原始数值文本交给调用方。
+const imprecise = Symbol('imprecise number')
+export function parseJSON(input: string) {
+  const pending: { parent: Record<string, unknown>; key: string; source: string }[] = []
+  const value: unknown = JSON.parse(
+    input,
+    function (
+      this: Record<string, unknown>,
+      key: string,
+      number: unknown,
+      context?: { source: string },
+    ) {
+      if (typeof number !== 'number') return number
+      if (!Number.isFinite(number) || !context) throw new RangeError('Invalid JSON number')
+      if (
+        !Number.isInteger(number) ||
+        (Number.isSafeInteger(number) && integerToken(context.source))
+      )
+        return number
+      pending.push({ parent: this, key, source: context.source })
+      return imprecise
+    },
+  )
+  return {
+    value,
+    restoreExtensions() {
+      for (const { parent, key, source } of pending) parent[key] = source
+    },
+  }
 }

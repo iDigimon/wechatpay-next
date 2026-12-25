@@ -6,5 +6,5 @@ docs
 API.md
 src/generated
 tests/fixtures
-spec
+spec/*.jsonl
 package-output

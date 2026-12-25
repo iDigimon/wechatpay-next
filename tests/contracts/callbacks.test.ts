@@ -131,31 +131,101 @@ test('通过平台签名后仍校验信封、密文认证和明文业务条件',
     [2, { refund_id: undefined }],
   ] as const) {
     const sample = samples[index]!
-    const data = JSON.parse(sample.raw)
-    const nonce = randomBytes(6).toString('hex')
-    const cipher = createCipheriv('aes-256-gcm', Buffer.from(v.apiV3Key), Buffer.from(nonce))
-    cipher.setAAD(Buffer.from(data.resource.associated_data ?? ''))
-    const ciphertext = Buffer.concat([
-      cipher.update(JSON.stringify({ ...sample.plaintext, ...patch })),
-      cipher.final(),
-      cipher.getAuthTag(),
-    ]).toString('base64')
-    await assert.rejects(
-      parse(
-        JSON.stringify({ ...data, resource: { ...data.resource, nonce, ciphertext } }),
-        sample.scenario,
-      ),
-      { code: 'RESOURCE' },
-    )
+    await assert.rejects(parseResource(sample, JSON.stringify({ ...sample.plaintext, ...patch })), {
+      code: 'RESOURCE',
+    })
   }
 })
 test('返回统一应答，绝不回显正文或密钥', async () => {
-  assert.deepEqual(notifications.acknowledge(), { status: 204, headers: {}, body: '' })
+  assert.deepEqual(notifications.acknowledge(), { status: 204, headers: {}, body: null })
   const rejected = notifications.reject()
   assert.equal(rejected.status, 500)
   assert.deepEqual(JSON.parse(rejected.body), { code: 'FAIL', message: '处理失败' })
   await assert.rejects(
     parse('private-data'),
     (error) => error instanceof CallbackError && !JSON.stringify(error).includes('private-data'),
+  )
+})
+
+function parseResource(sample: (typeof samples)[number], plain: string) {
+  const data = JSON.parse(sample.raw)
+  const nonce = randomBytes(6).toString('hex')
+  const cipher = createCipheriv('aes-256-gcm', Buffer.from(v.apiV3Key), Buffer.from(nonce))
+  cipher.setAAD(Buffer.from(data.resource.associated_data ?? ''))
+  const ciphertext = Buffer.concat([
+    cipher.update(plain),
+    cipher.final(),
+    cipher.getAuthTag(),
+  ]).toString('base64')
+  return parse(
+    JSON.stringify({ ...data, resource: { ...data.resource, nonce, ciphertext } }),
+    sample.scenario,
+  )
+}
+
+test('支付通知的优惠券名称可以省略，券 ID 仍然必填', async () => {
+  const sample = samples[0]!
+  const coupon = { coupon_id: 'coupon1', amount: 3 }
+  const send = (item: object) =>
+    parseResource(
+      sample,
+      JSON.stringify({
+        ...sample.plaintext,
+        amount: { total: 125, payer_total: 122, currency: 'CNY', payer_currency: 'CNY' },
+        promotion_detail: [item],
+      }),
+    )
+  for (const item of [coupon, { ...coupon, name: '优惠' }]) {
+    const event = await send(item)
+    assert.deepEqual(event.plaintext.promotion_detail, [item])
+  }
+  await assert.rejects(send({ amount: 3 }), { code: 'RESOURCE' })
+  await assert.rejects(send({ ...coupon, currency: 'USD' }), { code: 'RESOURCE' })
+})
+
+test('通知明文按原 JSON 校验金额和标识，拒绝舍入，保留扩展值', async () => {
+  const payment = samples[0]!,
+    refund = samples[1]!
+  for (const sample of [payment, refund]) {
+    const raw = JSON.stringify(sample.plaintext)
+    const id = String(sample.plaintext.transaction_id)
+    for (const invalid of [
+      raw.replace('"payer_total":125', '"payer_total":126'),
+      raw.replace('"payer_total":125', '"payer_total":1e-400'),
+      raw.replace('"total":125', '"total":125.0000000000000001'),
+      raw.replace(JSON.stringify(id), id),
+    ]) {
+      assert.notEqual(invalid, raw)
+      await assert.rejects(parseResource(sample, invalid), { code: 'RESOURCE' })
+    }
+    const event = await parseResource(sample, raw.slice(0, -1) + ',"extension":9007199254740993}')
+    assert.equal(event.plaintext.extension, '9007199254740993')
+  }
+  const check = (patch: object) =>
+    parseResource(
+      refund,
+      JSON.stringify({
+        ...refund.plaintext,
+        amount: { ...(refund.plaintext.amount as object), ...patch },
+      }),
+    )
+  for (const invalid of [
+    { refund: 126 },
+    { payer_refund: 51 },
+    { payer_refund: 41, payer_total: 40 },
+    { currency: 'USD' },
+  ]) {
+    await assert.rejects(check(invalid), { code: 'RESOURCE' })
+  }
+  assert.equal((await check({ payer_total: 0, payer_refund: 0 })).event_type, 'REFUND.SUCCESS')
+  assert.equal((await check({ currency: 'CNY' })).event_type, 'REFUND.SUCCESS')
+  assert.equal(
+    (
+      await parseResource(
+        payment,
+        JSON.stringify(payment.plaintext).replace('"payer_total":125', '"payer_total":0'),
+      )
+    ).event_type,
+    'TRANSACTION.SUCCESS',
   )
 })

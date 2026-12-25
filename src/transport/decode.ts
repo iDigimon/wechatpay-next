@@ -1,12 +1,8 @@
-import {
-  APIError,
-  ConnectionError,
-  HTTPError,
-  ResponseValidationError,
-  SignatureError,
-} from '../core/errors.js'
+import { APIError, HTTPError, ResponseValidationError, SignatureError } from '../core/errors.js'
+import { connectionFailure } from './failure.js'
 import { parseJSON } from '../core/json.js'
-import { isRecord, validOutput } from '../resources/validate.js'
+import { matchesRequest } from '../resources/response.js'
+import { isRecord } from '../resources/validate.js'
 import type { Operation } from '../core/operation.js'
 import type { Merchant } from '../auth/merchant.js'
 import type { TrustStore } from '../auth/platform.js'
@@ -39,35 +35,10 @@ async function readBody(id: string, response: Response, d: Deadline) {
     void reader.cancel().catch(() => {})
     d.check()
     if (error instanceof ResponseValidationError) throw error
-    throw new ConnectionError(id)
+    throw connectionFailure(id, error)
   } finally {
     reader.releaseLock()
   }
-}
-function matches(
-  op: Operation,
-  value: Record<string, unknown>,
-  merchant: Merchant,
-  params: Record<string, unknown>,
-) {
-  if (value.mchid !== undefined && value.mchid !== merchant.mchId) return false
-  if (value.appid !== undefined && merchant.appId && value.appid !== merchant.appId) return false
-  for (const k of ['transaction_id', 'out_trade_no', 'out_refund_no']) {
-    // 下单成功只返回支付凭据，查单与退款模型另行要求对应单号存在。
-    if (params[k] !== undefined && value[k] !== undefined && value[k] !== params[k]) return false
-  }
-  if (op.result === 'Refund' && isRecord(value.amount)) {
-    const amount = value.amount
-    if (Number(amount.refund) > Number(amount.total)) return false
-    if (
-      isRecord(params.amount) &&
-      ['total', 'refund', 'currency'].some(
-        (k) => amount[k] !== (params.amount as Record<string, unknown>)[k],
-      )
-    )
-      return false
-  }
-  return true
 }
 export async function decode(
   op: Operation,
@@ -97,26 +68,24 @@ export async function decode(
   const raw = await readBody(op.id, response, d)
   d.check()
   trust.verify(op.id, headers, raw, now())
-  let data: unknown
+  let parsed: ReturnType<typeof parseJSON> | undefined
   if (raw.length) {
     try {
-      data = parseJSON(new TextDecoder('utf-8', { fatal: true }).decode(raw))
+      parsed = parseJSON(new TextDecoder('utf-8', { fatal: true }).decode(raw))
     } catch {
       if (response.ok) throw new ResponseValidationError(op.id)
     }
   }
+  const data = parsed?.value
   if (!response.ok) {
     if (isRecord(data) && typeof data.code === 'string' && /^[A-Z][A-Z0-9_]{0,63}$/.test(data.code))
       throw new APIError(op.id, status, data.code, requestId)
     throw new HTTPError(op.id, status, requestId)
   }
   if (status !== op.status) throw new HTTPError(op.id, status, requestId)
-  if (
-    op.result === 'void'
-      ? raw.length !== 0
-      : !validOutput(op.result, data) || !matches(op, data, merchant, params)
-  )
+  if (op.result === 'void' ? raw.length !== 0 : !matchesRequest(op.result, data, merchant, params))
     throw new ResponseValidationError(op.id)
+  parsed?.restoreExtensions()
   const safe = new Headers()
   if (requestId) safe.set('request-id', requestId)
   if (/^application\/json(?:; *charset=utf-8)?$/i.test(headers.get('content-type') ?? ''))

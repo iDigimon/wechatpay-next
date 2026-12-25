@@ -1,6 +1,10 @@
 import { readFileSync } from 'node:fs'
+import { setTimeout as sleep } from 'node:timers/promises'
 import WeChatPay, {
+  AbortError,
   APIError,
+  WeChatPayError,
+  type Refund,
   ConnectionError,
   HTTPError,
   SignatureError,
@@ -66,13 +70,50 @@ function uncertain(error: unknown) {
     error instanceof ResponseValidationError
   )
 }
-/** 先在事务内核对可退款余额并保存退款单。写入结果不明时查原单，不自动补发。 */
-export async function refund(pay: WeChatPay, params: RefundCreateParams) {
-  const { out_refund_no } = params
+/** 保留两次脱敏错误，业务应继续保留退款额度并安排后续核实。 */
+export class RefundPendingError extends Error {
+  constructor(
+    readonly original: WeChatPayError,
+    readonly check: WeChatPayError,
+  ) {
+    super('退款结果待核实，请按原退款单号继续查询')
+    this.name = 'RefundPendingError'
+  }
+}
+
+/** 先在事务内核对余额并保存申请。生产环境可由持久化任务执行延迟查询。 */
+export async function refund(
+  pay: WeChatPay,
+  params: RefundCreateParams,
+  wait: (ms: number) => Promise<void> = sleep,
+) {
+  const { out_refund_no, transaction_id, out_trade_no, amount } = params
+  const expected = { ...amount }
+  function checked(result: Refund) {
+    if (
+      result.out_refund_no !== out_refund_no ||
+      (transaction_id !== undefined && result.transaction_id !== transaction_id) ||
+      (out_trade_no !== undefined && result.out_trade_no !== out_trade_no) ||
+      result.amount.total !== expected.total ||
+      result.amount.refund !== expected.refund ||
+      result.amount.currency !== expected.currency
+    )
+      throw new ResponseValidationError('refund.verify')
+    return result
+  }
+
   try {
-    return await pay.refunds.create(params)
-  } catch (error) {
-    if (!uncertain(error)) throw error
-    return pay.refunds.get({ out_refund_no })
+    return checked(await pay.refunds.create(params))
+  } catch (original) {
+    if (!(original instanceof WeChatPayError)) throw original
+    const remote = original instanceof APIError || original instanceof HTTPError
+    if (!remote && !(original instanceof AbortError) && !uncertain(original)) throw original
+    try {
+      if (remote && original.status === 429) await wait(60_000)
+      return checked(await pay.refunds.get({ out_refund_no }))
+    } catch (check) {
+      if (!(check instanceof WeChatPayError)) throw check
+      throw new RefundPendingError(original, check)
+    }
   }
 }

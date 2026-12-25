@@ -154,3 +154,40 @@ test('调起签名和缺 AppID 场景不误发下单请求', async () => {
   await other.transactions.get(query)
   assert.equal(n, 1)
 })
+
+test('预支付凭据在下单响应和本地调起之间使用相同约束', async () => {
+  const params = {
+    out_trade_no: 'ORDER01',
+    amount: { total: 1 },
+    description: 'x',
+    notify_url: 'https://example.test/a',
+    payer: { openid: 'payer' },
+  }
+  for (const prepay_id of [
+    '',
+    'test id',
+    '中文',
+    'a\nb',
+    'x'.repeat(65),
+    'wx_test',
+    'a'.repeat(64),
+  ]) {
+    const pay = new WeChatPay({
+      ...config,
+      transport: {
+        async send() {
+          return reply({ prepay_id })
+        },
+      },
+    })
+    const prepay = pay.transactions.jsapi.prepay(params)
+    const launch = () => pay.frontend.payment({ channel: 'miniapp', prepay_id })
+    if (prepay_id === 'wx_test' || prepay_id.length === 64) {
+      assert.equal((await prepay).prepay_id, prepay_id)
+      assert.equal((await launch()).package, 'prepay_id=' + prepay_id)
+    } else {
+      await assert.rejects(prepay, { name: 'ResponseValidationError' })
+      await assert.rejects(launch(), { name: 'RequestValidationError', field: 'prepay_id' })
+    }
+  }
+})

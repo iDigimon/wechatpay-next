@@ -1,5 +1,6 @@
 import { systemSources, type Merchant, type Sources } from '../auth/merchant.js'
 import { ConfigurationError, RequestValidationError } from '../core/errors.js'
+import { validPrepayId } from '../resources/formats.js'
 import { isRecord } from '../resources/validate.js'
 
 export type PaymentChannel = 'jsapi' | 'miniapp'
@@ -33,14 +34,14 @@ export class Frontend {
   async payment<C extends PaymentChannel>(params: PaymentParams<C>): Promise<PaymentResult<C>> {
     const operation = 'frontend.payment'
     const appId = this.#merchant.appId
-    if (!appId) throw new ConfigurationError(operation)
-    if (!isRecord(params) || Object.keys(params).some((k) => !['channel', 'prepay_id'].includes(k)))
-      throw new RequestValidationError(operation, 'params')
+    if (!appId) throw new ConfigurationError(operation, 'appId', 'missing_app_id')
+    if (!isRecord(params)) throw new RequestValidationError(operation, 'params')
+    if (Object.keys(params).some((k) => !['channel', 'prepay_id'].includes(k)))
+      throw new RequestValidationError(operation, 'params', 'unknown_field')
     const { channel, prepay_id } = params
     if (channel !== 'jsapi' && channel !== 'miniapp')
       throw new RequestValidationError(operation, 'channel')
-    if (typeof prepay_id !== 'string' || !/^[!-~]{1,64}$/.test(prepay_id))
-      throw new RequestValidationError(operation, 'prepay_id')
+    if (!validPrepayId(prepay_id)) throw new RequestValidationError(operation, 'prepay_id')
     const timeStamp = String(this.#sources.now()),
       nonceStr = this.#sources.nonce(),
       pkg = 'prepay_id=' + prepay_id

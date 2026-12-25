@@ -48,3 +48,35 @@ test('契约检查拒绝缺失操作、错误路由、重试策略、缺失变�
     writeFileSync(path, original)
   }
 })
+
+test('错误字段规则在生成前报出模型与字段位置，不写入半成品', (t) => {
+  const cwd = mkdtempSync(join(tmpdir(), 'wechatpay-models-'))
+  t.after(() => rmSync(cwd, { recursive: true, force: true }))
+  for (const path of ['spec', 'tests/fixtures']) cpSync(path, join(cwd, path), { recursive: true })
+  const file = join(cwd, 'spec/models.json')
+  const original = readFileSync(file, 'utf8')
+  for (const [model, key, value] of [
+    ['NativePrepayParams', 'attach?', 'string:typo'],
+    ['NativePrepayParams', 'attach?', 'string:0'],
+    ['NativePrepayParams', 'attach?', 'string:1:2'],
+    ['NativePrepayParams', 'attach?', 'string:9007199254740992'],
+    ['OrderAmount', 'total', 'positive:42'],
+    ['OrderAmount', 'currency?', []],
+    ['OrderAmount', 'currency?', ['CNY', 'CNY']],
+    ['OrderAmount', 'currency?', ['CNY', 1]],
+    ['OrderDetail', 'goods_detail?', 'Unknown[]'],
+    ['OrderDetail', 'goods_detail?', 'OrderDetail[]'],
+    ['TransactionGetParams', '$oneOf', ['invalid', 'transaction_id']],
+  ] as const) {
+    const spec = JSON.parse(original)
+    spec.input[model][key] = value
+    writeFileSync(file, JSON.stringify(spec))
+    const output = spawnSync(process.execPath, [resolve('scripts/generate.mjs')], {
+      cwd,
+      encoding: 'utf8',
+    })
+    assert.equal(output.status, 1, JSON.stringify(value))
+    assert(output.stderr.includes(model + '.' + key.replace(/\?$/, '')), output.stderr)
+    assert.throws(() => readFileSync(join(cwd, 'src/generated/models.ts')), { code: 'ENOENT' })
+  }
+})

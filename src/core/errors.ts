@@ -8,9 +8,20 @@ export class WeChatPayError extends Error {
     this.name = new.target.name
   }
 }
+const configMessages = {
+  invalid_configuration: '配置项不合法',
+  invalid_key: '密钥或证书不合法',
+  missing_app_id: '请配置下单和调起支付所需的 appId',
+  invalid_transport: '传输实现需要提供 send 方法',
+  unknown_field: '配置中有未声明的字段',
+}
 export class ConfigurationError extends WeChatPayError {
-  constructor(operation: string) {
-    super(operation, '商户配置或密钥不合法')
+  constructor(
+    operation: string,
+    readonly field = operation,
+    readonly code: keyof typeof configMessages = 'invalid_configuration',
+  ) {
+    super(operation, configMessages[code])
   }
 }
 export class PermissionError extends WeChatPayError {
@@ -22,8 +33,9 @@ export class RequestValidationError extends WeChatPayError {
   constructor(
     operation: string,
     readonly field: string,
+    readonly code: 'invalid_value' | 'unknown_field' | 'invalid_combination' = 'invalid_value',
   ) {
-    super(operation, '请求参数不合法')
+    super(operation, code === 'unknown_field' ? '请求中有未声明的字段' : '请求参数不合法')
   }
 }
 export class SignatureError extends WeChatPayError {
@@ -58,12 +70,15 @@ export class APIError extends WeChatPayError {
     readonly code: string,
     readonly requestId?: string,
   ) {
-    super(operation, '微信支付拒绝了请求')
+    super(operation, '微信支付返回业务错误')
   }
 }
 export class ConnectionError extends WeChatPayError {
-  constructor(operation: string) {
-    super(operation, '网络连接中断，写操作请按原单号查询')
+  constructor(
+    operation: string,
+    readonly retryable = false,
+  ) {
+    super(operation, '传输失败，写操作请按原单号查询')
   }
 }
 export class AbortError extends WeChatPayError {

@@ -3,7 +3,8 @@ import { decodeBase64 } from '../auth/platform.js'
 import { parseJSON } from '../core/json.js'
 import { CallbackError } from '../core/errors.js'
 import { events, type EventMap } from '../generated/events.js'
-import { validOutput, isRecord } from '../resources/validate.js'
+import { validResource } from '../resources/response.js'
+import { isRecord } from '../resources/validate.js'
 
 export interface EncryptedResource<T extends string = string> {
   algorithm: 'AEAD_AES_256_GCM'
@@ -53,12 +54,13 @@ export function unwrap<S extends keyof EventMap>(
   mchId: string,
   key: Buffer,
 ): EventMap[S] {
-  let envelope: unknown
+  let parsed: ReturnType<typeof json>
   try {
-    envelope = json(raw)
+    parsed = json(raw)
   } catch {
     throw new CallbackError('ENVELOPE')
   }
+  const envelope = parsed.value
   if (
     !isRecord(envelope) ||
     !text(envelope.id) ||
@@ -82,14 +84,11 @@ export function unwrap<S extends keyof EventMap>(
       (typeof resource.associated_data !== 'string' || resource.associated_data.length > 16))
   )
     throw new CallbackError('ENVELOPE')
-  const data = decrypt(key, resource as EncryptedResource)
-  if (
-    !validOutput(rule.model, data) ||
-    data.mchid !== mchId ||
-    data[rule.state] !== rule.value ||
-    !isRecord(data.amount) ||
-    (scenario === 'refund' && Number(data.amount.refund) > Number(data.amount.total))
-  )
+  const plaintext = decrypt(key, resource as EncryptedResource)
+  const data = plaintext.value
+  if (!validResource(rule.model, data) || data.mchid !== mchId || data[rule.state] !== rule.value)
     throw new CallbackError('RESOURCE')
+  parsed.restoreExtensions()
+  plaintext.restoreExtensions()
   return { ...envelope, plaintext: data } as EventMap[S]
 }

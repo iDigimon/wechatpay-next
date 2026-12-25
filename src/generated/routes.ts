@@ -1,5 +1,23 @@
 // 根据 spec 自动生成。请运行 pnpm api:generate 更新。
 import type { Operation } from '../core/operation.js'
+import type * as Types from './models.js'
+export interface RequestMap {
+  'transactions.get': {
+    params: Types.TransactionGetParams
+    result: Types.Transaction | Types.TransactionById
+  }
+  'transactions.close': { params: Types.TransactionCloseParams; result: void }
+  'transactions.native.prepay': {
+    params: Types.NativePrepayParams
+    result: Types.NativePrepayResponse
+  }
+  'transactions.jsapi.prepay': {
+    params: Types.JsapiPrepayParams
+    result: Types.JsapiPrepayResponse
+  }
+  'refunds.create': { params: Types.RefundCreateParams; result: Types.Refund }
+  'refunds.get': { params: Types.RefundGetParams; result: Types.Refund }
+}
 export const operations: readonly Operation[] = [
   {
     id: 'v3.transactions.getByOutTradeNo',

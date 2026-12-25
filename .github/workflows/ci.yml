@@ -6,91 +6,32 @@ on:
   push:
     tags: ['**']
   pull_request:
-    types: [closed]
+    types: [opened, synchronize, reopened]
 
 permissions:
   contents: read
 
 jobs:
-  checks:
+  verify:
+    if: github.event_name != 'push' || !github.event.deleted
+    uses: ./.github/workflows/verify.yml
+
+  coverage:
+    needs: verify
+    runs-on: ubuntu-latest
     permissions:
       contents: read
       id-token: write
-    # workflow_call 会沿用调用方的事件，允许其他工作流在 PR 打开或更新时显式调用。
-    if: >-
-      (github.event_name != 'push' || !github.event.deleted) &&
-      (github.event_name != 'pull_request' || github.event.action != 'closed' ||
-       github.event.pull_request.merged == true)
-    strategy:
-      fail-fast: false
-      matrix:
-        node: ['24.x']
-        script: [lint, typecheck, 'test:coverage', 'test:types', 'api:check']
-        # Node 24 的覆盖率任务已运行完整测试，其他版本只需运行 test。
-        include:
-          - { node: '22.0.0', script: test }
-          - { node: '22.x', script: test }
-          - { node: '23.x', script: test }
-          - { node: '25.x', script: test }
-          - { node: '26.x', script: test }
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7.0.1
-      - uses: actions/setup-node@v7.2.0
         with:
-          node-version: ${{ matrix.node }}
-          check-latest: true
-      - run: npm install --global pnpm@12.3.4
-      - run: pnpm install --frozen-lockfile
-      - run: pnpm run ${{ matrix.script }}
+          persist-credentials: false
+      - uses: actions/download-artifact@v8.0.2
+        with:
+          name: coverage
       - uses: codecov/codecov-action@v7.2.0
-        if: matrix.script == 'test:coverage'
         with:
           use_oidc: true
           files: coverage.lcov
           disable_search: true
           fail_ci_if_error: false
-
-  sdk:
-    needs: checks
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    steps:
-      - uses: actions/checkout@v7.0.1
-      - uses: actions/setup-node@v7.2.0
-        with:
-          node-version: '22.0.0'
-      - run: echo "WECHATPAY_TEST_NODES=$(command -v node)" >> "$GITHUB_ENV"
-      - uses: actions/setup-node@v7.2.0
-        with:
-          node-version: '22.x'
-      - &add-test-node
-        run: echo "WECHATPAY_TEST_NODES=$WECHATPAY_TEST_NODES:$(command -v node)" >> "$GITHUB_ENV"
-      - uses: actions/setup-node@v7.2.0
-        with:
-          node-version: '23.x'
-      - *add-test-node
-      - uses: actions/setup-node@v7.2.0
-        with:
-          node-version: '25.x'
-      - *add-test-node
-      - uses: actions/setup-node@v7.2.0
-        with:
-          node-version: '26.x'
-      - *add-test-node
-      # 用 Node 24 构建一次，test:pack 默认会验证当前 Node 和上面收集的各个版本。
-      - uses: actions/setup-node@v7.2.0
-        with:
-          node-version: '24.x'
-      - run: npm install --global pnpm@12.3.4
-      - run: pnpm install --frozen-lockfile
-      - run: pnpm build
-      - run: pnpm test:pack
-        env:
-          WECHATPAY_PACK_DIR: package-output
-      - uses: actions/upload-artifact@v7.0.2
-        with:
-          name: wechatpay-next
-          path: package-output/*.tgz
-          if-no-files-found: error

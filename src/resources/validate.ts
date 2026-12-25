@@ -1,5 +1,7 @@
 import { isIP } from 'node:net'
 import { z } from 'zod'
+import type { FieldRule } from '../core/operation.js'
+import { paymentDateTime, validPrepayId } from './formats.js'
 import { rules } from '../generated/rules.js'
 import type { RefundRequestAmount } from '../generated/models.js'
 import { RequestValidationError } from '../core/errors.js'
@@ -19,13 +21,16 @@ function notificationURL(value: string) {
     return false
   }
 }
-function fieldType(rule: string | string[], open: boolean): z.ZodType {
-  if (Array.isArray(rule)) return z.custom<string>((x) => typeof x === 'string' && rule.includes(x))
-  if (rule.endsWith('[]')) return z.array(fieldType(rule.slice(0, -2), open)).min(open ? 0 : 1)
-  if (Object.hasOwn(rules, rule)) return schema(rule)
-  const [kind, size] = rule.split(':')
-  const limit = Number(size)
-  switch (kind) {
+function fieldType(rule: FieldRule, open: boolean): z.ZodType {
+  switch (rule.kind) {
+    case 'enum':
+      return z.custom<string>((x) => typeof x === 'string' && rule.values.includes(x))
+    case 'array':
+      return z.array(fieldType(rule.item, open)).min(open ? 0 : 1)
+    case 'model':
+      return schema(rule.name)
+    case 'prepayId':
+      return z.string().refine(validPrepayId)
     case 'boolean':
       return z.boolean()
     case 'positive':
@@ -34,7 +39,7 @@ function fieldType(rule: string | string[], open: boolean): z.ZodType {
         .number()
         .int()
         .safe()
-        .min(kind === 'positive' ? 1 : 0)
+        .min(rule.kind === 'positive' ? 1 : 0)
     case 'orderNo':
       return z.string().regex(/^[A-Za-z0-9_|*-]{6,32}$/)
     case 'tradeNo':
@@ -46,21 +51,20 @@ function fieldType(rule: string | string[], open: boolean): z.ZodType {
     case 'ip':
       return z.string().refine((v) => isIP(v) !== 0)
     case 'dateTime':
-      return z.string().max(64).datetime({ offset: true })
+      return z.string().max(64).refine(paymentDateTime)
     case 'url':
-      return z.string().max(limit).refine(notificationURL)
+      return z.string().max(rule.limit).refine(notificationURL)
     case 'bytes':
-      return z.string().refine((v) => Buffer.byteLength(v) <= limit)
+      return z.string().refine((v) => Buffer.byteLength(v) <= rule.limit)
     case 'text':
     case 'string':
       return z
         .string()
         .refine(
           (v) =>
-            (kind === 'string' || v.trim().length > 0) && (!size || Array.from(v).length <= limit),
+            (rule.kind === 'string' || v.trim().length > 0) &&
+            (rule.limit === undefined || Array.from(v).length <= rule.limit),
         )
-    default:
-      throw new Error('未知字段规则')
   }
 }
 const cache = new Map<string, z.ZodType>()
@@ -102,13 +106,18 @@ export function validate(operation: string, model: string, input: unknown) {
     checkInput(input)
     const result = schema(model).safeParse(input)
     if (!result.success) {
-      const path = result.error.issues[0]?.path.join('.') || 'params'
-      throw new RequestValidationError(operation, path)
+      const issue = result.error.issues[0]
+      const path = issue?.path.join('.') || 'params'
+      throw new RequestValidationError(
+        operation,
+        path,
+        issue?.code === 'unrecognized_keys' ? 'unknown_field' : 'invalid_value',
+      )
     }
     const values = result.data as Record<string, unknown>
     const fields = rules[model]!.oneOf
     if (fields && fields.filter((k) => values[k] !== undefined).length !== 1)
-      throw new RequestValidationError(operation, fields.join('|'))
+      throw new RequestValidationError(operation, fields.join('|'), 'invalid_combination')
     if (values.detail && Buffer.byteLength(JSON.stringify(values.detail)) > 6144)
       throw new RequestValidationError(operation, 'detail')
     if (model === 'RefundCreateParams') {
@@ -119,7 +128,7 @@ export function validate(operation: string, model: string, input: unknown) {
         (new Set(from.map((x) => x.account)).size !== from.length ||
           from.reduce((n, x) => n + x.amount, 0) !== refund)
       )
-        throw new RequestValidationError(operation, 'amount.from')
+        throw new RequestValidationError(operation, 'amount.from', 'invalid_combination')
     }
     return values
   } catch (error) {

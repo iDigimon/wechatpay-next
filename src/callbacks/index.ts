@@ -22,25 +22,25 @@ export interface NotificationRequest<S extends Scenario = Scenario> {
   /** JSON 中间件处理前保留的原始请求体。 */
   rawBody: Uint8Array
 }
-export interface NotificationReply {
-  status: 204 | 500
-  headers: Record<string, string>
-  body: string
-}
+type Acknowledgement = { status: 204; headers: Record<string, string>; body: null }
+type Rejection = { status: 500; headers: Record<string, string>; body: string }
+/** 可直接交给 new Response(reply.body, reply)，204 不携带正文。 */
+export type NotificationReply = Acknowledgement | Rejection
 /** 独立接收普通商户 V3 通知，无需出站客户端。 */
 export class Notifications {
   readonly #mchId: string
   readonly #trust: TrustStore
   readonly #key: Buffer
   constructor(config: NotificationConfig) {
-    if (
-      !validMerchant(config?.mchId) ||
-      (typeof config.apiV3Key !== 'string' && !(config.apiV3Key instanceof Uint8Array))
-    )
-      throw new ConfigurationError('notifications')
+    if (!validMerchant(config?.mchId)) throw new ConfigurationError('notifications', 'mchId')
+    if (Object.keys(config).some((key) => !['mchId', 'platformKeys', 'apiV3Key'].includes(key)))
+      throw new ConfigurationError('notifications', 'options', 'unknown_field')
+    if (typeof config.apiV3Key !== 'string' && !(config.apiV3Key instanceof Uint8Array))
+      throw new ConfigurationError('notifications', 'apiV3Key', 'invalid_key')
     this.#mchId = config.mchId
     this.#key = Buffer.from(config.apiV3Key)
-    if (this.#key.length !== 32) throw new ConfigurationError('notifications')
+    if (this.#key.length !== 32)
+      throw new ConfigurationError('notifications', 'apiV3Key', 'invalid_key')
     this.#trust = new TrustStore(config, Math.floor(Date.now() / 1000))
   }
   /** 先验证原始通知，再解密并核对场景和商户。此方法不会自动应答。 */
@@ -60,11 +60,11 @@ export class Notifications {
     return unwrap(request.scenario, raw, this.#mchId, this.#key)
   }
   /** 在可靠持久化或确认已处理后才应答成功。 */
-  acknowledge(): NotificationReply {
-    return { status: 204, headers: {}, body: '' }
+  acknowledge(): Acknowledgement {
+    return { status: 204, headers: {}, body: null }
   }
   /** 返回统一失败信息，不包含业务数据。 */
-  reject(): NotificationReply {
+  reject(): Rejection {
     return {
       status: 500,
       headers: { 'Content-Type': 'application/json' },

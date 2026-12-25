@@ -13,3 +13,4 @@ export type {
 } from './frontend/index.js'
 export type { Transport, TransportRequest } from './transport/requests.js'
 export type * from './generated/models.js'
+export * from './resources/status.js'

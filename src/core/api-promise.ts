@@ -16,6 +16,23 @@ export interface WithResponse<T> {
 /** 直接 await 取得业务数据，也可以通过 withResponse() 同时获取响应信息。 */
 export class APIPromise<T> extends Promise<T> {
   readonly #result: Promise<WithResponse<T>>
+  // 静态组合方法没有 HTTP 元数据，交给原生 Promise 构造。species 只影响实例链。
+  static {
+    for (const name of [
+      'all',
+      'allSettled',
+      'any',
+      'race',
+      'resolve',
+      'reject',
+      'withResolvers',
+      'try',
+    ]) {
+      const method = Object.getOwnPropertyDescriptor(Promise, name)
+      if (method)
+        Object.defineProperty(this, name, { ...method, value: method.value.bind(Promise) })
+    }
+  }
   static override get [Symbol.species]() {
     return Promise
   }

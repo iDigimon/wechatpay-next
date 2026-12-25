@@ -18,7 +18,7 @@ export type Goods = {
 export type OrderDetail = {
   cost_price?: number
   invoice_id?: string
-  goods_detail?: Goods[]
+  goods_detail?: Array<Goods>
 }
 export type StoreInfo = {
   id: string
@@ -36,8 +36,9 @@ export type SettleInfo = {
 }
 export type NativePrepayParams = {
   description: string
-  /** 商户订单号。查单和退款时与 transaction_id 二选一。 */
+  /** 商户订单号。 */
   out_trade_no: string
+  /** 支付截止时间，包含秒与时区，如 2030-10-10T12:45:00+08:00。 */
   time_expire?: string
   attach?: string
   /** 公网 HTTPS 回调地址，不携带查询参数。 */
@@ -52,8 +53,9 @@ export type NativePrepayParams = {
 }
 export type JsapiPrepayParams = {
   description: string
-  /** 商户订单号。查单和退款时与 transaction_id 二选一。 */
+  /** 商户订单号。 */
   out_trade_no: string
+  /** 支付截止时间，包含秒与时区，如 2030-10-10T12:45:00+08:00。 */
   time_expire?: string
   attach?: string
   /** 公网 HTTPS 回调地址，不携带查询参数。 */
@@ -68,15 +70,25 @@ export type JsapiPrepayParams = {
   payer: Payer
 }
 export type TransactionGetParams =
-  | { out_trade_no: string; transaction_id?: never }
-  | { out_trade_no?: never; transaction_id: string }
+  | {
+      /** 商户订单号。与 transaction_id 二选一。 */
+      out_trade_no: string
+      /** 微信支付订单号，以字符串传递。与 out_trade_no 二选一。 */
+      transaction_id?: never
+    }
+  | {
+      /** 商户订单号。与 transaction_id 二选一。 */
+      out_trade_no?: never
+      /** 微信支付订单号，以字符串传递。与 out_trade_no 二选一。 */
+      transaction_id: string
+    }
 export type TransactionCloseParams = {
-  /** 商户订单号。查单和退款时与 transaction_id 二选一。 */
+  /** 商户订单号。 */
   out_trade_no: string
 }
 export type RefundSource = {
   account: 'AVAILABLE' | 'UNAVAILABLE'
-  /** 金额对象，人民币以分为单位。 */
+  /** 该账户的退款出资金额，单位为分。 */
   amount: number
 }
 export type RefundRequestAmount = {
@@ -85,7 +97,7 @@ export type RefundRequestAmount = {
   /** 原订单总金额，单位为分。 */
   total: number
   currency: 'CNY'
-  from?: RefundSource[]
+  from?: Array<RefundSource>
 }
 export type RefundGoods = {
   merchant_goods_id: string
@@ -105,10 +117,20 @@ export type RefundCreateParams = {
   funds_account?: 'AVAILABLE' | 'UNSETTLED'
   /** 金额对象，人民币以分为单位。 */
   amount: RefundRequestAmount
-  goods_detail?: RefundGoods[]
+  goods_detail?: Array<RefundGoods>
 } & (
-  | { out_trade_no: string; transaction_id?: never }
-  | { out_trade_no?: never; transaction_id: string }
+  | {
+      /** 商户订单号。与 transaction_id 二选一。 */
+      out_trade_no: string
+      /** 微信支付订单号，以字符串传递。与 out_trade_no 二选一。 */
+      transaction_id?: never
+    }
+  | {
+      /** 商户订单号。与 transaction_id 二选一。 */
+      out_trade_no?: never
+      /** 微信支付订单号，以字符串传递。与 out_trade_no 二选一。 */
+      transaction_id: string
+    }
 )
 export type RefundGetParams = {
   /** 商户退款单号，同一笔退款保持不变。 */
@@ -128,8 +150,8 @@ export type TransactionAmount = {
   /** 原订单总金额，单位为分。 */
   total?: number
   payer_total?: number
-  currency?: string
-  payer_currency?: string
+  currency?: 'CNY'
+  payer_currency?: 'CNY'
   [key: string]: unknown
 }
 export type TransactionPayer = {
@@ -158,20 +180,20 @@ export type Promotion = {
   name: string
   scope?: string
   type?: string
-  /** 金额对象，人民币以分为单位。 */
+  /** 优惠券面额，单位为分。 */
   amount: number
   stock_id?: string
   wechatpay_contribute?: number
   merchant_contribute?: number
   other_contribute?: number
-  currency?: string
-  goods_detail?: DiscountGoods[]
+  currency?: 'CNY'
+  goods_detail?: Array<DiscountGoods>
   [key: string]: unknown
 }
 export type Transaction = {
   appid: string
   mchid: string
-  /** 商户订单号。查单和退款时与 transaction_id 二选一。 */
+  /** 商户订单号。 */
   out_trade_no: string
   /** 微信支付订单号，以字符串传递。 */
   transaction_id?: string
@@ -186,13 +208,13 @@ export type Transaction = {
   /** 金额对象，人民币以分为单位。 */
   amount?: TransactionAmount
   scene_info?: TransactionScene
-  promotion_detail?: Promotion[]
+  promotion_detail?: Array<Promotion>
   [key: string]: unknown
 }
 export type TransactionById = {
   appid: string
   mchid: string
-  /** 商户订单号。查单和退款时与 transaction_id 二选一。 */
+  /** 商户订单号。 */
   out_trade_no: string
   /** 交易状态，只有 SUCCESS 表示支付成功。 */
   trade_state: string
@@ -203,7 +225,7 @@ export type TransactionById = {
   payer?: TransactionPayer
   /** 金额对象，人民币以分为单位。 */
   amount?: TransactionAmount
-  promotion_detail?: Promotion[]
+  promotion_detail?: Array<Promotion>
   /** 微信支付订单号，以字符串传递。 */
   transaction_id: string
   trade_type: string
@@ -223,14 +245,28 @@ export type PaidPayer = {
   openid: string
   [key: string]: unknown
 }
+export type PaymentPromotion = {
+  coupon_id: string
+  scope?: string
+  type?: string
+  /** 优惠券面额，单位为分。 */
+  amount: number
+  stock_id?: string
+  wechatpay_contribute?: number
+  merchant_contribute?: number
+  other_contribute?: number
+  currency?: 'CNY'
+  goods_detail?: Array<DiscountGoods>
+  name?: string
+  [key: string]: unknown
+}
 export type PaidTransaction = {
   appid: string
   mchid: string
-  /** 商户订单号。查单和退款时与 transaction_id 二选一。 */
+  /** 商户订单号。 */
   out_trade_no: string
   trade_state_desc: string
   attach?: string
-  promotion_detail?: Promotion[]
   /** 微信支付订单号，以字符串传递。 */
   transaction_id: string
   trade_type: string
@@ -242,11 +278,12 @@ export type PaidTransaction = {
   payer: PaidPayer
   /** 金额对象，人民币以分为单位。 */
   amount: PaidAmount
+  promotion_detail?: Array<PaymentPromotion>
   [key: string]: unknown
 }
 export type RefundAccount = {
   account: string
-  /** 金额对象，人民币以分为单位。 */
+  /** 该账户的退款出资金额，单位为分。 */
   amount: number
   [key: string]: unknown
 }
@@ -257,6 +294,7 @@ export type RefundNotificationAmount = {
   refund: number
   payer_total: number
   payer_refund: number
+  currency?: 'CNY'
   [key: string]: unknown
 }
 export type RefundAmount = {
@@ -266,11 +304,11 @@ export type RefundAmount = {
   refund: number
   payer_total: number
   payer_refund: number
-  from?: RefundAccount[]
+  from?: Array<RefundAccount>
   settlement_total: number
   settlement_refund: number
   discount_refund: number
-  currency: string
+  currency: 'CNY'
   refund_fee?: number
   [key: string]: unknown
 }
@@ -287,10 +325,10 @@ export type RefundPromotion = {
   promotion_id: string
   scope: string
   type: string
-  /** 金额对象，人民币以分为单位。 */
+  /** 优惠券面额，单位为分。 */
   amount: number
   refund_amount: number
-  goods_detail?: RefundPromotionGoods[]
+  goods_detail?: Array<RefundPromotionGoods>
   [key: string]: unknown
 }
 export type Refund = {
@@ -299,7 +337,7 @@ export type Refund = {
   out_refund_no: string
   /** 微信支付订单号，以字符串传递。 */
   transaction_id: string
-  /** 商户订单号。查单和退款时与 transaction_id 二选一。 */
+  /** 商户订单号。 */
   out_trade_no: string
   channel: string
   user_received_account: string
@@ -310,18 +348,19 @@ export type Refund = {
   funds_account: string
   /** 金额对象，人民币以分为单位。 */
   amount: RefundAmount
-  promotion_detail?: RefundPromotion[]
+  promotion_detail?: Array<RefundPromotion>
   [key: string]: unknown
 }
 export type RefundNotificationData = {
   mchid: string
-  /** 商户订单号。查单和退款时与 transaction_id 二选一。 */
+  /** 商户订单号。 */
   out_trade_no: string
   /** 微信支付订单号，以字符串传递。 */
   transaction_id: string
   /** 商户退款单号，同一笔退款保持不变。 */
   out_refund_no: string
   refund_id: string
+  /** 退款通知状态，与事件类型一致。 */
   refund_status: string
   success_time?: string
   user_received_account: string

@@ -72,7 +72,7 @@ export class TrustStore {
         this.#keys.set(id, entry)
       }
     } catch {
-      throw new ConfigurationError('platformKeys')
+      throw new ConfigurationError('platformKeys', 'platformKeys', 'invalid_key')
     }
   }
   active(id: string | undefined, now: number) {
