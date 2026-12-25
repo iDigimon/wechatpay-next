@@ -14,20 +14,29 @@
 [download-image]: https://img.shields.io/npm/dm/wechatpay-next.svg?style=flat-square
 [download-url]: https://www.npmjs.com/package/wechatpay-next
 
-> **版本提示**　npm 发布的 `0.1.1` 仅提供普通商户 API v3。本文也介绍源码中的服务商、API v2 和新增辅助方法。若所装稳定版尚未包含这些功能，请先[构建本地预览包](#本地预览)。
+**wechatpay-next** 是面向 Node.js 服务端的微信支付 TypeScript SDK，支持 API v3 和 API v2，适用于普通商户直连和服务商代特约商户收款。
 
-微信支付 API v3 和 [API v2](#api-v2) 的 Node.js 服务端 TypeScript SDK。支持普通商户直连和服务商代子商户（特约商户）接入。完整范围见 [API 索引](API.md)。
+SDK 提供请求和响应类型，处理参数校验、请求签名、响应验签和通知解密。应用负责保存订单、核对交易归属与金额，并保证重复通知只入账一次。JavaScript 和 TypeScript 项目均可使用，支持 [ESM 和 CommonJS](#模块与类型)。
 
-API v3 的两种模式均支持 Native、JSAPI 和小程序下单、查单、关单、境内退款、调起签名与支付和退款通知。
+## 选择客户端
 
-| [接入模式](https://pay.wechatpay.cn/doc/v3/partner/4012081931) | 服务端客户端                 | 签名凭据                             | 通知场景                            |
-| -------------------------------------------------------------- | ---------------------------- | ------------------------------------ | ----------------------------------- |
-| 普通商户                                                       | `new WeChatPay(options)`     | 商户自己的凭据                       | `payment`、`refund`                 |
-| [服务商与子商户](#服务商与子商户)                              | `new PartnerClient(options)` | 服务商的凭据，每次请求传 `sub_mchid` | `partner_payment`、`partner_refund` |
+| 接入场景                                  | 客户端          | 配置与调用                                       |
+| ----------------------------------------- | --------------- | ------------------------------------------------ |
+| [API v3 普通商户直连](#第一次调用-api-v3) | `WeChatPay`     | 使用商户自己的凭据下单、查单和退款               |
+| [API v3 服务商与子商户](#服务商与子商户)  | `PartnerClient` | 使用服务商凭据，每次请求传入子商户号 `sub_mchid` |
+| [API v2](#api-v2)                         | `PayV2Client`   | 使用 APIv2 密钥，按接口要求配置商户证书          |
+
+API v3 的两种[接入模式](https://pay.wechatpay.cn/doc/v3/partner/4012081931)均支持 Native 扫码、JSAPI 和小程序支付，可在服务端生成调起参数、查询或关闭订单、申请境内退款并[接收支付和退款通知](#接收通知)。
+
+API v2 提供统一下单、付款码支付、退款、账单下载、红包等 21 个接口。各接口的方法名、请求路径、签名算法和证书要求见 [API 索引](API.md)。
 
 ## 安装
 
-需要 Node.js 22.0.0 或更高版本。在应用项目的根目录执行以下命令，从 [npm][npm-url] 安装已发布的稳定版和 Zod 4。
+需要 Node.js 22.0.0 或更高版本。
+
+> 本文对应 `1.0.0` 源码。`0.1.1` 仅支持普通商户 API v3。如需在 `1.0.0` 发布前使用服务商或 API v2 功能，请按[本地预览](#本地预览)安装。
+
+在应用项目的根目录执行以下命令，从 [npm][npm-url] 安装已发布的稳定版和 Zod 4。
 
 ```sh
 npm install wechatpay-next zod@4
@@ -43,10 +52,10 @@ pnpm build
 pnpm pack --pack-destination ./package-output
 ```
 
-在应用项目中用上一步打印的完整归档路径替换示例路径（含 `<version>`）。预览包沿用源码中的版本号，可用以下命令确认安装了新入口。
+在应用项目中，将示例路径替换为上一步输出的归档路径。安装后可检查服务商和 API v2 入口是否可用。
 
 ```sh
-npm install "/path/to/package-output/wechatpay-next-<version>.tgz" zod@4
+npm install "/path/to/package-output/wechatpay-next-1.0.0.tgz" zod@4
 node --input-type=module -e "import { PartnerClient, PayV2Client } from 'wechatpay-next'; import V2 from 'wechatpay-next/v2'; if (typeof PartnerClient !== 'function' || V2 !== PayV2Client) process.exit(1); console.log('V3 + V2 OK')"
 ```
 
