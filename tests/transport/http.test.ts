@@ -1,0 +1,184 @@
+import { test, type TestContext } from 'node:test'
+import { createServer, type RequestListener } from 'node:http'
+import assert from 'node:assert/strict'
+import { once } from 'node:events'
+import type { AddressInfo } from 'node:net'
+import WeChatPay, {
+  AbortError,
+  APIError,
+  ConfigurationError,
+  ConnectionError,
+  HTTPError,
+  ResponseValidationError,
+  TimeoutError,
+} from '../../src/index.js'
+import { RequestsTransport } from '../../src/transport/requests.js'
+import { config, headersFor, query, reply, routes, unpaid, verifyRequest } from '../helpers.js'
+
+async function local(t: TestContext, handle: RequestListener) {
+  const server = createServer(handle)
+  server.listen(0, '127.0.0.1')
+  await once(server, 'listening')
+  t.after(() => {
+    server.closeAllConnections()
+    server.close()
+  })
+  return new RequestsTransport('http://127.0.0.1:' + (server.address() as AddressInfo).port)
+}
+
+test('回环端验证原始路径、UTF-8 正文和真实签名', async (t) => {
+  const received: { url: string; headers: Record<string, string>; body: Buffer; method: string }[] =
+    []
+  const transport = await local(t, async (req, res) => {
+    const parts: Buffer[] = []
+    for await (const part of req) parts.push(part)
+    received.push({
+      url: req.url!,
+      headers: { Authorization: req.headers.authorization! },
+      method: req.method!,
+      body: Buffer.concat(parts),
+    })
+    const body = req.method === 'GET' ? JSON.stringify(unpaid) : '{"code_url":"weixin://test-pay"}'
+    res.writeHead(200, headersFor(body))
+    res.end(body)
+  })
+  const pay = new WeChatPay({ ...config, transport })
+  const queryResult = await pay.transactions.get(query).withResponse()
+  assert.equal(queryResult.response.headers.get('request-id'), 'req-1')
+  const native = routes.find((x) => x.id.includes('native'))!
+  assert.equal(
+    (await pay.transactions.native.prepay(native.params as never)).code_url,
+    'weixin://test-pay',
+  )
+  assert.equal(received.length, 2)
+  for (const [i, r] of received.entries()) {
+    const expected = i === 0 ? routes[0]! : native
+    assert.equal(r.url, expected.target)
+    assert.equal(r.method, i === 0 ? 'GET' : 'POST')
+    assert.deepEqual(r.body.length ? JSON.parse(r.body.toString()) : null, expected.body)
+    verifyRequest({
+      method: i === 0 ? 'GET' : 'POST',
+      target: r.url,
+      body: r.body,
+      headers: r.headers,
+      signal: new AbortController().signal,
+    })
+  }
+})
+
+test('HTTP 适配器不重新编码目标，不跟随跳转，不吞 403 正文', async (t) => {
+  const urls: string[] = []
+  const transport = await local(t, (req, res) => {
+    urls.push(req.url!)
+    if (req.url === '/v3/jump') {
+      res.writeHead(302, { location: '/leak' })
+      res.end()
+      return
+    }
+    const body = '{"code":"NO_AUTH","message":"服务拒绝"}'
+    res.writeHead(403, headersFor(body))
+    res.end(body)
+  })
+  const target = '/v3/test/a%7Cb?token=A%2fb&x=1&x=2&space=a%20b'
+  const send = (target: string) =>
+    transport.send({ method: 'GET', target, headers: {}, signal: new AbortController().signal })
+  const redirect = await send('/v3/jump')
+  assert.equal(redirect.status, 302)
+  await redirect.body?.cancel()
+  await (await send(target)).text()
+  const pay = new WeChatPay({ ...config, transport })
+  await assert.rejects(
+    pay.transactions.get(query),
+    (e) => e instanceof APIError && e.code === 'NO_AUTH' && e.status === 403,
+  )
+  assert.deepEqual(urls, ['/v3/jump', target, routes[0]!.target])
+  for (const path of [
+    'https://other.example',
+    '/v3/../leak',
+    '/v3/x#part',
+    '/v3/a%2fb',
+    '//other.example/x',
+    '/v3/a\\\\b',
+  ])
+    assert.throws(() => send(path), ConfigurationError)
+  assert.throws(() => new RequestsTransport('http://localhost'), ConfigurationError)
+})
+
+test('重定向被执行器拒绝，断流归为连接失败', async (t) => {
+  let count = 0
+  const transport = await local(t, (_req, res) => {
+    if (++count === 1) {
+      res.writeHead(302, { location: '/not-allowed' })
+      res.end()
+      return
+    }
+    res.writeHead(200, headersFor('{}'))
+    res.write('{')
+    setImmediate(() => res.destroy())
+  })
+  const pay = new WeChatPay({ ...config, transport })
+  await assert.rejects(pay.transactions.get(query), HTTPError)
+  await assert.rejects(pay.transactions.get(query), ConnectionError)
+  assert.equal(count, 2)
+})
+
+for (const stage of ['headers', 'body']) {
+  test('慢 ' + stage + ' 的时限和取消覆盖整个请求', async (t) => {
+    let count = 0
+    const controller = new AbortController()
+    const transport = await local(t, (_req, res) => {
+      if (stage === 'body') {
+        res.writeHead(200, headersFor('{}'))
+        res.write('{')
+      }
+      if (++count === 2) setTimeout(() => controller.abort(), 15)
+    })
+    const pay = new WeChatPay({ ...config, transport })
+    await assert.rejects(pay.transactions.get(query, { timeout: 250, maxRetries: 1 }), TimeoutError)
+    await assert.rejects(
+      pay.transactions.get(query, { timeout: 2000, signal: controller.signal }),
+      AbortError,
+    )
+    assert.equal(count, 2)
+  })
+}
+test('限长同时检查声明和实际读取量，释放失败流', async () => {
+  for (const declared of [true, false]) {
+    let cancelled = false
+    const body = new ReadableStream<Uint8Array>({
+      start(c) {
+        if (!declared) c.enqueue(new Uint8Array(2097153))
+      },
+      cancel() {
+        cancelled = true
+      },
+    })
+    const headers = new Headers(headersFor('fake'))
+    if (declared) headers.set('content-length', '2097153')
+    const client = new WeChatPay({
+      ...config,
+      transport: {
+        async send() {
+          return new Response(body, { headers })
+        },
+      },
+    })
+    await assert.rejects(client.transactions.get(query), ResponseValidationError)
+    assert(cancelled)
+  }
+})
+test('单次选项覆盖默认配置，网络错误后重试再签名', async () => {
+  let count = 0
+  const pay = new WeChatPay({
+    ...config,
+    timeout: 1,
+    transport: {
+      async send() {
+        if (++count === 1) throw new Error('connection')
+        return reply(unpaid)
+      },
+    },
+  })
+  await pay.transactions.get(query, { maxRetries: 1, timeout: 2000 })
+  assert.equal(count, 2)
+})

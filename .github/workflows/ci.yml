@@ -1,0 +1,87 @@
+name: SDK verification
+
+on:
+  workflow_dispatch:
+  workflow_call:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    strategy:
+      fail-fast: false
+      matrix:
+        node: ['24.x']
+        script: [lint, typecheck, 'test:coverage', 'test:types', 'api:check']
+        # Node 24 的覆盖率任务已运行完整测试，其他版本只需运行 test。
+        include:
+          - { node: '22.0.0', script: test }
+          - { node: '22.x', script: test }
+          - { node: '23.x', script: test }
+          - { node: '25.x', script: test }
+          - { node: '26.x', script: test }
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-node@v7.2.0
+        with:
+          node-version: '24.x'
+          check-latest: true
+      - run: npm install --global pnpm@12.3.4
+      - run: pnpm install --frozen-lockfile
+      - if: matrix.script != 'test'
+        run: pnpm run ${{ matrix.script }}
+      - if: matrix.script == 'test'
+        uses: actions/setup-node@v7.2.0
+        with:
+          node-version: ${{ matrix.node }}
+          check-latest: true
+      - if: matrix.script == 'test'
+        run: node --import tsx --test --import ./tests/guard.mjs tests/*/*.test.ts
+
+  sdk:
+    needs: checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-node@v7.2.0
+        with:
+          node-version: '22.0.0'
+      - run: echo "WECHATPAY_TEST_NODES=$(command -v node)" >> "$GITHUB_ENV"
+      - uses: actions/setup-node@v7.2.0
+        with:
+          node-version: '22.x'
+      - &add-test-node
+        run: echo "WECHATPAY_TEST_NODES=$WECHATPAY_TEST_NODES:$(command -v node)" >> "$GITHUB_ENV"
+      - uses: actions/setup-node@v7.2.0
+        with:
+          node-version: '23.x'
+      - *add-test-node
+      - uses: actions/setup-node@v7.2.0
+        with:
+          node-version: '25.x'
+      - *add-test-node
+      - uses: actions/setup-node@v7.2.0
+        with:
+          node-version: '26.x'
+      - *add-test-node
+      # 用 Node 24 构建一次，test:pack 默认会验证当前 Node 和上面收集的各个版本。
+      - uses: actions/setup-node@v7.2.0
+        with:
+          node-version: '24.x'
+      - run: npm install --global pnpm@12.3.4
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+      - run: pnpm test:pack
+        env:
+          WECHATPAY_PACK_DIR: package-output
+      - uses: actions/upload-artifact@v7.0.2
+        with:
+          name: wechatpay-next
+          path: package-output/*.tgz
+          if-no-files-found: error

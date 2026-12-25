@@ -1,0 +1,89 @@
+import assert from 'node:assert/strict'
+import { join } from 'node:path'
+import ts from 'typescript'
+
+/**
+ * 用有效的消费端代码检查已安装包的类型提示。
+ * @param {string} dir
+ * @param {'mts' | 'cts'} extension
+ */
+export function verifyEditor(dir, extension) {
+  const file = join(dir, 'editor.' + extension)
+  const imports =
+    extension === 'mts'
+      ? "import * as SDK from 'wechatpay-next'\nimport * as C from 'wechatpay-next/callbacks'"
+      : "import SDK = require('wechatpay-next')\nimport C = require('wechatpay-next/callbacks')"
+  const code = `${imports}
+declare const config: SDK.ClientOptions
+declare const trust: C.NotificationConfig
+const app=new SDK.WeChatPay(config)
+const call=app.transactions.get({ out_trade_no: 'X' }, { timeout: 500 })
+call.withResponse().then(({data})=>data.trade_state)
+const notify=new C.Notifications(trust)
+notify.parse({scenario:'payment',rawBody:Buffer.alloc(0),headers:{}}).then(e=>e.plaintext.amount.total)
+`
+  const options = {
+    target: ts.ScriptTarget.ES2022,
+    module: ts.ModuleKind.NodeNext,
+    types: ['node'],
+    strict: true,
+    skipLibCheck: true,
+  }
+  const service = ts.createLanguageService({
+    ...ts.sys,
+    useCaseSensitiveFileNames: () => ts.sys.useCaseSensitiveFileNames,
+    getCompilationSettings: () => options,
+    getCurrentDirectory: () => dir,
+    getDefaultLibFileName: ts.getDefaultLibFilePath,
+    getScriptFileNames: () => [file],
+    getScriptVersion: (path) => (path === file ? String(code.length) : '1'),
+    getScriptSnapshot(path) {
+      const source = path === file ? code : ts.sys.readFile(path)
+      if (source !== undefined) return ts.ScriptSnapshot.fromString(source)
+    },
+  })
+  /** @param {string} prefix */
+  function position(prefix) {
+    const index = code.indexOf(prefix)
+    assert.notEqual(index, -1, prefix)
+    return index + prefix.length
+  }
+  /**
+   * @param {string} prefix
+   * @param {string[]} expected
+   * @param {string[]} [excluded]
+   */
+  function completions(prefix, expected, excluded = []) {
+    const list = service.getCompletionsAtPosition(file, position(prefix), {})?.entries ?? []
+    const names = new Set(list.map((item) => item.name))
+    for (const item of expected) assert(names.has(item), prefix + ' missing ' + item)
+    for (const item of excluded) assert(!names.has(item), prefix + ' unexpected ' + item)
+  }
+  /**
+   * @param {string} prefix
+   * @param {RegExp} pattern
+   */
+  function hover(prefix, pattern) {
+    const info = service.getQuickInfoAtPosition(file, position(prefix))
+    assert.match(ts.displayPartsToString(info?.documentation), pattern, prefix)
+  }
+  try {
+    assert.deepEqual(
+      service.getSemanticDiagnostics(file).map((d) => d.messageText),
+      [],
+    )
+    completions('app.', ['transactions', 'refunds', 'frontend'], ['request'])
+    completions('app.transactions.', ['get', 'close', 'native', 'jsapi'])
+    completions('transactions.get({ ', ['out_trade_no', 'transaction_id'], ['mchid'])
+    completions("'X' }, { ", ['timeout', 'maxRetries', 'signal'])
+    completions('call.', ['withResponse', 'then'])
+    completions('=>data.', ['trade_state', 'amount', 'out_trade_no'])
+    completions('e.plaintext.', ['transaction_id', 'amount', 'payer'])
+    hover('app.transactions.', /查单/)
+    hover("'X' }, { ", /毫秒/)
+    hover('call.', /复用/)
+    hover('notify.', /验证/)
+  } finally {
+    service.dispose()
+  }
+}

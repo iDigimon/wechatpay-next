@@ -1,0 +1,395 @@
+import assert from 'node:assert/strict'
+import { test } from 'node:test'
+import { inspect } from 'node:util'
+import WeChatPay, {
+  AbortError,
+  APIError,
+  ConnectionError,
+  HTTPError,
+  PermissionError,
+  RequestValidationError,
+  ResponseValidationError,
+  SignatureError,
+  TimeoutError,
+  type TransportRequest,
+} from '../../src/index.js'
+import { Executor } from '../../src/core/execute.js'
+import { Merchant } from '../../src/auth/merchant.js'
+import { Resources } from '../../src/generated/api.js'
+import { config, paid, query, reply, routes, unpaid, v, verifyRequest } from '../helpers.js'
+
+test('未开放的身份和资源不能进入签名和发送流程', async (t) => {
+  const merchant = new Merchant(config)
+  const signed = t.mock.method(merchant, 'sign')
+  const send = t.mock.fn(async () => reply(unpaid))
+  const executor = new Executor({ ...config, transport: { send } }, merchant)
+  await assert.rejects(executor.request('partner.transactions.get', query), PermissionError)
+  assert.equal(signed.mock.callCount(), 0)
+  assert.equal(send.mock.callCount(), 0)
+})
+test('总时限和取消覆盖重试退避，错误携带具体查单路由', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] })
+  t.mock.method(Math, 'random', () => 0.99)
+  for (const cancel of [false, true]) {
+    const abort = new AbortController()
+    let calls = 0
+    const pay = new WeChatPay({
+      ...config,
+      transport: {
+        async send() {
+          calls++
+          return new Response(null, { status: 503 })
+        },
+      },
+      onRequest() {
+        // 在第一次请求已经完成、退避已开始后驱动时钟，避免依赖机器负载。
+        queueMicrotask(() => (cancel ? abort.abort() : t.mock.timers.tick(5000)))
+      },
+    })
+    const call = pay.transactions.get(
+      { transaction_id: '42000000001' },
+      { timeout: 5000, maxRetries: 2, signal: abort.signal },
+    )
+    await assert.rejects(
+      call.withResponse(),
+      (err) =>
+        err instanceof (cancel ? AbortError : TimeoutError) &&
+        err.operation === 'v3.transactions.getByTransactionId',
+    )
+    assert.equal(calls, 1)
+  }
+})
+test('订单响应中的未知字段保留原值，不参与退款校验', async () => {
+  const body = { ...unpaid, amount: { total: 125, refund: { toString: 'extension' } } }
+  const pay = new WeChatPay({
+    ...config,
+    transport: {
+      async send() {
+        return reply(body)
+      },
+    },
+  })
+  assert.deepEqual(await pay.transactions.get(query), body)
+})
+test('特殊字符只对路径段编码一次，验签使用发送的路径', async () => {
+  const id = 'R|1234@*'
+  const pay = new WeChatPay({
+    ...config,
+    transport: {
+      async send(request) {
+        assert.equal(request.target, '/v3/refund/domestic/refunds/R%7C1234%40*')
+        verifyRequest(request)
+        return reply({ ...routes.at(-1)!.success, out_refund_no: id })
+      },
+    },
+  })
+  assert.equal((await pay.refunds.get({ out_refund_no: id })).out_refund_no, id)
+})
+
+test('互斥、金额、路径、嵌套字段、选项均在签名和发送之前校验', async (t) => {
+  const merchant = new Merchant(config)
+  const signed = t.mock.method(merchant, 'sign')
+  let sent = 0
+  const client = new Resources(
+    new Executor(
+      {
+        ...config,
+        transport: {
+          async send() {
+            sent++
+            return reply({})
+          },
+        },
+      },
+      merchant,
+    ),
+  )
+  const get = client.transactions.get.bind(client.transactions)
+  for (const bad of [
+    {},
+    { out_trade_no: 1 },
+    { out_trade_no: ' ' },
+    { transaction_id: '../a' },
+    { out_trade_no: 'a/b' },
+    { out_trade_no: 'a%20b' },
+    { ...query, transaction_id: 't' },
+    { ...query, extra: 1 },
+    { ...query, mchid: v.mchId },
+  ]) {
+    await assert.rejects(get(bad as never), RequestValidationError)
+  }
+  for (const options of [
+    { timeout: 0 },
+    { timeout: null },
+    { maxRetries: 1.2 },
+    { maxRetries: -1 },
+    { signal: {} },
+    { headers: {} },
+    { host: 'evil' },
+  ])
+    await assert.rejects(get(query, options as never), RequestValidationError)
+  const base = routes.find((x) => x.id.includes('native'))!.params
+  const invalid = [
+    { description: ' ' },
+    { out_trade_no: 'test' },
+    { out_trade_no: 'a'.repeat(33) },
+    { notify_url: 'https://a.test/x?token=a' },
+    { notify_url: 'https://bad:secret@x.test/' },
+    { notify_url: 'file:///foo' },
+    { notify_url: 'https://a.test/#x' },
+    { scene_info: { payer_client_ip: '127.0.0.999' } },
+    { scene_info: { payer_client_ip: '::1', store_info: {} } },
+    { detail: { goods_detail: [] } },
+    {
+      detail: {
+        goods_detail: Array(250).fill({ merchant_goods_id: 'g', quantity: 2, unit_price: 0 }),
+      },
+    },
+    { settle_info: { profit_sharing: 1 } },
+    { amount: { total: 0 } },
+    { amount: { total: 0.1 } },
+    { amount: { total: Infinity } },
+    { amount: { total: NaN } },
+    { amount: { total: 2 ** 53 } },
+    { amount: { total: 1, currency: 'USD' } },
+    { appid: v.appId },
+    { amount: { total: 1, bad: 2 } },
+    { time_expire: 'yesterday' },
+  ]
+  for (const patch of invalid)
+    await assert.rejects(
+      client.transactions.native.prepay({ ...base, ...patch } as never),
+      RequestValidationError,
+    )
+  await assert.rejects(client.transactions.jsapi.prepay(base as never), RequestValidationError)
+  const refund = routes.find((x) => x.id === 'v3.refunds.create')!.params
+  for (const patch of [
+    { transaction_id: '123' },
+    { out_trade_no: undefined },
+    { out_refund_no: '..' },
+    { reason: '退'.repeat(27) },
+    { amount: { total: 5, refund: 6, currency: 'CNY' } },
+    { amount: { total: 5, refund: 0, currency: 'CNY' } },
+    {
+      amount: { total: 5, refund: 4, currency: 'CNY', from: [{ account: 'AVAILABLE', amount: 1 }] },
+    },
+    {
+      amount: {
+        total: 5,
+        refund: 4,
+        currency: 'CNY',
+        from: Array(2).fill({ account: 'AVAILABLE', amount: 2 }),
+      },
+    },
+  ]) {
+    await assert.rejects(
+      client.refunds.create({ ...refund, ...patch } as never),
+      RequestValidationError,
+    )
+  }
+  const cycle: Record<string, unknown> = {}
+  cycle.cycle = cycle
+  await assert.rejects(get(cycle as never), RequestValidationError)
+  assert.equal(sent, 0)
+  assert.equal(signed.mock.callCount(), 0)
+})
+test('按路由核对查询结果、原单号、金额及商户，保留拓展字段', async () => {
+  let body: unknown
+  const pay = new WeChatPay({
+    ...config,
+    transport: {
+      async send() {
+        return reply(body)
+      },
+    },
+  })
+  for (const patch of [
+    { mchid: '1' },
+    { appid: 'other' },
+    { out_trade_no: 'other' },
+    { amount: { total: 1.5 } },
+    { amount: { total: 2 ** 55 } },
+    { trade_state: '' },
+  ]) {
+    body = { ...unpaid, ...patch }
+    await assert.rejects(pay.transactions.get(query), ResponseValidationError)
+  }
+  body = { ...paid, scene_info: {} }
+  await assert.rejects(
+    pay.transactions.get({ transaction_id: String(paid.transaction_id) }),
+    ResponseValidationError,
+  )
+  body = JSON.stringify({ ...unpaid, trade_state: 'NEW_STATE', extra: 1 }).replace(
+    '"extra":1',
+    '"extra":9007199254740995',
+  )
+  const result = await pay.transactions.get(query)
+  assert.equal(result.trade_state, 'NEW_STATE')
+  assert.equal(result.extra, '9007199254740995')
+  const refund = routes.find((x) => x.id === 'v3.refunds.create')!
+  body = refund.success
+  await assert.rejects(
+    pay.refunds.create({
+      ...refund.params,
+      amount: { refund: 51, total: 125, currency: 'CNY' },
+    } as never),
+    ResponseValidationError,
+  )
+})
+test('并发客户端隔离，资源缓存按实例生效', async () => {
+  const requests: TransportRequest[] = []
+  const clients = ['123', '456'].map(
+    (mchId) =>
+      new WeChatPay({
+        ...config,
+        mchId,
+        transport: {
+          async send(r) {
+            requests.push(r)
+            return reply({ ...unpaid, mchid: mchId })
+          },
+        },
+      }),
+  )
+  assert.equal(clients[0]!.transactions.native, clients[0]!.transactions.native)
+  assert.notEqual(clients[0]!.transactions, clients[1]!.transactions)
+  const orders = await Promise.all(clients.map((c) => c.transactions.get(query)))
+  assert.deepEqual(
+    orders.map((o) => o.mchid),
+    ['123', '456'],
+  )
+  for (const [i, req] of requests.entries()) {
+    verifyRequest(req, orders[i]!.mchid)
+    assert(req.target.endsWith('mchid=' + orders[i]!.mchid))
+  }
+})
+test('显式重试只适用于暂时故障，使用新的签名，观测器失败无副作用', async () => {
+  const seen: unknown[] = [],
+    requests: TransportRequest[] = []
+  const pay = new WeChatPay({
+    ...config,
+    onRequest(x) {
+      seen.push(x)
+      throw new Error('broken')
+    },
+    transport: {
+      async send(r) {
+        requests.push(r)
+        return requests.length === 1 ? new Response('bad', { status: 503 }) : reply(unpaid)
+      },
+    },
+  })
+  await pay.transactions.get(query, { maxRetries: 1 })
+  assert.equal(requests.length, 2)
+  assert.equal(requests[0]!.target, requests[1]!.target)
+  assert.notEqual(verifyRequest(requests[0]!).nonce_str, verifyRequest(requests[1]!).nonce_str)
+  assert.equal(seen.length, 2)
+  assert.deepEqual(Object.keys(seen[0] as object).sort(), [
+    'attempt',
+    'durationMs',
+    'operation',
+    'status',
+  ])
+  for (const [factory, cls] of [
+    [() => new Response('bad', { status: 403 }), HTTPError],
+    [() => reply('{'), ResponseValidationError],
+    [() => reply({ code: 'NO_AUTH' }, 503), APIError],
+    [() => reply(unpaid, 200, 0), SignatureError],
+    [() => reply(unpaid, 200, undefined, 'UNKNOWN'), SignatureError],
+    [
+      () => new Response('', { status: 502, headers: { 'Wechatpay-Nonce': 'incomplete' } }),
+      SignatureError,
+    ],
+  ] as const) {
+    let n = 0
+    const client = new WeChatPay({
+      ...config,
+      maxRetries: 2,
+      transport: {
+        async send() {
+          n++
+          return factory()
+        },
+      },
+    })
+    await assert.rejects(client.transactions.get(query), cls)
+    assert.equal(n, 1)
+  }
+})
+test('取消、超时和默认重试行为相互隔离，拒绝暴露底层凭据', async () => {
+  const secret = 'https://private.example/secret?token=' + v.apiV3Key
+  let n = 0
+  const client = new WeChatPay({
+    ...config,
+    transport: {
+      async send() {
+        n++
+        throw new Error(secret, { cause: new Error(v.merchantPrivateKey) })
+      },
+    },
+  })
+  await assert.rejects(
+    client.transactions.get(query, { signal: AbortSignal.abort(secret) }),
+    AbortError,
+  )
+  assert.equal(n, 0)
+  await assert.rejects(client.transactions.get(query), (e) => {
+    assert(e instanceof ConnectionError)
+    for (const text of [JSON.stringify(e), inspect(e), String(e), inspect(client)])
+      assert(
+        !text.includes('private.example') &&
+          !text.includes('PRIVATE KEY') &&
+          !text.includes(v.apiV3Key),
+      )
+    return true
+  })
+  assert.equal(n, 1)
+  const pay = new WeChatPay({
+    ...config,
+    transport: {
+      async send() {
+        return reply({ code: 'BAD_REQUEST', message: secret, detail: { value: secret } }, 400)
+      },
+    },
+  })
+  await assert.rejects(
+    pay.transactions.get(query),
+    (e) => e instanceof APIError && !inspect(e).includes(secret),
+  )
+  const never = new WeChatPay({ ...config, transport: { send: () => new Promise(() => {}) } })
+  await assert.rejects(never.transactions.get(query, { timeout: 50, maxRetries: 1 }), TimeoutError)
+  const abort = new AbortController()
+  const pending = never.transactions.get(query, { signal: abort.signal })
+  abort.abort(secret)
+  await assert.rejects(pending, AbortError)
+})
+test('验签时间戳 ±300 秒边界，拒绝探测和破损签名', async (t) => {
+  const now = Number(v.timestamp)
+  t.mock.method(Date, 'now', () => now * 1000)
+  for (const delta of [-301, -300, 300, 301]) {
+    const pay = new WeChatPay({
+      ...config,
+      transport: {
+        async send() {
+          return reply(unpaid, 200, now + delta)
+        },
+      },
+    })
+    const call = pay.transactions.get(query)
+    if (Math.abs(delta) > 300) await assert.rejects(call, SignatureError)
+    else assert.deepEqual(await call, unpaid)
+  }
+  for (const signature of ['WECHATPAY/SIGNTEST/x', 'broken', v.launchSignature]) {
+    const pay = new WeChatPay({
+      ...config,
+      transport: {
+        async send() {
+          const r = reply(unpaid)
+          r.headers.set('Wechatpay-Signature', signature)
+          return r
+        },
+      },
+    })
+    await assert.rejects(pay.transactions.get(query), SignatureError)
+  }
+})

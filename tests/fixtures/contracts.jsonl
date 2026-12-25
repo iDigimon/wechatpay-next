@@ -1,0 +1,7 @@
+{"id":"v3.transactions.getByOutTradeNo","role":"merchant","method":"GET","path":"/v3/pay/transactions/out-trade-no/{out_trade_no}","auth":"merchantV3","verify":"platformSignature","status":200,"retry":true,"variants":["default"]}
+{"id":"v3.transactions.getByTransactionId","role":"merchant","method":"GET","path":"/v3/pay/transactions/id/{transaction_id}","auth":"merchantV3","verify":"platformSignature","status":200,"retry":true,"variants":["default"]}
+{"id":"v3.transactions.close","role":"merchant","method":"POST","path":"/v3/pay/transactions/out-trade-no/{out_trade_no}/close","auth":"merchantV3","verify":"platformSignature","status":204,"retry":false,"variants":["default"]}
+{"id":"v3.transactions.native.prepay","role":"merchant","method":"POST","path":"/v3/pay/transactions/native","auth":"merchantV3","verify":"platformSignature","status":200,"retry":false,"variants":["default"]}
+{"id":"v3.transactions.jsapi.prepay","role":"merchant","method":"POST","path":"/v3/pay/transactions/jsapi","auth":"merchantV3","verify":"platformSignature","status":200,"retry":false,"variants":["default","miniapp"]}
+{"id":"v3.refunds.create","role":"merchant","method":"POST","path":"/v3/refund/domestic/refunds","auth":"merchantV3","verify":"platformSignature","status":200,"retry":false,"variants":["default","transaction_id"]}
+{"id":"v3.refunds.get","role":"merchant","method":"GET","path":"/v3/refund/domestic/refunds/{out_refund_no}","auth":"merchantV3","verify":"platformSignature","status":200,"retry":true,"variants":["default"]}
