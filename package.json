@@ -1,7 +1,7 @@
 {
   "name": "wechatpay-next",
   "version": "0.1.1",
-  "description": "微信支付 API v3 服务端 TypeScript SDK，支持普通商户收款、退款、调起签名和通知验签解密。",
+  "description": "微信支付 API V3 和 V2 的 Node.js TypeScript SDK，支持普通商户直连和服务商代子商户收款、退款、调起签名和处理通知。",
   "license": "MIT",
   "repository": {
     "type": "git",
@@ -36,7 +36,17 @@
         "default": "./dist/callbacks.cjs"
       }
     },
-    "./package.json": "./package.json"
+    "./package.json": "./package.json",
+    "./v2": {
+      "import": {
+        "types": "./dist/v2.d.ts",
+        "default": "./dist/v2.js"
+      },
+      "require": {
+        "types": "./dist/v2.d.cts",
+        "default": "./dist/v2.cjs"
+      }
+    }
   },
   "sideEffects": false,
   "files": [
@@ -71,5 +81,8 @@
     "typescript": "~5.9.3",
     "typescript-eslint": "^8.50.0",
     "zod": "^4.6.7"
+  },
+  "dependencies": {
+    "saxes": "^6.0.0"
   }
 }

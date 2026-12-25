@@ -18,7 +18,7 @@ export interface Transport {
   send(request: TransportRequest): Promise<Response>
 }
 // 保留重复响应头，让验签层可以拒绝重复的签名字段。正文交给解码层限流读取。
-function toResponse(message: IncomingMessage) {
+export function toResponse(message: IncomingMessage) {
   const headers = new Headers()
   for (let i = 0; i < message.rawHeaders.length; i += 2) {
     headers.append(message.rawHeaders[i]!, message.rawHeaders[i + 1]!)

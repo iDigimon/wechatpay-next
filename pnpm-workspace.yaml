@@ -1,2 +1,6 @@
 allowBuilds:
   esbuild: true
+
+# 仅修正 saxes 的泛型约束与可选字段声明，未修改 XML 解析代码。
+patchedDependencies:
+  saxes@6.0.0: patches/saxes@6.0.0.patch

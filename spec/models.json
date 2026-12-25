@@ -87,13 +87,46 @@
     },
     "RefundGetParams": {
       "out_refund_no": "refundNo"
+    },
+    "PartnerNativePrepayParams": {
+      "$base": "NativePrepayParams",
+      "sub_mchid": "mchId",
+      "sub_appid?": "appId"
+    },
+    "PartnerPayer": {
+      "$oneOf": ["sp_openid", "sub_openid"],
+      "sp_openid?": "text:128",
+      "sub_openid?": "text:128"
+    },
+    "PartnerJsapiPrepayParams": {
+      "$base": "PartnerNativePrepayParams",
+      "payer": "PartnerPayer",
+      "$requires": { "parent": "payer", "key": "sub_openid", "required": "sub_appid" }
+    },
+    "PartnerTransactionGetParams": {
+      "$base": "TransactionGetParams",
+      "sub_mchid": "mchId"
+    },
+    "PartnerTransactionCloseParams": {
+      "$base": "TransactionCloseParams",
+      "sub_mchid": "mchId"
+    },
+    "PartnerRefundCreateParams": {
+      "$base": "RefundCreateParams",
+      "sub_mchid": "mchId"
+    },
+    "PartnerRefundGetParams": {
+      "$base": "RefundGetParams",
+      "sub_mchid": "mchId"
     }
   },
   "output": {
     "NativePrepayResponse": {
+      "$resource": "prepay",
       "code_url": "text"
     },
     "JsapiPrepayResponse": {
+      "$resource": "prepay",
       "prepay_id": "prepayId"
     },
     "TransactionAmount": {
@@ -132,6 +165,7 @@
       "goods_detail?": "DiscountGoods[]"
     },
     "Transaction": {
+      "$resource": "transaction",
       "appid": "text",
       "mchid": "text",
       "out_trade_no": "text",
@@ -175,6 +209,46 @@
       "amount": "PaidAmount",
       "promotion_detail?": "PaymentPromotion[]"
     },
+    "PartnerTransactionPayer": {
+      "sp_openid?": "text",
+      "sub_openid?": "text"
+    },
+    "PartnerTransaction": {
+      "$resource": "partnerTransaction",
+      "sp_appid": "appId",
+      "sp_mchid": "mchId",
+      "sub_appid?": "appId",
+      "sub_mchid": "mchId",
+      "out_trade_no": "text",
+      "transaction_id?": "text",
+      "trade_type?": "text",
+      "trade_state": "text",
+      "trade_state_desc": "string",
+      "bank_type?": "string",
+      "attach?": "string",
+      "success_time?": "string",
+      "payer?": "PartnerTransactionPayer",
+      "amount?": "TransactionAmount",
+      "scene_info?": "DeviceScene",
+      "promotion_detail?": "Promotion[]"
+    },
+    "PartnerTransactionById": {
+      "$base": "PartnerTransaction",
+      "transaction_id": "text",
+      "trade_type": "text"
+    },
+    "PartnerPaidPayer": {
+      "sp_openid": "text",
+      "sub_openid?": "text"
+    },
+    "PartnerPaidTransaction": {
+      "$base": "PartnerTransactionById",
+      "trade_state": ["SUCCESS"],
+      "bank_type": "text",
+      "success_time": "text",
+      "payer": "PartnerPaidPayer",
+      "amount": "PaidAmount"
+    },
     "RefundAccount": {
       "account": "text",
       "amount": "uint"
@@ -212,6 +286,7 @@
       "goods_detail?": "RefundPromotionGoods[]"
     },
     "Refund": {
+      "$resource": "refund",
       "refund_id": "text",
       "out_refund_no": "text",
       "transaction_id": "text",
@@ -226,7 +301,21 @@
       "promotion_detail?": "RefundPromotion[]"
     },
     "RefundNotificationData": {
+      "$resource": "refundNotification",
       "mchid": "text",
+      "out_trade_no": "text",
+      "transaction_id": "text",
+      "out_refund_no": "text",
+      "refund_id": "text",
+      "refund_status": "text",
+      "success_time?": "string",
+      "user_received_account": "string",
+      "amount": "RefundNotificationAmount"
+    },
+    "PartnerRefundNotificationData": {
+      "$resource": "refundNotification",
+      "sp_mchid": "mchId",
+      "sub_mchid": "mchId",
       "out_trade_no": "text",
       "transaction_id": "text",
       "out_refund_no": "text",
@@ -239,6 +328,9 @@
   },
   "docs": {
     "out_trade_no": "商户订单号。",
+    "PartnerNativePrepayParams.out_trade_no": "商户订单号，同一服务商号下跨子商户唯一。",
+    "PartnerJsapiPrepayParams.out_trade_no": "商户订单号，同一服务商号下跨子商户唯一。",
+    "PartnerRefundCreateParams.out_refund_no": "商户退款单号，同一服务商号下跨子商户唯一，同一笔退款保持不变。",
     "transaction_id": "微信支付订单号，以字符串传递。",
     "out_refund_no": "商户退款单号，同一笔退款保持不变。",
     "notify_url": "公网 HTTPS 回调地址，不携带查询参数。",
@@ -246,6 +338,12 @@
     "total": "原订单总金额，单位为分。",
     "refund": "本次退款金额，单位为分，不得超过原订单总金额。",
     "openid": "付款人在下单 AppID 下的 OpenID。",
+    "sp_mchid": "签名服务商的商户号。",
+    "sp_appid": "服务商的 AppID。",
+    "sub_mchid": "本次交易的子商户号（特约商户号）。",
+    "sub_appid": "与子商户绑定的 AppID，使用 sub_openid 时必填。",
+    "sp_openid": "付款人在服务商 AppID 下的 OpenID。",
+    "sub_openid": "付款人在子商户 AppID 下的 OpenID。",
     "prepay_id": "预支付会话标识，交给 frontend.payment 生成调起参数。",
     "code_url": "用于展示支付二维码的链接。",
     "trade_state": "交易状态，只有 SUCCESS 表示支付成功。",

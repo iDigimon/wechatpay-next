@@ -4,6 +4,8 @@ const scalarTypes = {
   positive: 'number',
   uint: 'number',
   boolean: 'boolean',
+  mchId: 'string',
+  appId: 'string',
   orderNo: 'string',
   tradeNo: 'string',
   refundNo: 'string',
@@ -57,13 +59,19 @@ export function compileModels(input, output) {
   for (const models of [input, output]) {
     for (const [name, shape] of Object.entries(models)) {
       assert(/^[A-Z]\w*$/.test(name) && !definitions[name], name + ' 模型名无效或重复')
-      const { $base, $oneOf, ...own } = shape
+      const { $base, $oneOf, $requires, $resource, ...own } = shape
       if ($base !== undefined)
         assert(
           typeof $base === 'string' && Object.hasOwn(models, $base) && definitions[$base],
           name + '.$base 应指向已定义的同类模型',
         )
       const base = definitions[$base]
+      const resource = $resource === undefined ? base?.resource : $resource
+      if (resource !== undefined)
+        assert(
+          models === output && typeof resource === 'string' && resource.length,
+          name + '.$resource 只能为响应模型指定类别',
+        )
       const fields = { ...base?.fields }
       for (const [key, raw] of Object.entries(own)) {
         const clean = key.replace(/\?$/, '')
@@ -87,7 +95,19 @@ export function compileModels(input, output) {
             oneOf.every((k) => typeof k === 'string' && Object.hasOwn(fields, k + '?')),
           name + '.$oneOf 必须引用不同的选填字段',
         )
-      definitions[name] = { fields, oneOf, open: models === output }
+      const requires = $requires ?? base?.requires
+      if (requires !== undefined) {
+        const { parent, key, required } = requires
+        const child = fields[parent]
+        assert(
+          models === input &&
+            child?.kind === 'model' &&
+            definitions[child.name]?.fields[key + '?'] &&
+            fields[required + '?'],
+          name + '.$requires 应引用嵌套模型和当前模型的选填字段',
+        )
+      }
+      definitions[name] = { fields, oneOf, requires, resource, open: models === output }
     }
   }
   checkReferences(definitions)
@@ -114,7 +134,7 @@ function typeOf(rule) {
 
 export function renderModels(definitions, docs) {
   return Object.entries(definitions)
-    .map(([name, { fields, oneOf, open }]) => {
+    .map(([name, { fields, oneOf, requires, open }]) => {
       function comment(key, selector = false) {
         const text = docs[name + '.' + key] ?? docs[key] ?? ''
         const choice = !selector
@@ -144,6 +164,10 @@ export function renderModels(definitions, docs) {
           })
           .join(' | ')
         result = (members.length ? result + ' & ' : '') + '(' + union + ')'
+      }
+      if (requires) {
+        const { parent, key, required } = requires
+        result += ` & ({${required}: ${typeOf(fields[required + '?'])}} | {${parent}: {${key}?: never}})`
       }
       return 'export type ' + name + ' = ' + result
     })

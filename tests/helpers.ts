@@ -1,7 +1,13 @@
 import { readFileSync } from 'node:fs'
 import { sign, verify } from 'node:crypto'
 import assert from 'node:assert/strict'
-import type { ClientOptions, TransportRequest, WeChatPay } from '../src/index.js'
+import type {
+  ClientOptions,
+  PartnerClient,
+  RequestOptions,
+  TransportRequest,
+  WeChatPay,
+} from '../src/index.js'
 import type { Scenario } from '../src/callbacks/index.js'
 import v from './fixtures/vectors.json' with { type: 'json' }
 export { v }
@@ -25,9 +31,13 @@ export function lines<T>(name: string): T[] {
     .split('\n')
     .map((x) => JSON.parse(x))
 }
-export const contracts = lines<{ id: string; method: string; status: number; retry: boolean }>(
-  'contracts',
-)
+export const contracts = lines<{
+  id: string
+  role: 'merchant' | 'partner'
+  method: string
+  status: number
+  retry: boolean
+}>('contracts')
 export const routes = lines<{
   id: string
   params: Record<string, unknown>
@@ -45,24 +55,30 @@ export const samples = lines<{
   invalidRaw: string
   plaintext: Record<string, unknown>
 }>('callback_samples')
+export const refundLookup = routes.find((r) => r.id === 'v3.refunds.get')!
 export const unpaid = routes[0]!.success!
 export const paid = routes[1]!.success!
 export const query = { out_trade_no: 'T2026122501' }
-export function run(client: WeChatPay, id: string, input: Record<string, unknown>) {
-  switch (id) {
+export function run(
+  client: Pick<WeChatPay | PartnerClient, 'transactions' | 'refunds'>,
+  id: string,
+  input: Record<string, unknown>,
+  options?: RequestOptions,
+) {
+  switch (id.replace(/^v3\.partner\./, 'v3.')) {
     case 'v3.transactions.getByOutTradeNo':
     case 'v3.transactions.getByTransactionId':
-      return client.transactions.get(input as never)
+      return client.transactions.get(input as never, options)
     case 'v3.transactions.close':
-      return client.transactions.close(input as never)
+      return client.transactions.close(input as never, options)
     case 'v3.transactions.native.prepay':
-      return client.transactions.native.prepay(input as never)
+      return client.transactions.native.prepay(input as never, options)
     case 'v3.transactions.jsapi.prepay':
-      return client.transactions.jsapi.prepay(input as never)
+      return client.transactions.jsapi.prepay(input as never, options)
     case 'v3.refunds.create':
-      return client.refunds.create(input as never)
+      return client.refunds.create(input as never, options)
     case 'v3.refunds.get':
-      return client.refunds.get(input as never)
+      return client.refunds.get(input as never, options)
     default:
       throw new Error('未知操作')
   }

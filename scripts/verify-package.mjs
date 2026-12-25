@@ -60,7 +60,7 @@ try {
   for (const key of ['name', 'version', 'engines', 'dependencies', 'peerDependencies', 'exports'])
     assert.deepEqual(manifest[key], pkg[key])
   assert.equal(manifest.engines.node, '>=22.0.0')
-  for (const name of ['.', './callbacks'])
+  for (const name of ['.', './callbacks', './v2'])
     for (const mode of ['import', 'require']) {
       for (const target of Object.values(manifest.exports[name][mode]))
         assert(members.includes('package/' + target.slice(2)), target)
@@ -106,11 +106,23 @@ function verifyConsumer(file, expected) {
   copyFileSync('tests/package/consumer.mjs', join(cwd, 'consumer.mjs'))
   for (const test of ['vectors.json', 'routes.jsonl', 'callback_samples.jsonl'])
     copyFileSync('tests/fixtures/' + test, join(cwd, test))
-  copyFileSync('tests/types/usage.ts', join(cwd, 'consumer.mts'))
+  const consumers = []
+  for (const test of readdirSync('tests/types').filter((name) => name.endsWith('.ts'))) {
+    const target = test.replace(/\.ts$/, '.mts')
+    copyFileSync(join('tests/types', test), join(cwd, target))
+    consumers.push(target)
+  }
+  copyFileSync('tests/package/mixed.mts', join(cwd, 'mixed.mts'))
+  copyFileSync('tests/package/entries.mjs', join(cwd, 'entries.mjs'))
+  run(process.execPath, ['entries.mjs', pkg.version])
   writeFileSync(
     join(cwd, 'consumer.cts'),
     `import W = require('wechatpay-next')
 import C = require('wechatpay-next/callbacks')
+import V2 = require('wechatpay-next/v2')
+declare const v2Options: V2.V2ClientOptions
+const legacy: W.PayV2Client = new V2.PayV2Client(v2Options)
+void legacy
 declare const options: W.ClientOptions
 declare const trust: C.NotificationConfig
 const p:Promise<W.Transaction>=new W.WeChatPay(options).transactions.get({out_trade_no:'ORDER01'})
@@ -131,7 +143,8 @@ void p
     'NodeNext',
     '--lib',
     'ES2022',
-    'consumer.mts',
+    ...consumers,
+    'mixed.mts',
     'consumer.cts',
     'node_modules/wechatpay-next/examples/merchant.ts',
     'node_modules/wechatpay-next/examples/notifications.ts',

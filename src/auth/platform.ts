@@ -1,4 +1,5 @@
 import { createPublicKey, KeyObject, verify, X509Certificate } from 'node:crypto'
+import { decodeBase64 } from './shared.js'
 import { ConfigurationError, SignatureError } from '../core/errors.js'
 
 export type PlatformKey =
@@ -18,12 +19,6 @@ function effective(entry: Entry, now: number) {
   return (
     !cert || (Date.parse(cert.validFrom) <= now * 1000 && now * 1000 <= Date.parse(cert.validTo))
   )
-}
-
-export function decodeBase64(text: string) {
-  const bytes = Buffer.from(text, 'base64')
-  if (!text || bytes.toString('base64') !== text) throw new Error('无效编码')
-  return bytes
 }
 
 export type SignatureHeaders =

@@ -4,19 +4,34 @@ import { readFileSync } from 'node:fs'
 import http, { createServer } from 'node:http'
 import https from 'node:https'
 import { once } from 'node:events'
-import { sign, verify } from 'node:crypto'
+import { createHash, sign, verify } from 'node:crypto'
 
 const require = createRequire(import.meta.url)
+const legacy = await import('wechatpay-next/v2')
+const legacyCjs = require('wechatpay-next/v2')
+// 先单独加载 V2，记录它真正用到的 CJS 模块。
+const loaded = Object.keys(require.cache)
+const paths = loaded.map((path) => path.replaceAll('\\', '/'))
+assert(!paths.some((name) => name.includes('/node_modules/zod/')), 'V2 不应加载 Zod')
+assert(paths.some((name) => name.includes('/node_modules/saxes/')))
+for (const path of loaded.filter((path) => path.endsWith('.cjs'))) {
+  assert(!readFileSync(path, 'utf8').includes('PartnerJsapiPrepayParams'), path)
+}
 const start = performance.now()
 const sdk = await import('wechatpay-next')
 const loadMs = (performance.now() - start).toFixed(1)
 const callbacks = await import('wechatpay-next/callbacks')
 const cjs = require('wechatpay-next')
 const commonCallbacks = require('wechatpay-next/callbacks')
+assert.equal(legacy.default, sdk.PayV2Client)
+assert.equal(legacyCjs.PayV2Client, cjs.PayV2Client)
+assert.equal(legacy.V2APIError, cjs.V2APIError)
+assert.equal(legacy.V2Notifications, sdk.V2Notifications)
 assert.equal(sdk.default, sdk.WeChatPay)
 for (const [esm, common] of [
   [sdk, cjs],
   [callbacks, commonCallbacks],
+  [legacy, legacyCjs],
 ]) {
   assert.deepEqual(Object.keys(esm).sort(), Object.keys(common).sort())
   for (const key of Object.keys(common)) assert.equal(esm[key], common[key], key)
@@ -33,6 +48,42 @@ assert.throws(() => require('wechatpay-next/dist/index.cjs'), {
 })
 
 const v = JSON.parse(readFileSync('vectors.json', 'utf8'))
+const apiV2Key = 'a'.repeat(32)
+const v2 = new legacy.default({
+  mchId: v.mchId,
+  appId: v.appId,
+  apiV2Key,
+  transport: {
+    async send({ target, body }) {
+      assert.equal(target, '/pay/orderquery')
+      assert.match(body.toString(), /<sign>[0-9A-F]{32}<\/sign>/)
+      const fields = {
+        appid: v.appId,
+        mch_id: v.mchId,
+        nonce_str: 'test',
+        out_trade_no: 'TEST1234',
+        result_code: 'SUCCESS',
+        return_code: 'SUCCESS',
+        trade_state: 'NOTPAY',
+      }
+      const pairs = Object.entries(fields)
+        .map(([k, value]) => k + '=' + value)
+        .join('&')
+      fields.sign = createHash('md5')
+        .update(pairs + '&key=' + apiV2Key)
+        .digest('hex')
+        .toUpperCase()
+      const xml = Object.entries(fields)
+        .map(([k, value]) => '<' + k + '>' + value + '</' + k + '>')
+        .join('')
+      return new Response('<xml>' + xml + '</xml>')
+    },
+  },
+})
+const { get: getV2 } = v2.transactions
+const lookup = getV2({ out_trade_no: 'TEST1234' })
+assert(lookup instanceof sdk.APIPromise)
+assert.equal((await lookup).trade_state, 'NOTPAY')
 const rows = (name) =>
   readFileSync(name + '.jsonl', 'utf8')
     .trim()
@@ -57,6 +108,12 @@ const find = byId('transactions.getByTransactionId')
 const close = byId('transactions.close')
 const refund = byId('refunds.create')
 const getRefund = byId('refunds.get')
+const partnerPrepay = routes.find(
+  (x) => x.id === 'v3.partner.transactions.jsapi.prepay' && x.variant === 'miniapp',
+)
+const partnerQuery = byId('partner.transactions.getByOutTradeNo')
+const partnerRefund = byId('partner.refunds.create')
+const partnerLookup = byId('partner.refunds.get')
 // 订单 A 未支付，订单 B 成功并部分退款。
 const queries = [
   native,
@@ -70,6 +127,10 @@ const queries = [
   find,
   refund,
   getRefund,
+  partnerPrepay,
+  partnerQuery,
+  partnerRefund,
+  partnerLookup,
 ]
 function signed(body) {
   const now = Math.floor(Date.now() / 1000).toString(),
@@ -171,9 +232,9 @@ try {
     assert.equal(url, 'https://api.mch.weixin.qq.com')
     return http.request('http://127.0.0.1:' + server.address().port, options, callback)
   }
-  for (const [Pay, Receiver] of [
-    [sdk.default, callbacks.Notifications],
-    [cjs.WeChatPay, commonCallbacks.Notifications],
+  for (const [Pay, Partner, Receiver] of [
+    [sdk.default, sdk.PartnerClient, callbacks.Notifications],
+    [cjs.WeChatPay, cjs.PartnerClient, commonCallbacks.Notifications],
   ]) {
     count = 0
     const client = new Pay(options)
@@ -205,7 +266,8 @@ try {
     assert.equal(sent, 1)
     const notifications = new Receiver(trust)
     assert.deepEqual(await client.transactions.native.prepay(native.params), native.success)
-    const call = client.transactions.get({ out_trade_no: native.params.out_trade_no })
+    const { get } = client.transactions
+    const call = get({ out_trade_no: native.params.out_trade_no })
     const { response, data } = await call.withResponse()
     assert.equal(response.headers.get('request-id'), 'loopback-1')
     assert.equal(data, await call)
@@ -248,11 +310,46 @@ try {
       }),
       { code: 'SIGNATURE' },
     )
-    assert.equal(count, 7)
+    const partner = new Partner(options)
+    const { sub_appid, ...missingApp } = partnerPrepay.params
+    await assert.rejects(partner.transactions.jsapi.prepay(missingApp), {
+      name: 'RequestValidationError',
+      field: 'sub_appid',
+    })
+    await assert.rejects(
+      partner.transactions.jsapi.prepay({ ...partnerPrepay.params, payer: {} }),
+      {
+        name: 'RequestValidationError',
+        code: 'invalid_combination',
+      },
+    )
+    const { prepay_id } = await partner.transactions.jsapi.prepay(partnerPrepay.params)
+    const launch = await partner.frontend.payment({ channel: 'miniapp', prepay_id, sub_appid })
+    assert(
+      verify(
+        'sha256',
+        Buffer.from([sub_appid, launch.timeStamp, launch.nonceStr, launch.package, ''].join('\n')),
+        v.merchantPublicKey,
+        Buffer.from(launch.paySign, 'base64'),
+      ),
+    )
+    const { get: getPartner } = partner.transactions
+    assert.deepEqual(await getPartner(partnerQuery.params), partnerQuery.success)
+    assert.deepEqual(await partner.refunds.create(partnerRefund.params), partnerRefund.success)
+    assert.deepEqual(await partner.refunds.get(partnerLookup.params), partnerLookup.success)
+    for (const scenario of ['partner_payment', 'partner_refund']) {
+      const event = await notify(
+        notifications,
+        events.find((x) => x.scenario === scenario),
+      )
+      assert.equal(event.sp_mchid, options.mchId)
+      assert.equal(event.sub_mchid, partnerQuery.params.sub_mchid)
+    }
+    assert.equal(count, queries.length)
   }
   console.log(
     process.version,
-    'ESM + CJS, 7 requests each, 2 notifications each, import',
+    'ESM + CJS, 11 requests each, 4 notifications each, import',
     loadMs,
     'ms',
   )

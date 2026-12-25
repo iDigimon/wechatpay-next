@@ -2,6 +2,10 @@ import assert from 'node:assert/strict'
 import { readFileSync, readdirSync, writeFileSync, mkdirSync } from 'node:fs'
 import { format } from 'prettier'
 import { compileModels, renderModels } from './models.mjs'
+import { checkV2Contracts } from './v2-contracts.mjs'
+import { checkV3Resources } from './v3-contracts.mjs'
+import { renderApiDocs } from './api-docs.mjs'
+import { renderResources } from './resources.mjs'
 import { callbackTypes } from './callback-types.mjs'
 
 const check = process.argv.includes('--check')
@@ -28,16 +32,31 @@ function unique(values) {
   return new Set(values)
 }
 const ids = unique(ops.map((x) => x.id))
-unique(ops.map((x) => x.method + ' ' + x.path))
+const v2 = lines('spec/v2.jsonl')
+unique(v2.map((x) => x.name))
+unique(v2.map((x) => x.path))
+for (const op of v2) {
+  assert.match(op.name, /^[a-zA-Z]+(?:\.[a-zA-Z]+)+$/)
+  assert.match(op.path, /^\/[a-z0-9_-]+(?:\/[a-z0-9_-]+)+$/)
+  assert.equal(typeof op.cert, 'boolean')
+  assert(['select', 'MD5', 'HMAC-SHA256'].includes(op.algorithm))
+  assert(['signed', 'optional', 'bill'].includes(op.response))
+  assert(op.required.every((key) => /^[a-z_]+$/.test(key)))
+}
+checkV2Contracts(v2, lines)
+// 普通商户和服务商的境内退款共用 HTTP 路径，使用独立的请求模型。
+unique(ops.map((x) => x.role + ' ' + x.method + ' ' + x.path))
 unique(cases.map((x) => x.id + ' ' + x.variant))
 assert.deepEqual(ids, unique(contracts.map((x) => x.id)))
 assert.deepEqual(ids, new Set(cases.map((x) => x.id)))
 const eventKey = (x) => x.scenario + ' ' + x.event
 assert.deepEqual(unique(callbacks.map(eventKey)), unique(samples.map(eventKey)))
-assert.deepEqual(unique(channels.map((c) => c.channel)), unique(launches.map((l) => l.channel)))
+const channelKey = (c) => c.role + ' ' + c.channel
+assert.deepEqual(unique(channels.map(channelKey)), unique(launches.map(channelKey)))
 for (const launch of launches)
   assert(launch.prepay_id && launch.expected.paySign && Object.hasOwn(launch, 'invalid'))
 for (const item of [...ops, ...callbacks, ...channels]) {
+  assert(['merchant', 'partner'].includes(item.role))
   assert(['official', 'snapshot', 'reference'].includes(item.evidence))
   assert.match(item.url, /^https:\/\/pay\.wechatpay\.cn\/doc\//)
   assert.match(item.checked, /^\d{4}-\d{2}-\d{2}$/)
@@ -64,78 +83,22 @@ for (const contract of contracts) {
     assert.equal(test.body === null, op.method === 'GET')
   }
 }
-for (const c of callbacks) assert(output[c.model])
 const definitions = compileModels(input, output)
+checkV3Resources(ops, callbacks, definitions, lines('tests/fixtures/v3-resources.jsonl'))
 const models = renderModels(definitions, docs)
-const requestMap = []
-const tree = {}
-for (const op of ops) {
-  const keys = op.name.split('.')
-  const method = keys.pop()
-  let branch = tree
-  for (const k of keys) branch = branch[k] ??= {}
-  ;(branch[method] ??= []).push(op)
-}
-const cap = (s) => s[0].toUpperCase() + s.slice(1)
-const api = [
-  `import type * as Types from './models.js'
-import type {APIPromise} from '../core/api-promise.js'
-import type {Executor} from '../core/execute.js'
-import type {RequestOptions} from '../core/operation.js'`,
-]
-function resource(obj, name) {
-  const body = [
-    'readonly #executor:Executor',
-    'constructor(executor:Executor){this.#executor=executor}',
-  ]
-  for (const [key, value] of Object.entries(obj)) {
-    if (!Array.isArray(value)) {
-      const sub = (name === 'Resources' ? '' : name) + cap(key)
-      resource(value, sub)
-      body.push(`#${key}?: ${sub}
-   get ${key}(){return this.#${key}??=new ${sub}(this.#executor)}`)
-      continue
-    }
-    const first = value[0]
-    assert(value.every((x) => x.params === first.params))
-    const response = value
-      .map((x) => (x.result === 'void' ? 'void' : 'Types.' + x.result))
-      .join('|')
-    requestMap.push(
-      JSON.stringify(first.name) + ': {params:Types.' + first.params + ', result:' + response + '}',
-    )
-    if (value.length > 1) {
-      for (const route of value) {
-        const selector = route.path.match(/\{(\w+)\}/)?.[1]
-        assert(definitions[first.params].oneOf.includes(selector))
-        body.push(`/** ${route.title}。可显式开启瞬时故障重试。
-         * @see ${route.url}
-         */
-        ${key}(params: Extract<Types.${first.params}, {${selector}:string}>, options?:RequestOptions): APIPromise<Types.${route.result}>`)
-      }
-    }
-    const signature = `${key}(params: Types.${first.params}, options?:RequestOptions)`
-    body.push(`/** ${value.map((x) => x.title).join('或')}。普通商户，${first.retry ? '可显式开启瞬时故障重试' : '不自动重试'}。
-   * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
-   ${value.map((x) => '* @see ' + x.url).join('\n')}
-   */
-   ${value.length > 1 ? signature + ': APIPromise<' + response + '>\n' : ''}${signature}{
-   return this.#executor.request('${first.name}',params,options)
-   }`)
-  }
-  api.push(`export class ${name}{\n${body.join('\n')}\n}`)
-}
-resource(tree, 'Resources')
+const { requestMap, api } = renderResources(ops, definitions)
 const heading = '// 根据 spec 自动生成。请运行 pnpm api:generate 更新。\n'
 const files = {
+  'v2.ts': `export const v2Routes = ${stringify(Object.fromEntries(v2.map(({ name, ...route }) => [name, route])))} as const
+  export type V2Operation = keyof typeof v2Routes`,
   'models.ts': models,
   'rules.ts': `import type {Rules} from '../core/operation.js'
  export const rules:Rules=${stringify(definitions)}`,
   'routes.ts': `import type {Operation} from '../core/operation.js'
  import type * as Types from './models.js'
- export interface RequestMap {${requestMap.join('\n')}}
+ export interface RequestMap {${requestMap}}
  export const operations:readonly Operation[]=${stringify(ops)}`,
-  'api.ts': api.join('\n'),
+  'api.ts': api,
   'events.ts': callbackTypes(callbacks),
 }
 if (!check) mkdirSync('src/generated', { recursive: true })
@@ -160,38 +123,6 @@ assert.deepEqual(
     .sort(),
   Object.keys(files).sort(),
 )
-const tick = (s) => '`' + s + '`'
-const doc = [
-  '# 微信支付 API v3 索引',
-  '',
-  '由 spec 生成。适用普通商户，全部出站请求使用商户签名，成功响应需平台验签。默认不重试。仅标明允许的 GET 可显式开启重试。时间为协议核对日期，离线覆盖不代表实际商户授权。',
-  '',
-  '## 出站请求',
-  '',
-  '| 调用与参数 | 路由 | 成功 | 允许重试 | 依据 |',
-  '| --- | --- | --- | --- | --- |',
-  ...ops.map(
-    (x) =>
-      `| ${tick(x.name)} · ${tick(x.params)} | ${tick(x.method + ' ' + x.path)} | ${x.status} ${tick(x.result)} | ${x.retry ? '是' : '否'} | [${x.title}](${x.url})${x.miniapp ? ' / [小程序](' + x.miniapp + ')' : ''} · ${x.evidence} ${x.checked} |`,
-  ),
-  '',
-  '## 本地调起签名',
-  '',
-  '调用 `frontend.payment({ channel, prepay_id })`。调起后使用查单或通知确认结果。',
-  '',
-  ...channels.map((c) => `- [${c.channel}](${c.url}) · ${c.evidence} ${c.checked}`),
-  '',
-  '## 通知',
-  '',
-  '在 `wechatpay-next/callbacks` 使用 `Notifications.parse`。可信路由选择场景，应用完成持久化后再应答。',
-  '',
-  '| 场景 | 事件 | 明文类型 | 依据 |',
-  '| --- | --- | --- | --- |',
-  ...callbacks.map(
-    (c) =>
-      `| ${tick(c.scenario)} | ${tick(c.event)} | ${tick(c.model)} | [${c.title}](${c.url}) · ${c.evidence} ${c.checked} |`,
-  ),
-  '',
-]
-save('API.md', doc.join('\n'))
+save('API.md', renderApiDocs({ ops, channels, callbacks, v2 }))
+console.log(v2.length, '条 V2 路由')
 console.log(ops.length, '条路由，', callbacks.length, '类通知，', cases.length, '组出站样例')

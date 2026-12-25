@@ -30,8 +30,11 @@ export function writeReply(response: import('node:http').ServerResponse, reply: 
 }
 
 interface ExpectedOrder {
+  /** 服务商订单使用服务商的 mchId 和 appId，并记录实际下单的子商户信息。 */
   mchId: string
   appId: string
+  subMchId?: string
+  subAppId?: string
   outTradeNo: string
   total: number
   /** 本例只演示一笔部分退款，生产系统应按每笔退款单分别锁定和核算。 */
@@ -66,8 +69,12 @@ export class ExampleOrders implements Repository {
     const o = this.order,
       current = this.#state
     const data = event.plaintext
+    const partner = o.subMchId !== undefined
+    const matchesMerchant = partner
+      ? data.sp_mchid === o.mchId && data.sub_mchid === o.subMchId
+      : data.mchid === o.mchId
     if (
-      data.mchid !== o.mchId ||
+      !matchesMerchant ||
       data.out_trade_no !== o.outTradeNo ||
       data.amount.total !== o.total ||
       (current.transactionId !== undefined && current.transactionId !== data.transaction_id)
@@ -77,7 +84,10 @@ export class ExampleOrders implements Repository {
     let identity: string
     if (event.event_type === 'TRANSACTION.SUCCESS') {
       const p = event.plaintext
-      if (p.appid !== o.appId || p.amount.currency !== 'CNY' || p.trade_state !== 'SUCCESS')
+      const matchesApp = partner
+        ? p.sp_appid === o.appId && p.sub_appid === o.subAppId
+        : p.appid === o.appId
+      if (!matchesApp || p.amount.currency !== 'CNY' || p.trade_state !== 'SUCCESS')
         throw new Error('支付信息不匹配')
       next.transactionId = p.transaction_id
       identity = p.transaction_id

@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import { createPrivateKey, createPublicKey, X509Certificate } from 'node:crypto'
 import WeChatPay, {
   ConfigurationError,
+  type PartnerPaymentParams,
   RequestValidationError,
   SignatureError,
   type TransportRequest,
@@ -48,19 +49,25 @@ test('独立签名向量覆盖 GET 的空行、查询串和 POST 的原始正文
   assert.equal(requests.length, 2)
 })
 for (const launch of lines<{
+  role: 'merchant' | 'partner'
+  sub_appid?: string
   channel: 'jsapi' | 'miniapp'
   prepay_id: string
   expected: object
   invalid: string
 }>('frontend')) {
-  test('独立向量 ' + launch.channel, async () => {
-    const frontend = new Frontend(new Merchant(config), fixed)
+  test('独立向量 ' + launch.role + ' ' + launch.channel, async () => {
+    const frontend = new Frontend<PartnerPaymentParams>(new Merchant(config, launch.role), fixed)
+    const params = {
+      channel: launch.channel,
+      ...(launch.sub_appid ? { sub_appid: launch.sub_appid } : {}),
+    }
     assert.deepEqual(
-      await frontend.payment({ channel: launch.channel, prepay_id: launch.prepay_id }),
+      await frontend.payment({ ...params, prepay_id: launch.prepay_id }),
       launch.expected,
     )
     await assert.rejects(
-      frontend.payment({ channel: launch.channel, prepay_id: launch.invalid }),
+      frontend.payment({ ...params, prepay_id: launch.invalid }),
       RequestValidationError,
     )
   })

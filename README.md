@@ -14,7 +14,16 @@
 [download-image]: https://img.shields.io/npm/dm/wechatpay-next.svg?style=flat-square
 [download-url]: https://www.npmjs.com/package/wechatpay-next
 
-微信支付 API v3 的 Node.js 服务端 TypeScript SDK。首版面向普通商户，支持 Native、JSAPI 和小程序下单、查单、关单、境内退款、调起签名与支付和退款通知。完整范围见 [API 索引](API.md)。
+> **版本提示**　npm 发布的 `0.1.1` 仅提供普通商户 API v3。本文也介绍源码中的服务商、API v2 和新增辅助方法。若所装稳定版尚未包含这些功能，请先[构建本地预览包](#本地预览)。
+
+微信支付 API v3 和 [API v2](#api-v2) 的 Node.js 服务端 TypeScript SDK。支持普通商户直连和服务商代子商户（特约商户）接入。完整范围见 [API 索引](API.md)。
+
+API v3 的两种模式均支持 Native、JSAPI 和小程序下单、查单、关单、境内退款、调起签名与支付和退款通知。
+
+| [接入模式](https://pay.wechatpay.cn/doc/v3/partner/4012081931) | 服务端客户端                 | 签名凭据                             | 通知场景                            |
+| -------------------------------------------------------------- | ---------------------------- | ------------------------------------ | ----------------------------------- |
+| 普通商户                                                       | `new WeChatPay(options)`     | 商户自己的凭据                       | `payment`、`refund`                 |
+| [服务商与子商户](#服务商与子商户)                              | `new PartnerClient(options)` | 服务商的凭据，每次请求传 `sub_mchid` | `partner_payment`、`partner_refund` |
 
 ## 安装
 
@@ -24,9 +33,26 @@
 npm install wechatpay-next zod@4
 ```
 
+### 本地预览
+
+在当前源码仓库的根目录执行以下命令，使用 `package.json` 指定的 pnpm 版本。
+
+```sh
+pnpm install --frozen-lockfile
+pnpm build
+pnpm pack --pack-destination ./package-output
+```
+
+在应用项目中用上一步打印的完整归档路径替换示例路径（含 `<version>`）。预览包沿用源码中的版本号，可用以下命令确认安装了新入口。
+
+```sh
+npm install "/path/to/package-output/wechatpay-next-<version>.tgz" zod@4
+node --input-type=module -e "import { PartnerClient, PayV2Client } from 'wechatpay-next'; import V2 from 'wechatpay-next/v2'; if (typeof PartnerClient !== 'function' || V2 !== PayV2Client) process.exit(1); console.log('V3 + V2 OK')"
+```
+
 项目测试使用合成凭据和本地回环服务，尚未做真实商户联调。
 
-## 第一次调用
+## 第一次调用 API v3
 
 商户应用负责读取配置，私钥和 APIv3 密钥只保留在服务端。下面使用 ESM，凭据变量均来自应用的安全配置。导入 SDK 时不会读取文件、环境变量或发起网络请求。
 
@@ -65,7 +91,7 @@ try {
 - `merchantSerialNo` 是商户 API 证书序列号，`merchantPrivateKey` 是对应的 RSA 私钥。`platformKeys` 放微信支付公钥或平台证书。证书项形如 `{ kind: 'certificate', certificate: pem }`。只传 PEM 内容或 Node 密钥／证书对象。下单和调起支付需要 `appId`。
 - 支持[公钥切换](https://pay.wechatpay.cn/doc/v3/merchant/4012154180)。同时配置多个受信材料时，设置 `activePlatformId` 指定出站使用的公钥 ID 或平台证书序列号。轮换时先并存，再切换，最后移除旧项。SDK 不自动下载证书。入站和出站均按平台返回的标识严格验签，保持服务器时钟同步。
 - 查询支持 `{ transaction_id }` 或 `{ out_trade_no }`，恰选一个。普通 `await` 直接返回业务数据。保存同一个 `APIPromise` 后调用 `.withResponse()` 可获得状态码与筛选后的响应头，共用一次执行。
-- 客户端配置与请求仅支持已声明字段。未知字段只报告父路径和 `unknown_field`，避免把未受信的字段名写入日志。金额为安全整数分，首版币种为 CNY。公网回调地址使用 HTTPS 且不带查询串和片段。当前不支持专线 HTTP 回调地址。
+- 客户端配置与请求仅支持已声明字段。未知字段只报告父路径和 `unknown_field`，避免把未受信的字段名写入日志。金额为安全整数分，币种为 CNY。公网回调地址使用 HTTPS 且不带查询串和片段。当前不支持专线 HTTP 回调地址。
 
 ## 下单与退款
 
@@ -106,6 +132,54 @@ const current = await pay.refunds.get({ out_refund_no: refundNo })
 
 `isKnownTradeState(value)` 和 `isKnownRefundStatus(value)` 可识别已知状态。查询会保留未来新增的状态值，遇到未知状态请保留待核实状态。
 
+查单成功状态 `SUCCESS` 必须带有非空的微信支付交易号。下例用 `isPaidTransaction` 检查状态、交易号、正整数总金额和人民币币种。金额信息不全时保留待核实状态。核对本地订单并完成幂等处理后才能入账。
+
+```ts
+import { isPaidTransaction } from 'wechatpay-next'
+
+const order = await pay.transactions.get({ out_trade_no: orderNo })
+if (isPaidTransaction(order)) {
+  // 由应用在事务内核对本地商户、应用、单号、交易号、金额和币种。
+  await orders.verifyAndCommitOnce(order)
+}
+```
+
+## 服务商与子商户
+
+服务商使用具名导出 `PartnerClient`。配置中的 `mchId`、`appId`、证书序列号和私钥都属于服务商。SDK 按接口注入 `sp_mchid` 和 `sp_appid`。子商户由服务商代调用，无需向子商户分发私钥。请先确认产品权限、子商户授权和应用绑定。
+
+```ts
+import { PartnerClient } from 'wechatpay-next'
+
+const partner = new PartnerClient({
+  mchId: spMchId,
+  appId: spAppId,
+  merchantSerialNo: spSerialNo,
+  merchantPrivateKey: spPrivateKey,
+  platformKeys,
+})
+
+// 从服务端已授权的商户配置和登录用户中取得子商户号、AppID 和 OpenID。
+const { prepay_id } = await partner.transactions.jsapi.prepay({
+  sub_mchid,
+  sub_appid,
+  payer: { sub_openid },
+  description: '示例商品',
+  out_trade_no: orderNo,
+  notify_url: 'https://partner.example/notify/payment',
+  amount: { total: 125 },
+})
+const launch = await partner.frontend.payment({ channel: 'miniapp', prepay_id, sub_appid })
+// 后续按原子商户号和单号核对订单。
+const order = await partner.transactions.get({ sub_mchid, out_trade_no: orderNo })
+```
+
+**跨子商户统一发号。** [商户订单号](https://pay.wechatpay.cn/doc/v3/partner/4012738519)在同一服务商商户号下唯一，[商户退款单号](https://pay.wechatpay.cn/doc/v3/partner/4012739034)在服务商系统内唯一。建议数据库分别为 `(sp_mchid, out_trade_no)` 和 `(sp_mchid, out_refund_no)` 建立唯一约束。两家子商户使用同一服务商时也不能各自从相同的编号开始。应用仍须保存 `sub_mchid` 并在查询、授权和入账时核对归属。
+
+- [JSAPI 和小程序下单](https://pay.wechatpay.cn/doc/v3/partner/4012738519)的 `payer` 只传一种 OpenID。使用子商户应用时传 `sub_appid` 和 `payer.sub_openid`，调起时传相同的 `sub_appid`。使用服务商应用时传 `payer.sp_openid`，调起时省略 `sub_appid`。Native 下单传 `sub_mchid`，无需 `payer`。
+- 每次下单、查单、关单、[申请退款](https://pay.wechatpay.cn/doc/v3/partner/4012739034)和[查询退款](https://pay.wechatpay.cn/doc/v3/partner/4012739043)都传 `sub_mchid`。例如 `partner.refunds.get({ sub_mchid, out_refund_no })`。退款接口可能不回传子商户号，应用应按服务商号、子商户号和原单号隔离订单与退款记录。
+- 一个客户端可以并发服务多家子商户。请按服务端授权关系确定子商户号，避免直接使用前端传来的商户标识。服务商与普通商户客户端互相独立。
+
 ## 接收通知
 
 回调入口仅需商户号、受信平台材料和 32 字节 APIv3 密钥。HTTP 框架应预先限制正文大小、检查签名头重复情况并保留原始字节。不要将解析后的 JSON 再序列化用于验签。下例展示固定支付路由，退款路由传 `scenario: 'refund'`。
@@ -126,11 +200,25 @@ async function handlePayment(headers: Headers, rawBody: Uint8Array) {
 }
 ```
 
+服务商接收[支付通知](https://pay.wechatpay.cn/doc/v3/partner/4012085146)和[退款通知](https://pay.wechatpay.cn/doc/v3/partner/4012085298)时，配置服务商号和服务商 APIv3 密钥。用服务端固定路由选择 `partner_payment` 或 `partner_refund`。SDK 会核对 `sp_mchid`。固定子商户的路由可在启动时调用 `forSubMerchant`。配置缺失或无效会立即报错，绑定后仅接收这家子商户的两种服务商通知。
+
+```ts
+const receiver = new Notifications({ mchId: spMchId, platformKeys, apiV3Key: spApiV3Key })
+const fixedReceiver = receiver.forSubMerchant(expectedSubMchId)
+const event = await fixedReceiver.parse({
+  scenario: 'partner_payment',
+  headers,
+  rawBody,
+})
+```
+
+多家子商户共用入口时调用 `receiver.parse({ scenario: 'partner_payment', headers, rawBody })`。如需逐次指定预期子商户，传入可信的 `subMchId`。拼错字段或显式传入 `undefined` 会触发 `CallbackError`，固定入口也拒绝再次指定子商户。入账前必须按 `event.plaintext.sub_mchid` 和订单号定位本地订单，核对服务商、子商户和下单应用。不要根据未验签的正文选择场景或密钥。
+
 `orders.commitOnce` 由应用实现。事务内按通知 ID 去重，核对商户、AppID、订单、交易号、金额和币种，以订单状态条件防止同一交易被多次入账。退款还要核对原交易、退款单和金额。可靠持久化或确认重复后才返回 204，失败返回 500。Fetch 框架可直接使用 `new Response(reply.body, reply)`。成功应答的 `body` 为 `null`，失败应答为 JSON 字符串。Node 示例见下方链接。在 5 秒内完成验证和可靠接收，耗时任务异步处理。应用需要通过查单补偿漏通知。
 
 参见[出站示例](examples/merchant.ts)和[通知与幂等处理示例](examples/notifications.ts)。示例中的内存仓储只用于演示，生产需替换为数据库事务、唯一约束和可靠任务队列。
 
-## 超时、错误与安全
+## API v3 的超时、错误与安全
 
 默认总时限 10 秒，覆盖请求、退避和正文读取。单次选项 `timeout`（毫秒）、`signal`、`maxRetries` 覆盖客户端默认值。默认不重试。仅显式开启的只读查询会在临时连接故障或无业务错误的 502、503、504 时重试并重新签名。默认传输使用 Node 原生 HTTP 客户端，每次尝试只发送一次，不跟随重定向，收到 421 也不会重放写请求。自定义传输抛出的未知异常默认不重试，必要时可用 `new ConnectionError(operation, true)` 标示临时故障。超时、断连、取消或验签失败后可能已执行，请用原业务单号核实结果。
 
@@ -143,9 +231,123 @@ async function handlePayment(headers: Headers, rawBody: Uint8Array) {
 | `TimeoutError`、`AbortError`、`ConnectionError`                   | 区分总时限、主动取消与网络异常。应用决定何时查询                   |
 | `CallbackError`                                                   | 通过 `code` 区分输入、验签、信封、解密和业务资源错误，对外统一失败 |
 
-全部错误继承 `WeChatPayError`。签名时间允许与服务端相差 300 秒，响应及通知上限各为 2 MiB。SDK 默认不记录日志。`onRequest` 只提供操作、尝试次数、耗时和状态。仅向可信实现注入 `transport`，它能看到签名和完整请求。禁止记录密钥、支付凭据、完整 URL、原始报文或用户信息。
+全部错误继承 `WeChatPayError`。签名时间允许与服务端相差 300 秒，响应及通知上限各为 2 MiB。SDK 默认不记录日志。V2 和 V3 的 `onRequest` 每次 HTTP 尝试结束时只提供 `protocol`（`v2` 或 `v3`）、操作名、尝试次数、耗时和可用的 HTTP 状态。观测函数抛错或异步拒绝不会改变请求结果。仅向可信实现注入 `transport`，它能看到签名和完整请求。禁止记录密钥、支付凭据、完整 URL、原始报文或用户信息。
+
+## API v2
+
+从 `wechatpay-next/v2` 导入 `PayV2Client`，也可使用根入口的同名具名导出。每个客户端绑定一个商户号、AppID 和 32 字节 APIv2 密钥。APIv2 密钥和 APIv3 密钥分别配置，只保留在服务端。[签名算法](https://pay.wechatpay.cn/doc/v2/merchant/4011985891)可选的接口默认使用 MD5，下单、调起和支付通知共用 `signType`。固定算法的接口由 SDK 自动选择。
+
+### 下单和查单
+
+```ts
+import PayV2Client from 'wechatpay-next/v2'
+
+const payV2 = new PayV2Client({ mchId, appId, apiV2Key, signType: 'HMAC-SHA256' })
+const { prepay_id } = await payV2.transactions.prepay({
+  trade_type: 'JSAPI',
+  body: '示例商品',
+  out_trade_no: orderNo,
+  total_fee: 125,
+  spbill_create_ip: clientIp,
+  notify_url: 'https://merchant.example/v2/payment',
+  openid,
+})
+const launch = await payV2.frontend.payment({ channel: 'miniapp', prepay_id })
+// 交给小程序调起，后续按原订单号核实。
+const order = await payV2.transactions.get({ out_trade_no: orderNo })
+```
+
+- [统一下单](https://pay.wechatpay.cn/doc/v2/merchant/4011936530)支持 JSAPI（含小程序）、NATIVE、APP、MWEB。Native 传 `product_id`，H5 传 `scene_info`。付款码支付调用 `transactions.micropay`。
+- [服务商](https://pay.wechatpay.cn/doc/v2/partner/4011939925)使用自己的凭据，在支持的接口上传 `sub_mch_id`（V3 写作 `sub_mchid`）。用子商户应用下单时用 `sub_appid`、`sub_openid` 替换示例中的 `openid`，调起时传相同的 `sub_appid`。
+- 请求金额使用整数分。响应和通知保留 XML 字段名和字符串值，例如 `order.total_fee === '125'`。入账前核对商户、应用、订单号、交易号、金额、币种和 `trade_state`。Native 和 H5 分别按 `trade_type` 推导出必填的 `code_url` 和 `mweb_url`。
+- H5 的 `scene_info` 可以传 `V2H5Scene` 对象或对应的 JSON 文本。交易保障上报使用 `V2ReportTrade` 明细。参数校验失败时通过 `RequestValidationError.field` 定位字段。
+- [服务商 APP 调起](https://pay.wechatpay.cn/doc/v2/partner/4011941437)必须传入下单时的 `sub_mch_id`，SDK 用它填写 `partnerid`，签名密钥仍由服务商提供。使用服务商应用时省略 `sub_appid`，使用子商户应用时传入原值。直连 APP 调起时两个字段都省略。
+
+```ts
+const appLaunch = await payV2.frontend.payment({
+  channel: 'app',
+  prepay_id: appPrepayId,
+  sub_mch_id: subMchId,
+  sub_appid: subAppId,
+})
+```
+
+### 证书与退款
+
+```ts
+import { readFileSync } from 'node:fs'
+import PayV2Client, { findV2Refund } from 'wechatpay-next/v2'
+
+const payV2 = new PayV2Client({
+  mchId,
+  appId,
+  apiV2Key,
+  certificate: { cert: readFileSync(certPath), key: readFileSync(keyPath) },
+})
+await payV2.refunds.create({
+  out_trade_no: orderNo,
+  out_refund_no: refundNo,
+  total_fee: 125,
+  refund_fee: 50,
+  notify_url: 'https://merchant.example/v2/refund',
+})
+// 退款受理后按单号定位当前页的明细，避免取错第一行。
+const page = await payV2.refunds.get({ out_refund_no: refundNo })
+const refund = findV2Refund(page, { out_refund_no: refundNo })
+// 金额保留 XML 字符串。核对退款单号、原订单、金额和最终状态后再确认结果。
+const status = refund?.refund_status
+```
+
+返回值保留所有原始下标字段。`findV2Refund` 也可以按 `{ refund_id }` 查找，当前页未命中返回 `undefined`，此时应继续查证。普通红包发放成功必须包含 `send_listid`，遇到不完整的响应请按原 `mch_billno` 查证，避免重复发放。
+
+退款申请、撤销、资金账单、红包和员工付款等接口需要商户双向 TLS 证书。可以传上例的 PEM 内容，也可传 `certificate: { pfx: readFileSync(pfxPath), passphrase }`。仅证书接口会使用这些凭据。自定义传输时，`transport` 只接管普通请求，证书请求使用 `certificate` 或单独配置的 `certificateTransport`，二选一。传输能看到完整请求，请勿记录报文、签名、付款码或密钥。
+
+详见 [21 个接口及证书要求](API.md#api-v2)。企业微信的 4 个接口根据参考实现和接口资料整理，需先确认产品权限并联调。发放企业红包和向员工付款还需配置 `workSecret`。
+
+### 交易账单和资金账单
+
+下载返回原始 `Buffer`，保留 GZIP 压缩格式。传输和解压上限各为 64 MiB。下载阶段检查文件开头、压缩格式和解压是否成功。处理现行格式的[交易账单](https://pay.wechatpay.cn/doc/v2/merchant/4011939627)和[资金账单](https://pay.wechatpay.cn/doc/v2/merchant/4011939779)时，建议再用 `validateV2Bill` 核对关键表头、明细列数、笔数和金额汇总。
+
+```ts
+import { validateV2Bill } from 'wechatpay-next/v2'
+
+const raw = await payV2.bills.trade({ bill_date: '20261201', tar_type: 'GZIP' })
+await validateV2Bill('trade', raw, { maxOutputBytes: 16 * 1024 * 1024 })
+// 资金账单使用 await validateV2Bill('fundFlow', rawFundFlow)
+```
+
+校验器自动识别 GZIP，文件不完整或汇总不符时抛出 `ResponseValidationError`。历史格式的列名可能不同，可按相应版本处理原始字节。应用仍需核对商户、账单日期与本地流水。
+
+### 支付和退款通知
+
+```ts
+import { V2Notifications } from 'wechatpay-next/v2'
+
+const notifications = new V2Notifications({ mchId, appId, apiV2Key, signType: 'HMAC-SHA256' })
+async function handlePayment(rawBody: Uint8Array) {
+  try {
+    const payment = await notifications.parse({ scenario: 'payment', rawBody })
+    await orders.verifyAndCommitOnce(payment)
+    return notifications.acknowledge()
+  } catch {
+    return notifications.reject()
+  }
+}
+```
+
+也可直接使用 `payV2.notifications`。HTTP 框架应限制 XML 正文在 2 MiB 以内并保留原始字节。服务商应从可信配置传入预期的 `subMchId`，可同时传 `subAppId`。SDK 校验[支付通知](https://pay.wechatpay.cn/doc/v2/merchant/4011937152)签名。应用实现 `verifyAndCommitOnce`，核对本地订单、金额和交易状态并幂等入账，可靠持久化后再应答。成功和失败均返回 HTTP 200 和 XML，可用 `new Response(reply.body, reply)` 发送。
+
+[退款通知](https://pay.wechatpay.cn/doc/v2/merchant/4011940955)使用 `scenario: 'refund'`。SDK 解密 `req_info` 并返回退款字段。退款通知通常没有独立签名，应用应按本地退款单号主动查询，核对原交易、退款标识、金额与状态后再更新账务。
+
+### 调用失败
+
+V2 通知错误的 `operation` 为 `v2.notifications.parse`，V3 保留 `notifications.parse`。
+
+V2 默认超时 10 秒，单次可传 `timeout` 和 `signal`，所有请求均不自动重试。通信或业务失败抛出 `V2APIError`，`stage` 分别为 `return_code` 或 `result_code`。仅在 `signed` 为真时将 `code` 作为已验签的错误码。签名不匹配抛出 `SignatureError`。遇到超时、断连、验签失败、付款码支付返回 `USERPAYING` 等情况，应保留原单号查单，避免重复扣款或退款。
 
 ## 模块与类型
+
+同一安装包的 ESM 和 CommonJS 入口共享运行时类和声明。V2 和 V3 的资源方法均可解构后调用，例如 `const { get } = pay.transactions`。单独加载 `wechatpay-next/v2` 无需初始化 V3 的 Zod 规则。
 
 ```js
 // ESM
@@ -173,4 +375,4 @@ const connect = (config: SDK.ClientOptions) => new SDK.WeChatPay(config)
 
 ## 开发与验证
 
-独立操作预期见 `tests/fixtures/`。修改 `spec/` 后运行 `pnpm api:generate`，同时交付生成代码和索引。执行 `pnpm lint`、`pnpm typecheck`、`pnpm test`、`pnpm test:types`、`pnpm api:check`、`pnpm build`、`pnpm test:pack`。常规测试禁止外网，仅用合成数据和本地回环服务。验包在临时项目安装依赖，可能访问 npm 仓库。MIT 许可证。
+独立操作预期见 `tests/fixtures/`。修改 `spec/` 后运行 `pnpm api:generate`，同时交付生成代码和索引。执行 `pnpm lint`、`pnpm typecheck`、`pnpm test`、`pnpm test:types`、`pnpm api:check`、`pnpm build`、`pnpm test:pack`。pnpm 的 `saxes@6.0.0` 补丁只修正开发时的声明类型，不修改 XML 解析代码。常规测试禁止外网，仅用合成数据和本地回环服务。验包在临时项目安装依赖，可能访问 npm 仓库。MIT 许可证。

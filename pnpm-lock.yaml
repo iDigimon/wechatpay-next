@@ -105,9 +105,16 @@ settings:
   autoInstallPeers: true
   excludeLinksFromLockfile: false
 
+patchedDependencies:
+  saxes@6.0.0: dcc5a48d7c6d4c4bea49350f082ad76ebc3fdcb9352354bd68481ec0aadeb6f5
+
 importers:
 
   .:
+    dependencies:
+      saxes:
+        specifier: ^6.0.0
+        version: 6.0.0(patch_hash=dcc5a48d7c6d4c4bea49350f082ad76ebc3fdcb9352354bd68481ec0aadeb6f5)
     devDependencies:
       '@eslint/js':
         specifier: ^9.39.1
@@ -1137,6 +1144,10 @@ packages:
     engines: {node: '>=18.0.0', npm: '>=8.0.0'}
     hasBin: true
 
+  saxes@6.0.0:
+    resolution: {integrity: sha512-xAg7SOnEhrm5zI3puOOKyy1OMcMlIJZYNJY7xLBwSze0UjhPLnWfj2GF2EpT0jmzaJKIWKHLsaSSajf35bcYnA==}
+    engines: {node: '>=v12.22.7'}
+
   semver@7.8.6:
     resolution: {integrity: sha512-9lpSSU4Mly3mrtruwLs1eLK6+gzbzqeBFwRNjIjE+9LuDpWdYctrQlQ3ej1Ilgi7gknpsTRnPoLP8DpCHqHIJw==}
     engines: {node: '>=10'}
@@ -1251,6 +1262,9 @@ packages:
   word-wrap@1.2.5:
     resolution: {integrity: sha512-BN22B5eaMMI9UMtjrGd5g5eCYPpCPDUy0FJXbYsaT5zYxjFOckS53SQDE3pWkVoWpHXVb3BrYcEN4Twa55B5cA==}
     engines: {node: '>=0.10.0'}
+
+  xmlchars@2.2.0:
+    resolution: {integrity: sha512-JZnDKK8B0RCDw84FNdDAIpZK+JuJw+s7Lz8nksI7SIuU3UXJJslUthsi+uWBUYOwPFwW7W7PRLRfUKpxjtjFCw==}
 
   yocto-queue@0.1.0:
     resolution: {integrity: sha512-rVksvsnNCdJ/ohGc6xgPwyN8eheCxsiLM8mxuE/t/mOVqJewPuO1miLpTHQiRgTKCLexL4MeAFVagts7HmNZ2Q==}
@@ -2104,6 +2118,10 @@ snapshots:
       '@rollup/rollup-win32-x64-msvc': 4.71.1
       fsevents: 2.3.3
 
+  saxes@6.0.0(patch_hash=dcc5a48d7c6d4c4bea49350f082ad76ebc3fdcb9352354bd68481ec0aadeb6f5):
+    dependencies:
+      xmlchars: 2.2.0
+
   semver@7.8.6: {}
 
   shebang-command@2.0.0:
@@ -2218,6 +2236,8 @@ snapshots:
       isexe: 2.0.0
 
   word-wrap@1.2.5: {}
+
+  xmlchars@2.2.0: {}
 
   yocto-queue@0.1.0: {}
 

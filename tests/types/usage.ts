@@ -1,5 +1,8 @@
 import WeChatPay, {
   APIPromise,
+  PartnerClient,
+  type PartnerTransaction,
+  type PartnerTransactionById,
   isKnownRefundStatus,
   isKnownTradeState,
   type KnownRefundStatus,
@@ -12,6 +15,7 @@ import WeChatPay, {
   type NativePrepayParams,
 } from 'wechatpay-next'
 import { Notifications, type NotificationConfig } from 'wechatpay-next/callbacks'
+import PayV2Client, { type V2ClientOptions, type V2Params, type V2Result } from 'wechatpay-next/v2'
 
 declare const config: ClientOptions
 declare const notificationConfig: NotificationConfig
@@ -96,8 +100,8 @@ pay.refunds.get({ refund_id: 'r' })
 pay.frontend.payment({ channel: 'app', prepay_id: 'x' })
 // @ts-expect-error 不接受 JSON 对象替代原始字节
 notify.parse({ scenario: 'payment', headers: {}, rawBody: {} })
-// @ts-expect-error 服务商场景不在普通商户首版内
-notify.parse({ scenario: 'partner_payment', headers: {}, rawBody: Buffer.alloc(1) })
+// @ts-expect-error 普通商户通知不能指定子商户
+notify.parse({ scenario: 'payment', subMchId: '123', headers: {}, rawBody: Buffer.alloc(1) })
 // @ts-expect-error 不提供任意签名请求
 pay.request({})
 
@@ -125,3 +129,113 @@ if (isKnownRefundStatus(state)) {
 const dataOnly: Promise<[Transaction, number]> = APIPromise.all([call, 1])
 // @ts-expect-error 组合后的普通 Promise 不具有单次请求的 HTTP 元数据
 dataOnly.withResponse()
+
+const partner = new PartnerClient(config)
+const sub = { sub_mchid: '1900000109' }
+const subOrder = { ...params, ...sub }
+const partnerQuery: APIPromise<PartnerTransaction> = partner.transactions.get({
+  ...sub,
+  out_trade_no: 'TEST1234',
+})
+const partnerById: APIPromise<PartnerTransactionById> = partner.transactions.get({
+  ...sub,
+  transaction_id: '123',
+})
+const partnerRefund: APIPromise<Refund> = partner.refunds.create({
+  ...sub,
+  out_trade_no: 'TEST1234',
+  out_refund_no: 'REFUND_1',
+  amount: { total: 10, refund: 5, currency: 'CNY' },
+})
+void [partnerQuery, partnerById, partnerRefund]
+partner.transactions.jsapi.prepay({ ...subOrder, payer: { sp_openid: 'sp' } })
+partner.transactions.jsapi.prepay({ ...subOrder, sub_appid: 'wx1', payer: { sub_openid: 'sub' } })
+partner.transactions.native.prepay(subOrder)
+partner.transactions.close({ ...sub, out_trade_no: 'TEST1234' })
+partner.refunds.get({ ...sub, out_refund_no: 'REFUND_1' })
+partner.frontend
+  .payment({ channel: 'jsapi', prepay_id: 'p', sub_appid: 'wx1' })
+  .then((r) => r.appId)
+const raw = { headers: {}, rawBody: Buffer.alloc(0) }
+notify.parse({ ...raw, scenario: 'partner_payment', subMchId: sub.sub_mchid }).then((event) => {
+  const id: string = event.plaintext.payer.sp_openid
+  const subId: string = event.plaintext.sub_mchid
+  void [id, subId]
+})
+notify.parse({ ...raw, scenario: 'partner_refund' }).then((event) => {
+  const id: string = event.plaintext.sp_mchid
+  if (event.event_type === 'REFUND.CLOSED') {
+    const status: 'CLOSED' = event.plaintext.refund_status
+    void [status, id]
+  }
+})
+// @ts-expect-error 服务商查单需要子商户号
+partner.transactions.get({ transaction_id: '123' })
+// @ts-expect-error 只允许一个原订单标识
+partner.transactions.get({ ...sub, out_trade_no: 'TEST1234', transaction_id: '123' })
+// @ts-expect-error 服务商退款查询需要子商户号
+partner.refunds.get({ out_refund_no: 'REFUND_1' })
+// @ts-expect-error sp_mchid 由 SDK 注入
+partner.transactions.native.prepay({ ...subOrder, sp_mchid: '123' })
+// @ts-expect-error sub_openid 需要 sub_appid
+partner.transactions.jsapi.prepay({ ...subOrder, payer: { sub_openid: 'sub' } })
+partner.transactions.jsapi.prepay({
+  ...subOrder,
+  sub_appid: 'wx1',
+  // @ts-expect-error 两种 OpenID 互斥
+  payer: { sp_openid: 'sp', sub_openid: 'sub' },
+})
+// @ts-expect-error 服务商不使用普通商户付款人字段
+partner.transactions.jsapi.prepay({ ...subOrder, payer: { openid: 'other' } })
+// @ts-expect-error 普通商户不能替换调起应用
+pay.frontend.payment({ channel: 'jsapi', prepay_id: 'p', sub_appid: 'wx1' })
+// @ts-expect-error 普通商户不能按子商户查单
+pay.transactions.get({ sub_mchid: '123', transaction_id: '123' })
+
+declare const v2Config: V2ClientOptions
+const v2 = new PayV2Client(v2Config)
+const v2Call: APIPromise<V2Result<'transactions.get'>> = v2.transactions.get({
+  sub_mch_id: '123',
+  out_trade_no: 'TEST1234',
+})
+v2Call.then((result): string => result.trade_state)
+const v2Payment = {
+  out_trade_no: 'TEST1234',
+  body: '商品',
+  notify_url: 'https://shop.example/notify',
+  total_fee: 10,
+  spbill_create_ip: '127.0.0.1',
+  trade_type: 'JSAPI' as const,
+}
+const v2Params: V2Params<'transactions.prepay'> = { ...v2Payment, openid: 'user' }
+v2.transactions
+  .prepay(v2Params)
+  .then(({ prepay_id }) =>
+    v2.frontend.payment({ channel: 'miniapp', prepay_id }).then((r): string => r.paySign),
+  )
+v2.transactions.prepay({ ...v2Payment, sub_mch_id: '123', sub_appid: 'wx1', sub_openid: 'sub' })
+v2.transactions.prepay({ ...v2Payment, trade_type: 'NATIVE', product_id: 'sku' }).then((r) => {
+  if (r.trade_type === 'NATIVE') {
+    const code: string = r.code_url
+    void code
+  }
+})
+v2.bills.trade({ bill_date: '20261201' }).then((bill): Buffer => bill)
+v2.notifications.parse({ scenario: 'refund', rawBody: Buffer.alloc(0) }).then((event) => {
+  const status: 'SUCCESS' | 'CHANGE' | 'REFUNDCLOSE' = event.refund_status
+  void status
+})
+// @ts-expect-error JSAPI 下单需要付款人
+v2.transactions.prepay(v2Payment)
+// @ts-expect-error 子商户 OpenID 需要对应的应用和商户号
+v2.transactions.prepay({ ...v2Payment, sub_openid: 'sub' })
+// @ts-expect-error 金额为整数分
+v2.transactions.prepay({ ...v2Params, total_fee: '10' })
+// @ts-expect-error 查单只允许一个订单标识
+v2.transactions.get({ transaction_id: '123', out_trade_no: 'TEST1234' })
+// @ts-expect-error 退款查询必须指定标识
+v2.refunds.get({})
+// @ts-expect-error SDK 生成签名
+v2.transactions.close({ out_trade_no: 'TEST1234', sign: 'x' })
+// @ts-expect-error v2 禁止重试
+v2.transactions.get({ transaction_id: '123' }, { maxRetries: 1 })

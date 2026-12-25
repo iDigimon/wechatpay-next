@@ -9,11 +9,13 @@ import WeChatPay, {
   ConfigurationError,
   ConnectionError,
   HTTPError,
+  PartnerClient,
+  type RequestDetails,
   ResponseValidationError,
   TimeoutError,
 } from '../../src/index.js'
 import { RequestsTransport } from '../../src/transport/requests.js'
-import { config, headersFor, query, reply, routes, unpaid, verifyRequest } from '../helpers.js'
+import { config, headersFor, query, reply, routes, run, unpaid, verifyRequest } from '../helpers.js'
 
 async function local(t: TestContext, handle: RequestListener) {
   const server = createServer(handle)
@@ -211,21 +213,20 @@ for (const failure of [421, 307, 'disconnect'] as const) {
       if (failure === 'disconnect') res.destroy()
       else res.writeHead(failure, { location: '/unexpected' }).end()
     })
-    const pay = new WeChatPay({ ...config, transport, onRequest: (x) => observed.push(x.attempt) })
+    const options = {
+      ...config,
+      transport,
+      onRequest: (x: RequestDetails) => observed.push(x.attempt),
+    }
+    const merchant = new WeChatPay(options)
+    const partner = new PartnerClient(options)
     const writes = routes.filter((r) => r.body && r.variant === 'default')
-    assert.equal(writes.length, 4)
+    assert.equal(writes.length, 8)
     for (const row of writes) {
       for (const maxRetries of [0, 2]) {
         const before = received.length
-        const { params } = row
-        const options = { maxRetries }
-        const call = row.id.includes('native')
-          ? pay.transactions.native.prepay(params as never, options)
-          : row.id.includes('jsapi')
-            ? pay.transactions.jsapi.prepay(params as never, options)
-            : row.id.includes('close')
-              ? pay.transactions.close(params as never, options)
-              : pay.refunds.create(params as never, options)
+        const pay = row.id.startsWith('v3.partner.') ? partner : merchant
+        const call = run(pay, row.id, row.params, { maxRetries })
         await assert.rejects(
           call,
           failure === 'disconnect' ? ConnectionError : { name: 'HTTPError', status: failure },

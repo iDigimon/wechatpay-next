@@ -1,0 +1,15 @@
+{"model":"NativePrepayResponse","resource":"prepay","routes":["v3.transactions.native.prepay","v3.partner.transactions.native.prepay"],"fields":["code_url"]}
+{"model":"JsapiPrepayResponse","resource":"prepay","routes":["v3.transactions.jsapi.prepay","v3.partner.transactions.jsapi.prepay"],"fields":["prepay_id"]}
+{"model":"Transaction","resource":"transaction","routes":["v3.transactions.getByOutTradeNo"],"fields":["appid","mchid","out_trade_no","trade_state","transaction_id?","amount?"]}
+{"model":"TransactionById","resource":"transaction","routes":["v3.transactions.getByTransactionId"],"fields":["appid","mchid","out_trade_no","trade_state","transaction_id","amount?"]}
+{"model":"PartnerTransaction","resource":"partnerTransaction","routes":["v3.partner.transactions.getByOutTradeNo"],"fields":["sp_appid","sp_mchid","sub_mchid","out_trade_no","trade_state","transaction_id?","amount?"]}
+{"model":"PartnerTransactionById","resource":"partnerTransaction","routes":["v3.partner.transactions.getByTransactionId"],"fields":["sp_appid","sp_mchid","sub_mchid","out_trade_no","trade_state","transaction_id","amount?"]}
+{"model":"Refund","resource":"refund","routes":["v3.refunds.create","v3.refunds.get","v3.partner.refunds.create","v3.partner.refunds.get"],"fields":["refund_id","out_refund_no","transaction_id","out_trade_no","status","amount"]}
+{"model":"PaidTransaction","resource":"transaction","scenario":"payment","fields":["appid","mchid","out_trade_no","trade_state","transaction_id","amount"]}
+{"model":"PartnerPaidTransaction","resource":"partnerTransaction","scenario":"partner_payment","fields":["sp_appid","sp_mchid","sub_mchid","out_trade_no","trade_state","transaction_id","amount"]}
+{"model":"RefundNotificationData","resource":"refundNotification","scenario":"refund","fields":["mchid","refund_id","out_refund_no","transaction_id","out_trade_no","refund_status","amount"]}
+{"model":"PartnerRefundNotificationData","resource":"refundNotification","scenario":"partner_refund","fields":["sp_mchid","sub_mchid","refund_id","out_refund_no","transaction_id","out_trade_no","refund_status","amount"]}
+{"model":"TransactionAmount","fields":["total?","payer_total?","currency?","payer_currency?"]}
+{"model":"PaidAmount","fields":["total","payer_total","currency","payer_currency"]}
+{"model":"RefundNotificationAmount","fields":["total","refund","payer_total","payer_refund"]}
+{"model":"RefundAmount","fields":["total","refund","payer_total","payer_refund","settlement_total","settlement_refund","discount_refund","currency"]}

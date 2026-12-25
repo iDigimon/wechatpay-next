@@ -92,7 +92,10 @@ export class TimeoutError extends WeChatPayError {
   }
 }
 export class CallbackError extends WeChatPayError {
-  constructor(readonly code: 'INPUT' | 'SIGNATURE' | 'ENVELOPE' | 'DECRYPTION' | 'RESOURCE') {
-    super('notifications.parse', '通知校验失败')
+  constructor(
+    readonly code: 'INPUT' | 'SIGNATURE' | 'ENVELOPE' | 'DECRYPTION' | 'RESOURCE',
+    operation: 'notifications.parse' | 'v2.notifications.parse' = 'notifications.parse',
+  ) {
+    super(operation, '通知校验失败')
   }
 }

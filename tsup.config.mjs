@@ -2,7 +2,7 @@ import { createRequire } from 'node:module'
 import { writeFile } from 'node:fs/promises'
 import { defineConfig } from 'tsup'
 
-const entry = { index: 'src/index.ts', callbacks: 'src/callbacks/index.ts' }
+const entry = { index: 'src/index.ts', callbacks: 'src/callbacks/index.ts', v2: 'src/v2/index.ts' }
 export default defineConfig([
   {
     entry,
@@ -21,10 +21,18 @@ export default defineConfig([
           "import sdk from './" + name + ".cjs'",
           'export const { ' + names.join(', ') + ' } = sdk',
         ]
-        if (Object.hasOwn(runtime, 'default')) lines.push('export default sdk.default')
+        // ESM 声明也引用同一份 .d.cts，避免私有成员产生两套不兼容的类。
+        const types = ["export * from './" + name + ".cjs'"]
+        if (Object.hasOwn(runtime, 'default')) {
+          const alias = names.find((key) => runtime[key] === runtime.default)
+          if (!alias) throw new Error(name + ' 的默认导出缺少对应的命名导出')
+          lines.push('export default sdk.default')
+          types.push('export { ' + alias + " as default } from './" + name + ".cjs'")
+        }
+        await writeFile('dist/' + name + '.d.ts', types.join('\n') + '\n')
         await writeFile('dist/' + name + '.js', lines.join('\n') + '\n')
       }
     },
   },
-  { entry, format: ['esm', 'cjs'], dts: { only: true } },
+  { entry, format: ['cjs'], dts: { only: true } },
 ])

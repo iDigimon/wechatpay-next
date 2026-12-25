@@ -11,7 +11,7 @@ import { fixed, headersFor, notificationConfig, samples, v } from '../helpers.js
 const notifications = new Notifications(notificationConfig)
 
 for (const sample of samples) {
-  test('独立回调向量 ' + sample.event, async (t) => {
+  test('独立回调向量 ' + sample.scenario + ' ' + sample.event, async (t) => {
     t.mock.method(Date, 'now', () => fixed.now() * 1000)
     const { scenario, headers, raw, invalidRaw } = sample
     const input = { scenario, headers, rawBody: Buffer.from(raw) }
@@ -22,9 +22,46 @@ for (const sample of samples) {
       code: 'SIGNATURE',
     })
     await assert.rejects(
-      notifications.parse({ ...input, scenario: scenario === 'payment' ? 'refund' : 'payment' }),
+      notifications.parse({
+        ...input,
+        scenario: scenario.endsWith('payment') ? 'refund' : 'payment',
+      }),
       { code: 'ENVELOPE' },
     )
+    const partner = scenario.startsWith('partner_')
+    const other = (partner ? scenario.slice(8) : 'partner_' + scenario) as Scenario
+    await assert.rejects(notifications.parse({ ...input, scenario: other }), { code: 'RESOURCE' })
+    if (scenario === 'partner_payment' || scenario === 'partner_refund') {
+      const subMchId = String(sample.plaintext.sub_mchid)
+      assert.deepEqual(await notifications.parse({ ...input, subMchId }), data)
+      await assert.rejects(notifications.parse({ ...input, subMchId: '999' }), { code: 'RESOURCE' })
+      for (const extra of [
+        { sub_mchid: '999' },
+        { subMchId: undefined },
+        { subMchId: '' },
+        { subMchId: 'bad' },
+        { subMchId: 999 },
+        { subMchId, other: true },
+      ]) {
+        await assert.rejects(notifications.parse({ ...input, ...extra } as never), {
+          code: 'INPUT',
+        })
+      }
+      const bound = notifications.forSubMerchant(subMchId)
+      const { parse } = bound
+      const request = { ...input, scenario }
+      assert.deepEqual(await parse(request), data)
+      await assert.rejects(notifications.forSubMerchant('999').parse(request), { code: 'RESOURCE' })
+      await assert.rejects(parse({ ...request, subMchId } as never), { code: 'INPUT' })
+      await assert.rejects(parse({ ...request, sub_mchid: '999' } as never), { code: 'INPUT' })
+      assert.deepEqual(bound.acknowledge(), notifications.acknowledge())
+      assert.deepEqual(bound.reject(), notifications.reject())
+    } else {
+      await assert.rejects(notifications.parse({ ...input, subMchId: '999' }), { code: 'INPUT' })
+      await assert.rejects(notifications.forSubMerchant('999').parse(input as never), {
+        code: 'INPUT',
+      })
+    }
     await assert.rejects(new Notifications({ ...notificationConfig, mchId: '999' }).parse(input), {
       code: 'RESOURCE',
     })
@@ -34,6 +71,24 @@ for (const sample of samples) {
     )
   })
 }
+test('固定子商户入口在绑定时拒绝空配置，通知选项不读取访问器', async () => {
+  const { forSubMerchant, parse } = notifications
+  for (const value of [undefined, null, '', ' ', 'invalid', '1'.repeat(33), 123]) {
+    assert.throws(() => forSubMerchant(value as never), {
+      name: 'ConfigurationError',
+      field: 'subMchId',
+    })
+  }
+  const input = { scenario: 'partner_payment', headers: {}, rawBody: Buffer.from('bad') } as const
+  const accessor = Object.defineProperty({ ...input }, 'subMchId', {
+    get: () => assert.fail('不得执行用户访问器'),
+  })
+  const hidden = Object.defineProperty({ ...input }, 'sub_mchid', { value: '999' })
+  for (const request of [accessor, hidden, null, { ...input, scenario: 'unknown' }]) {
+    await assert.rejects(parse(request as never), { code: 'INPUT' })
+  }
+})
+
 function parse(raw: string, scenario: Scenario = 'payment') {
   return notifications.parse({ scenario, headers: headersFor(raw), rawBody: Buffer.from(raw) })
 }
@@ -162,6 +217,28 @@ function parseResource(sample: (typeof samples)[number], plain: string) {
     sample.scenario,
   )
 }
+
+test('服务商通知拒绝缺失、混用或冲突的身份及异常金额', async () => {
+  for (const sample of samples.filter((s) => s.scenario.startsWith('partner_'))) {
+    for (const patch of [
+      { sp_mchid: undefined },
+      { sub_mchid: undefined },
+      { sub_mchid: 'invalid' },
+      { mchid: v.mchId },
+      { amount: { ...(sample.plaintext.amount as object), payer_total: 126 } },
+      ...(sample.scenario === 'partner_payment'
+        ? [{ sub_appid: undefined }, { payer: { openid: 'other' } }, { trade_state: 'CLOSED' }]
+        : [{ refund_status: 'UNKNOWN' }]),
+    ]) {
+      await assert.rejects(
+        parseResource(sample, JSON.stringify({ ...sample.plaintext, ...patch })),
+        {
+          code: 'RESOURCE',
+        },
+      )
+    }
+  }
+})
 
 test('支付通知的优惠券名称可以省略，券 ID 仍然必填', async () => {
   const sample = samples[0]!

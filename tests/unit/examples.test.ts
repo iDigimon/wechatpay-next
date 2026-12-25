@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import WeChatPay, { APIError, ResponseValidationError } from '../../src/index.js'
+import WeChatPay, { APIError, PartnerClient, ResponseValidationError } from '../../src/index.js'
 import { Notifications } from '../../src/callbacks/index.js'
 import { createServer } from 'node:http'
 import { once } from 'node:events'
@@ -10,6 +10,7 @@ import {
   closeIfUnpaid,
   miniapp,
   native,
+  partnerMiniapp,
   refund,
 } from '../../examples/merchant.js'
 import {
@@ -18,6 +19,7 @@ import {
   notificationConfig,
   query,
   reply,
+  refundLookup,
   routes,
   samples,
   unpaid,
@@ -60,6 +62,45 @@ test('并发通知只入账一次，退款先到可重投，终态不倒退', as
   assert.equal(store.state.refundState, 'SUCCESS')
   assert.equal(writes, 2)
 })
+test('服务商示例为子商户小程序下单，入账核对子商户和应用', async () => {
+  const expected = routes.find(
+    (r) => r.id === 'v3.partner.transactions.jsapi.prepay' && r.variant === 'miniapp',
+  )!
+  const subMchId = '1900000109',
+    subAppId = 'wx0000000000000109'
+  const partner = new PartnerClient({
+    ...config,
+    transport: {
+      async send(request) {
+        assert.deepEqual(JSON.parse(request.body!.toString()), expected.body)
+        return reply(expected.success)
+      },
+    },
+  })
+  const launch = await partnerMiniapp(
+    partner,
+    {
+      out_trade_no: 'T2026122503',
+      description: '示例商品',
+      total: 125,
+      notify_url: 'https://partner.example/pay',
+    },
+    { sub_mchid: subMchId, sub_appid: subAppId, sub_openid: 'sub-test' },
+  )
+  assert.equal(launch.package, 'prepay_id=wx_test_prepay')
+  const local = { ...order, subMchId, subAppId }
+  const payment = request(samples.findIndex((x) => x.scenario === 'partner_payment'))
+  const refund = request(samples.findIndex((x) => x.scenario === 'partner_refund'))
+  const store = new ExampleOrders(local, async () => {})
+  assert.equal((await receive(n, store, payment)).status, 204)
+  assert.equal((await receive(n, store, refund)).status, 204)
+  assert.equal(store.state.refundState, 'SUCCESS')
+  for (const other of [order, { ...local, subMchId: '123' }, { ...local, subAppId: 'wxOther' }]) {
+    const invalid = new ExampleOrders(other, async () => assert.fail())
+    assert.equal((await receive(n, invalid, payment)).status, 500)
+    assert.deepEqual(invalid.state, {})
+  }
+})
 test('存储失败或校验失败不能应答成功，重投可以恢复', async () => {
   let fail = true
   const store = new ExampleOrders(order, async () => {
@@ -87,7 +128,7 @@ test('退款写出后断连，示例按原退款单号查询，无额外 POST', 
       async send(r) {
         requests.push(r.method + ' ' + r.target)
         if (r.method === 'POST') throw new Error('socket closed')
-        return reply(routes.at(-1)!.success)
+        return reply(refundLookup.success)
       },
     },
   })
@@ -112,7 +153,7 @@ test('网关超时和平台服务异常后查原退款单，不重复退款', as
       transport: {
         async send(r) {
           methods.push(r.method)
-          return r.method === 'POST' ? failure : reply(routes.at(-1)!.success)
+          return r.method === 'POST' ? failure : reply(refundLookup.success)
         },
       },
     })
@@ -154,7 +195,7 @@ test('示例覆盖下单、调起、查单和关单', async () => {
 })
 
 test('按原交易标识和申请快照核实退款，禁止把冲突结果作为成功交付', async () => {
-  const done = routes.at(-1)!.success!
+  const done = refundLookup.success!
   for (const row of routes.filter((x) => x.id === 'v3.refunds.create')) {
     const id = 'transaction_id' in row.params ? 'transaction_id' : 'out_trade_no'
     for (const patch of [
@@ -205,7 +246,7 @@ test('退款限频后延迟查原单，非 200、处理中和终态均不重发�
               return signed
                 ? reply({ code: status === 429 ? 'FREQUENCY_LIMITED' : 'SYSTEM_ERROR' }, status)
                 : new Response(null, { status })
-            return reply(status === 429 ? row.success : routes.at(-1)!.success)
+            return reply(status === 429 ? row.success : refundLookup.success)
           },
         },
       })

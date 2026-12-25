@@ -1,45 +1,14 @@
 import { APIError, HTTPError, ResponseValidationError, SignatureError } from '../core/errors.js'
-import { connectionFailure } from './failure.js'
+import { discard, readBody } from './body.js'
 import { parseJSON } from '../core/json.js'
 import { matchesRequest } from '../resources/response.js'
-import { isRecord } from '../resources/validate.js'
+import { isRecord } from '../resources/input.js'
 import type { Operation } from '../core/operation.js'
 import type { Merchant } from '../auth/merchant.js'
 import type { TrustStore } from '../auth/platform.js'
 import type { Deadline } from '../core/deadline.js'
 
-const limit = 2 * 1024 * 1024
-export function discard(response: Response) {
-  void response.body?.cancel().catch(() => {})
-}
-async function readBody(id: string, response: Response, d: Deadline) {
-  const length = response.headers.get('content-length')
-  if (length !== null && (!/^\d+$/.test(length) || Number(length) > limit)) {
-    discard(response)
-    throw new ResponseValidationError(id)
-  }
-  const reader = response.body?.getReader()
-  if (!reader) return Buffer.alloc(0)
-  const parts: Uint8Array[] = []
-  let size = 0
-  try {
-    for (;;) {
-      const part = await d.wait(reader.read())
-      if (part.done) break
-      size += part.value.byteLength
-      if (size > limit) throw new ResponseValidationError(id)
-      parts.push(part.value)
-    }
-    return Buffer.concat(parts, size)
-  } catch (error) {
-    void reader.cancel().catch(() => {})
-    d.check()
-    if (error instanceof ResponseValidationError) throw error
-    throw connectionFailure(id, error)
-  } finally {
-    reader.releaseLock()
-  }
-}
+export { discard } from './body.js'
 export async function decode(
   op: Operation,
   response: Response,

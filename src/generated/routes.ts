@@ -17,6 +17,21 @@ export interface RequestMap {
   }
   'refunds.create': { params: Types.RefundCreateParams; result: Types.Refund }
   'refunds.get': { params: Types.RefundGetParams; result: Types.Refund }
+  'partner.transactions.get': {
+    params: Types.PartnerTransactionGetParams
+    result: Types.PartnerTransaction | Types.PartnerTransactionById
+  }
+  'partner.transactions.close': { params: Types.PartnerTransactionCloseParams; result: void }
+  'partner.transactions.native.prepay': {
+    params: Types.PartnerNativePrepayParams
+    result: Types.NativePrepayResponse
+  }
+  'partner.transactions.jsapi.prepay': {
+    params: Types.PartnerJsapiPrepayParams
+    result: Types.JsapiPrepayResponse
+  }
+  'partner.refunds.create': { params: Types.PartnerRefundCreateParams; result: Types.Refund }
+  'partner.refunds.get': { params: Types.PartnerRefundGetParams; result: Types.Refund }
 }
 export const operations: readonly Operation[] = [
   {
@@ -145,5 +160,132 @@ export const operations: readonly Operation[] = [
     evidence: 'official',
     checked: '2026-12-25',
     url: 'https://pay.wechatpay.cn/doc/v3/merchant/4012791863',
+  },
+  {
+    id: 'v3.partner.transactions.getByOutTradeNo',
+    name: 'partner.transactions.get',
+    title: '按商户订单号查单',
+    role: 'partner',
+    method: 'GET',
+    path: '/v3/pay/partner/transactions/out-trade-no/{out_trade_no}',
+    inject: { 'query.sp_mchid': 'mchId' },
+    params: 'PartnerTransactionGetParams',
+    auth: 'merchantV3',
+    verify: 'platformSignature',
+    status: 200,
+    result: 'PartnerTransaction',
+    retry: true,
+    evidence: 'official',
+    checked: '2026-12-25',
+    url: 'https://pay.wechatpay.cn/doc/v3/partner/4012739008',
+  },
+  {
+    id: 'v3.partner.transactions.getByTransactionId',
+    name: 'partner.transactions.get',
+    title: '按微信支付订单号查单',
+    role: 'partner',
+    method: 'GET',
+    path: '/v3/pay/partner/transactions/id/{transaction_id}',
+    inject: { 'query.sp_mchid': 'mchId' },
+    params: 'PartnerTransactionGetParams',
+    auth: 'merchantV3',
+    verify: 'platformSignature',
+    status: 200,
+    result: 'PartnerTransactionById',
+    retry: true,
+    evidence: 'official',
+    checked: '2026-12-25',
+    url: 'https://pay.wechatpay.cn/doc/v3/partner/4012738964',
+  },
+  {
+    id: 'v3.partner.transactions.close',
+    name: 'partner.transactions.close',
+    title: '关闭未支付订单',
+    role: 'partner',
+    method: 'POST',
+    path: '/v3/pay/partner/transactions/out-trade-no/{out_trade_no}/close',
+    inject: { 'body.sp_mchid': 'mchId' },
+    params: 'PartnerTransactionCloseParams',
+    auth: 'merchantV3',
+    verify: 'platformSignature',
+    status: 204,
+    result: 'void',
+    retry: false,
+    evidence: 'official',
+    checked: '2026-12-25',
+    url: 'https://pay.wechatpay.cn/doc/v3/partner/4012739019',
+  },
+  {
+    id: 'v3.partner.transactions.native.prepay',
+    name: 'partner.transactions.native.prepay',
+    title: 'Native 下单，获取二维码链接',
+    role: 'partner',
+    method: 'POST',
+    path: '/v3/pay/partner/transactions/native',
+    inject: { 'body.sp_appid': 'appId', 'body.sp_mchid': 'mchId' },
+    params: 'PartnerNativePrepayParams',
+    auth: 'merchantV3',
+    verify: 'platformSignature',
+    status: 200,
+    result: 'NativePrepayResponse',
+    retry: false,
+    evidence: 'official',
+    checked: '2026-12-25',
+    url: 'https://pay.wechatpay.cn/doc/v3/partner/4012738659',
+  },
+  {
+    id: 'v3.partner.transactions.jsapi.prepay',
+    name: 'partner.transactions.jsapi.prepay',
+    title: 'JSAPI 或小程序下单，获取预支付标识',
+    role: 'partner',
+    method: 'POST',
+    path: '/v3/pay/partner/transactions/jsapi',
+    inject: { 'body.sp_appid': 'appId', 'body.sp_mchid': 'mchId' },
+    params: 'PartnerJsapiPrepayParams',
+    auth: 'merchantV3',
+    verify: 'platformSignature',
+    status: 200,
+    result: 'JsapiPrepayResponse',
+    retry: false,
+    evidence: 'official',
+    checked: '2026-12-25',
+    url: 'https://pay.wechatpay.cn/doc/v3/partner/4012738519',
+    miniapp: 'https://pay.wechatpay.cn/doc/v3/partner/4012759974',
+  },
+  {
+    id: 'v3.partner.refunds.create',
+    name: 'partner.refunds.create',
+    title: '申请境内退款，受理后需另行确认最终结果',
+    role: 'partner',
+    method: 'POST',
+    path: '/v3/refund/domestic/refunds',
+    inject: {},
+    params: 'PartnerRefundCreateParams',
+    auth: 'merchantV3',
+    verify: 'platformSignature',
+    status: 200,
+    result: 'Refund',
+    retry: false,
+    evidence: 'official',
+    checked: '2026-12-25',
+    url: 'https://pay.wechatpay.cn/doc/v3/partner/4012739034',
+  },
+  {
+    id: 'v3.partner.refunds.get',
+    name: 'partner.refunds.get',
+    title: '按商户退款单号查询退款',
+    role: 'partner',
+    method: 'GET',
+    path: '/v3/refund/domestic/refunds/{out_refund_no}',
+    inject: {},
+    params: 'PartnerRefundGetParams',
+    auth: 'merchantV3',
+    verify: 'platformSignature',
+    status: 200,
+    result: 'Refund',
+    retry: true,
+    evidence: 'official',
+    checked: '2026-12-25',
+    url: 'https://pay.wechatpay.cn/doc/v3/partner/4012739043',
   },
 ]

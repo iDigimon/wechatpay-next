@@ -1,2 +1,4 @@
-{"channel":"jsapi","evidence":"official","url":"https://pay.wechatpay.cn/doc/v3/merchant/4012791857","checked":"2026-12-25"}
-{"channel":"miniapp","evidence":"official","url":"https://pay.wechatpay.cn/doc/v3/merchant/4012791898","checked":"2026-12-25"}
+{"role":"merchant","channel":"jsapi","evidence":"official","url":"https://pay.wechatpay.cn/doc/v3/merchant/4012791857","checked":"2026-12-25"}
+{"role":"merchant","channel":"miniapp","evidence":"official","url":"https://pay.wechatpay.cn/doc/v3/merchant/4012791898","checked":"2026-12-25"}
+{"role":"partner","channel":"jsapi","evidence":"official","url":"https://pay.wechatpay.cn/doc/v3/partner/4012069855","checked":"2026-12-25"}
+{"role":"partner","channel":"miniapp","evidence":"official","url":"https://pay.wechatpay.cn/doc/v3/partner/4012085827","checked":"2026-12-25"}

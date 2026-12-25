@@ -24,6 +24,13 @@ test('契约检查拒绝缺失操作、错误路由、重试策略、缺失变�
     [spec, (s) => s.slice(s.indexOf('\n') + 1)],
     [spec, (s) => s.replace('/out-trade-no/', '/id/')],
     [spec, (s) => s.replace('"retry":true,', '')],
+    [spec, (s) => s.replace('"result":"TransactionById"', '"result":"Transaction"')],
+    [
+      'spec/callback_contracts.jsonl',
+      (s) => s.replace('"model":"PaidTransaction"', '"model":"Transaction"'),
+    ],
+    ['spec/v2.jsonl', (s) => s.replace('/pay/unifiedorder', '/pay/orderquery')],
+    ['spec/v2.jsonl', (s) => s.replace('"cert":true', '"cert":false')],
     [
       'tests/fixtures/routes.jsonl',
       (s) =>
@@ -49,7 +56,7 @@ test('契约检查拒绝缺失操作、错误路由、重试策略、缺失变�
   }
 })
 
-test('错误字段规则在生成前报出模型与字段位置，不写入半成品', (t) => {
+test('非法规则、响应类别和关键字段缺失在生成前报出具体位置，不写入半成品', (t) => {
   const cwd = mkdtempSync(join(tmpdir(), 'wechatpay-models-'))
   t.after(() => rmSync(cwd, { recursive: true, force: true }))
   for (const path of ['spec', 'tests/fixtures']) cpSync(path, join(cwd, path), { recursive: true })
@@ -60,6 +67,7 @@ test('错误字段规则在生成前报出模型与字段位置，不写入半�
     ['NativePrepayParams', 'attach?', 'string:0'],
     ['NativePrepayParams', 'attach?', 'string:1:2'],
     ['NativePrepayParams', 'attach?', 'string:9007199254740992'],
+    ['NativePrepayParams', '$resource', 'prepay'],
     ['OrderAmount', 'total', 'positive:42'],
     ['OrderAmount', 'currency?', []],
     ['OrderAmount', 'currency?', ['CNY', 'CNY']],
@@ -67,9 +75,25 @@ test('错误字段规则在生成前报出模型与字段位置，不写入半�
     ['OrderDetail', 'goods_detail?', 'Unknown[]'],
     ['OrderDetail', 'goods_detail?', 'OrderDetail[]'],
     ['TransactionGetParams', '$oneOf', ['invalid', 'transaction_id']],
+    ['Transaction', '$resource', undefined],
+    ['PartnerTransaction', '$resource', 'transaction'],
+    ['Refund', '$resource', 'unknown'],
+    ['JsapiPrepayResponse', 'prepay_id', undefined],
+    ['TransactionById', 'transaction_id', undefined],
+    ['PartnerTransaction', 'sub_mchid', undefined],
+    ['PartnerPaidTransaction', 'amount', undefined],
+    ['Refund', 'refund_id', undefined],
+    ['RefundAmount', 'settlement_refund', undefined],
+    ['PartnerRefundNotificationData', 'sub_mchid', undefined],
+    [
+      'PartnerJsapiPrepayParams',
+      '$requires',
+      { parent: 'payer', key: 'missing', required: 'sub_appid' },
+    ],
   ] as const) {
     const spec = JSON.parse(original)
-    spec.input[model][key] = value
+    const shape = spec.input[model] ?? spec.output[model]
+    shape[key] = value
     writeFileSync(file, JSON.stringify(spec))
     const output = spawnSync(process.execPath, [resolve('scripts/generate.mjs')], {
       cwd,

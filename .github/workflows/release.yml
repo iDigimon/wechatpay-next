@@ -36,3 +36,31 @@ jobs:
         env:
           DIST_TAG: ${{ needs.package.outputs.dist_tag }}
         run: npm publish ./package-output/*.tgz --access public --tag "$DIST_TAG" --ignore-scripts
+
+  verify-published:
+    needs: publish
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7.2.0
+        with:
+          node-version: '24.x'
+          package-manager-cache: false
+      - name: Verify released ESM and CommonJS entries in a new project
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          dir="$(mktemp -d)"
+          cp tests/package/entries.mjs "$dir/"
+          cd "$dir"
+          echo '{"private":true,"type":"module"}' > package.json
+          for attempt in 1 2 3 4; do
+            if npm install --ignore-scripts --no-audit --no-fund --prefer-online --registry=https://registry.npmjs.org "wechatpay-next@$version" zod@4; then
+              break
+            fi
+            if [[ "$attempt" == 4 ]]; then exit 1; fi
+            sleep 10
+          done
+          node entries.mjs "$version"

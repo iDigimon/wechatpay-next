@@ -1,26 +1,13 @@
 import { isIP } from 'node:net'
 import { z } from 'zod'
+import { validAppId, validMerchant } from '../auth/shared.js'
 import type { FieldRule } from '../core/operation.js'
 import { paymentDateTime, validPrepayId } from './formats.js'
 import { rules } from '../generated/rules.js'
 import type { RefundRequestAmount } from '../generated/models.js'
 import { RequestValidationError } from '../core/errors.js'
+import { checkInput, isRecord, notificationURL } from './input.js'
 
-export function isRecord(value: unknown): value is Record<string, unknown> {
-  if (!value || typeof value !== 'object') return false
-  const proto = Object.getPrototypeOf(value)
-  return proto === Object.prototype || proto === null
-}
-function notificationURL(value: string) {
-  try {
-    const u = new URL(value)
-    return (
-      /^https:\/\/[^/?#\s]+/i.test(value) && !/[?#\\\s]/.test(value) && !u.username && !u.password
-    )
-  } catch {
-    return false
-  }
-}
 function fieldType(rule: FieldRule, open: boolean): z.ZodType {
   switch (rule.kind) {
     case 'enum':
@@ -31,6 +18,10 @@ function fieldType(rule: FieldRule, open: boolean): z.ZodType {
       return schema(rule.name)
     case 'prepayId':
       return z.string().refine(validPrepayId)
+    case 'mchId':
+      return z.string().refine(validMerchant)
+    case 'appId':
+      return z.string().refine(validAppId)
     case 'boolean':
       return z.boolean()
     case 'positive':
@@ -80,25 +71,28 @@ function schema(name: string): z.ZodType {
   }
   const object = z.object(shape)
   // 响应只校验已知字段，交付原对象以保留未知字段和原始数值。
-  const result = def.open ? object : object.strict()
+  let result: z.ZodType = def.open ? object : object.strict()
+  // 互斥约束也适用于嵌套模型，例如服务商下单的 payer。
+  const { oneOf, requires } = def
+  if (oneOf)
+    result = result.refine(
+      (v) => isRecord(v) && oneOf.filter((k) => v[k] !== undefined).length === 1,
+      { message: 'invalid_combination', path: [oneOf.join('|')] },
+    )
+  if (requires) {
+    const { parent, key, required } = requires
+    result = result.refine(
+      (v) =>
+        isRecord(v) &&
+        (!isRecord(v[parent]) || v[parent][key] === undefined || v[required] !== undefined),
+      { message: 'invalid_combination', path: [required] },
+    )
+  }
   cache.set(name, result)
   return result
 }
 export function validOutput(name: string, value: unknown): value is Record<string, unknown> {
   return isRecord(value) && schema(name).safeParse(value).success
-}
-
-// 拒绝访问器、带 toJSON 的实例和循环结构，避免校验后序列化内容发生变化。
-function checkInput(value: unknown, depth = 0) {
-  if (depth > 12) throw new Error()
-  if (!value || typeof value !== 'object') return
-  if (!isRecord(value) && !Array.isArray(value)) throw new Error()
-  for (const k of Reflect.ownKeys(value)) {
-    if (typeof k !== 'string' || k === '__proto__') throw new Error()
-    const entry = Object.getOwnPropertyDescriptor(value, k)
-    if (!entry || !('value' in entry)) throw new Error()
-    checkInput(entry.value, depth + 1)
-  }
 }
 
 export function validate(operation: string, model: string, input: unknown) {
@@ -111,16 +105,17 @@ export function validate(operation: string, model: string, input: unknown) {
       throw new RequestValidationError(
         operation,
         path,
-        issue?.code === 'unrecognized_keys' ? 'unknown_field' : 'invalid_value',
+        issue?.code === 'unrecognized_keys'
+          ? 'unknown_field'
+          : issue?.code === 'custom' && issue.message === 'invalid_combination'
+            ? 'invalid_combination'
+            : 'invalid_value',
       )
     }
     const values = result.data as Record<string, unknown>
-    const fields = rules[model]!.oneOf
-    if (fields && fields.filter((k) => values[k] !== undefined).length !== 1)
-      throw new RequestValidationError(operation, fields.join('|'), 'invalid_combination')
     if (values.detail && Buffer.byteLength(JSON.stringify(values.detail)) > 6144)
       throw new RequestValidationError(operation, 'detail')
-    if (model === 'RefundCreateParams') {
+    if (model === 'RefundCreateParams' || model === 'PartnerRefundCreateParams') {
       const { refund, total, from } = values.amount as RefundRequestAmount
       if (refund > total) throw new RequestValidationError(operation, 'amount.refund')
       if (

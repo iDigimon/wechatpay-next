@@ -1,10 +1,10 @@
 import { createDecipheriv } from 'node:crypto'
-import { decodeBase64 } from '../auth/platform.js'
+import { decodeBase64 } from '../auth/shared.js'
 import { parseJSON } from '../core/json.js'
 import { CallbackError } from '../core/errors.js'
 import { events, type EventMap } from '../generated/events.js'
-import { validResource } from '../resources/response.js'
-import { isRecord } from '../resources/validate.js'
+import { matchesIdentity, validResource } from '../resources/response.js'
+import { isRecord } from '../resources/input.js'
 
 export interface EncryptedResource<T extends string = string> {
   algorithm: 'AEAD_AES_256_GCM'
@@ -53,6 +53,7 @@ export function unwrap<S extends keyof EventMap>(
   raw: Buffer,
   mchId: string,
   key: Buffer,
+  subMchId?: string,
 ): EventMap[S] {
   let parsed: ReturnType<typeof json>
   try {
@@ -86,7 +87,11 @@ export function unwrap<S extends keyof EventMap>(
     throw new CallbackError('ENVELOPE')
   const plaintext = decrypt(key, resource as EncryptedResource)
   const data = plaintext.value
-  if (!validResource(rule.model, data) || data.mchid !== mchId || data[rule.state] !== rule.value)
+  if (
+    !validResource(rule.model, data) ||
+    !matchesIdentity(rule.role, data, mchId, subMchId) ||
+    data[rule.state] !== rule.value
+  )
     throw new CallbackError('RESOURCE')
   parsed.restoreExtensions()
   plaintext.restoreExtensions()

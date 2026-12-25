@@ -1,41 +1,32 @@
-import { createPrivateKey, KeyObject, randomBytes, sign } from 'node:crypto'
+import { createPrivateKey, KeyObject, sign } from 'node:crypto'
 import { ConfigurationError, SigningError } from '../core/errors.js'
+import { validAppId, validMerchant, type Sources } from './shared.js'
+import type { Operation } from '../core/operation.js'
 
 export interface MerchantConfig {
-  /** 签名商户号。 */
+  /** 签名商户号。PartnerClient 使用服务商商户号。 */
   mchId: string
-  /** 下单和调起支付时必需。 */
+  /** 下单和调起支付时必需。PartnerClient 使用服务商 AppID。 */
   appId?: string
   /** 商户 API 证书序列号。 */
   merchantSerialNo: string
   /** 对应的 RSA 私钥，传入 PEM 内容或私钥对象。 */
   merchantPrivateKey: string | Buffer | KeyObject
 }
-export interface Sources {
-  now: () => number
-  nonce: () => string
-}
-export const systemSources: Sources = {
-  now: () => Math.floor(Date.now() / 1000),
-  nonce: () => randomBytes(16).toString('hex'),
-}
-
-export function validMerchant(value: unknown): value is string {
-  return typeof value === 'string' && /^[0-9]{1,32}$/.test(value)
-}
-
 export class Merchant {
   readonly mchId: string
   readonly appId: string | undefined
   readonly #serial: string
   readonly #key: KeyObject
-  constructor(config: MerchantConfig) {
+  constructor(
+    config: MerchantConfig,
+    readonly role: Operation['role'] = 'merchant',
+  ) {
     if (!validMerchant(config?.mchId)) throw new ConfigurationError('merchant', 'mchId')
     const { mchId, appId, merchantSerialNo } = config
     if (typeof merchantSerialNo !== 'string' || !/^[A-F0-9]{1,64}$/.test(merchantSerialNo))
       throw new ConfigurationError('merchant', 'merchantSerialNo')
-    if (appId !== undefined && (typeof appId !== 'string' || !/^[a-zA-Z0-9_-]{1,32}$/.test(appId)))
-      throw new ConfigurationError('merchant', 'appId')
+    if (appId !== undefined && !validAppId(appId)) throw new ConfigurationError('merchant', 'appId')
     this.mchId = mchId
     this.appId = appId
     this.#serial = merchantSerialNo

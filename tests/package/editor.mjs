@@ -26,6 +26,12 @@ const call=app.transactions.get({ out_trade_no: 'X' }, { timeout: 500 })
 call.withResponse().then(({data})=>data.trade_state)
 const notify=new C.Notifications(trust)
 notify.parse({scenario:'payment',rawBody:Buffer.alloc(0),headers:{}}).then(e=>e.plaintext.amount.total)
+const partner=new SDK.PartnerClient(config)
+partner.transactions.get({ sub_mchid: '123', transaction_id: 'TX' }).then(order=>order.sp_mchid)
+notify.parse({scenario:'partner_payment',rawBody:Buffer.alloc(0),headers:{}}).then(ev=>ev.plaintext.sub_mchid)
+declare const v2config: SDK.V2ClientOptions
+const v2=new SDK.PayV2Client(v2config)
+v2.transactions.get({ out_trade_no: 'TEST1234' }).then(result=>result.trade_state)
 `
   const options = {
     target: ts.ScriptTarget.ES2022,
@@ -84,6 +90,18 @@ notify.parse({scenario:'payment',rawBody:Buffer.alloc(0),headers:{}}).then(e=>e.
     completions('call.', ['withResponse', 'then'])
     completions('=>data.', ['trade_state', 'amount', 'out_trade_no'])
     completions('e.plaintext.', ['transaction_id', 'amount', 'payer'])
+    completions('partner.transactions.get({ ', ['sub_mchid'], ['sp_mchid', 'mchid'])
+    completions("sub_mchid: '123', ", ['out_trade_no', 'transaction_id'], ['sp_mchid', 'mchid'])
+    completions('order=>order.', ['sp_mchid', 'sub_mchid', 'sp_appid', 'sub_appid'], ['mchid'])
+    completions('ev.plaintext.', ['sp_mchid', 'sub_mchid', 'payer'])
+    completions('v2.', ['transactions', 'refunds', 'bills', 'notifications', 'work'])
+    completions('v2.transactions.', ['get', 'close', 'prepay', 'micropay', 'reverse'])
+    completions(
+      'v2.transactions.get({ ',
+      ['out_trade_no', 'transaction_id', 'sub_mch_id'],
+      ['sign', 'mch_id'],
+    )
+    completions('result=>result.', ['out_trade_no', 'trade_state', 'sign'])
     hover('app.transactions.', /查单/)
     hover("'X' }, { ", /毫秒/)
     hover('call.', /复用/)

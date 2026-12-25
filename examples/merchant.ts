@@ -3,6 +3,7 @@ import { setTimeout as sleep } from 'node:timers/promises'
 import WeChatPay, {
   AbortError,
   APIError,
+  type PartnerClient,
   WeChatPayError,
   type Refund,
   ConnectionError,
@@ -47,6 +48,24 @@ export async function native(pay: WeChatPay, order: Order) {
 export async function miniapp(pay: WeChatPay, order: Order, openid: string) {
   const { prepay_id } = await pay.transactions.jsapi.prepay({ ...prepay(order), payer: { openid } })
   return pay.frontend.payment({ channel: 'miniapp', prepay_id })
+}
+/** 服务商代子商户下单。三个标识均由服务端按本地订单和登录用户确定。 */
+export async function partnerMiniapp(
+  pay: PartnerClient,
+  order: Order,
+  {
+    sub_mchid,
+    sub_appid,
+    sub_openid,
+  }: { sub_mchid: string; sub_appid: string; sub_openid: string },
+) {
+  const { prepay_id } = await pay.transactions.jsapi.prepay({
+    ...prepay(order),
+    sub_mchid,
+    sub_appid,
+    payer: { sub_openid },
+  })
+  return pay.frontend.payment({ channel: 'miniapp', prepay_id, sub_appid })
 }
 /** 用户撤单时先核实状态，处理查询与关单之间发生支付的情况。 */
 export async function closeIfUnpaid(pay: WeChatPay, out_trade_no: string) {

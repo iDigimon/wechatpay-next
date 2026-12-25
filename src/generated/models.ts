@@ -136,6 +136,118 @@ export type RefundGetParams = {
   /** 商户退款单号，同一笔退款保持不变。 */
   out_refund_no: string
 }
+export type PartnerNativePrepayParams = {
+  description: string
+  /** 商户订单号，同一服务商号下跨子商户唯一。 */
+  out_trade_no: string
+  /** 支付截止时间，包含秒与时区，如 2030-10-10T12:45:00+08:00。 */
+  time_expire?: string
+  attach?: string
+  /** 公网 HTTPS 回调地址，不携带查询参数。 */
+  notify_url: string
+  goods_tag?: string
+  support_fapiao?: boolean
+  /** 金额对象，人民币以分为单位。 */
+  amount: OrderAmount
+  detail?: OrderDetail
+  scene_info?: SceneInfo
+  settle_info?: SettleInfo
+  /** 本次交易的子商户号（特约商户号）。 */
+  sub_mchid: string
+  /** 与子商户绑定的 AppID，使用 sub_openid 时必填。 */
+  sub_appid?: string
+}
+export type PartnerPayer =
+  | {
+      /** 付款人在服务商 AppID 下的 OpenID。与 sub_openid 二选一。 */
+      sp_openid: string
+      /** 付款人在子商户 AppID 下的 OpenID。与 sp_openid 二选一。 */
+      sub_openid?: never
+    }
+  | {
+      /** 付款人在服务商 AppID 下的 OpenID。与 sub_openid 二选一。 */
+      sp_openid?: never
+      /** 付款人在子商户 AppID 下的 OpenID。与 sp_openid 二选一。 */
+      sub_openid: string
+    }
+export type PartnerJsapiPrepayParams = {
+  description: string
+  /** 商户订单号，同一服务商号下跨子商户唯一。 */
+  out_trade_no: string
+  /** 支付截止时间，包含秒与时区，如 2030-10-10T12:45:00+08:00。 */
+  time_expire?: string
+  attach?: string
+  /** 公网 HTTPS 回调地址，不携带查询参数。 */
+  notify_url: string
+  goods_tag?: string
+  support_fapiao?: boolean
+  /** 金额对象，人民币以分为单位。 */
+  amount: OrderAmount
+  detail?: OrderDetail
+  scene_info?: SceneInfo
+  settle_info?: SettleInfo
+  /** 本次交易的子商户号（特约商户号）。 */
+  sub_mchid: string
+  /** 与子商户绑定的 AppID，使用 sub_openid 时必填。 */
+  sub_appid?: string
+  payer: PartnerPayer
+} & ({ sub_appid: string } | { payer: { sub_openid?: never } })
+export type PartnerTransactionGetParams = {
+  /** 本次交易的子商户号（特约商户号）。 */
+  sub_mchid: string
+} & (
+  | {
+      /** 商户订单号。与 transaction_id 二选一。 */
+      out_trade_no: string
+      /** 微信支付订单号，以字符串传递。与 out_trade_no 二选一。 */
+      transaction_id?: never
+    }
+  | {
+      /** 商户订单号。与 transaction_id 二选一。 */
+      out_trade_no?: never
+      /** 微信支付订单号，以字符串传递。与 out_trade_no 二选一。 */
+      transaction_id: string
+    }
+)
+export type PartnerTransactionCloseParams = {
+  /** 商户订单号。 */
+  out_trade_no: string
+  /** 本次交易的子商户号（特约商户号）。 */
+  sub_mchid: string
+}
+export type PartnerRefundCreateParams = {
+  /** 商户退款单号，同一服务商号下跨子商户唯一，同一笔退款保持不变。 */
+  out_refund_no: string
+  /** 退款原因，最多 80 个 UTF-8 字节。 */
+  reason?: string
+  /** 公网 HTTPS 回调地址，不携带查询参数。 */
+  notify_url?: string
+  funds_account?: 'AVAILABLE' | 'UNSETTLED'
+  /** 金额对象，人民币以分为单位。 */
+  amount: RefundRequestAmount
+  goods_detail?: Array<RefundGoods>
+  /** 本次交易的子商户号（特约商户号）。 */
+  sub_mchid: string
+} & (
+  | {
+      /** 商户订单号。与 transaction_id 二选一。 */
+      out_trade_no: string
+      /** 微信支付订单号，以字符串传递。与 out_trade_no 二选一。 */
+      transaction_id?: never
+    }
+  | {
+      /** 商户订单号。与 transaction_id 二选一。 */
+      out_trade_no?: never
+      /** 微信支付订单号，以字符串传递。与 out_trade_no 二选一。 */
+      transaction_id: string
+    }
+)
+export type PartnerRefundGetParams = {
+  /** 商户退款单号，同一笔退款保持不变。 */
+  out_refund_no: string
+  /** 本次交易的子商户号（特约商户号）。 */
+  sub_mchid: string
+}
 export type NativePrepayResponse = {
   /** 用于展示支付二维码的链接。 */
   code_url: string
@@ -281,6 +393,101 @@ export type PaidTransaction = {
   promotion_detail?: Array<PaymentPromotion>
   [key: string]: unknown
 }
+export type PartnerTransactionPayer = {
+  /** 付款人在服务商 AppID 下的 OpenID。 */
+  sp_openid?: string
+  /** 付款人在子商户 AppID 下的 OpenID。 */
+  sub_openid?: string
+  [key: string]: unknown
+}
+export type PartnerTransaction = {
+  /** 服务商的 AppID。 */
+  sp_appid: string
+  /** 签名服务商的商户号。 */
+  sp_mchid: string
+  /** 与子商户绑定的 AppID，使用 sub_openid 时必填。 */
+  sub_appid?: string
+  /** 本次交易的子商户号（特约商户号）。 */
+  sub_mchid: string
+  /** 商户订单号。 */
+  out_trade_no: string
+  /** 微信支付订单号，以字符串传递。 */
+  transaction_id?: string
+  trade_type?: string
+  /** 交易状态，只有 SUCCESS 表示支付成功。 */
+  trade_state: string
+  trade_state_desc: string
+  bank_type?: string
+  attach?: string
+  success_time?: string
+  payer?: PartnerTransactionPayer
+  /** 金额对象，人民币以分为单位。 */
+  amount?: TransactionAmount
+  scene_info?: DeviceScene
+  promotion_detail?: Array<Promotion>
+  [key: string]: unknown
+}
+export type PartnerTransactionById = {
+  /** 服务商的 AppID。 */
+  sp_appid: string
+  /** 签名服务商的商户号。 */
+  sp_mchid: string
+  /** 与子商户绑定的 AppID，使用 sub_openid 时必填。 */
+  sub_appid?: string
+  /** 本次交易的子商户号（特约商户号）。 */
+  sub_mchid: string
+  /** 商户订单号。 */
+  out_trade_no: string
+  /** 交易状态，只有 SUCCESS 表示支付成功。 */
+  trade_state: string
+  trade_state_desc: string
+  bank_type?: string
+  attach?: string
+  success_time?: string
+  payer?: PartnerTransactionPayer
+  /** 金额对象，人民币以分为单位。 */
+  amount?: TransactionAmount
+  scene_info?: DeviceScene
+  promotion_detail?: Array<Promotion>
+  /** 微信支付订单号，以字符串传递。 */
+  transaction_id: string
+  trade_type: string
+  [key: string]: unknown
+}
+export type PartnerPaidPayer = {
+  /** 付款人在服务商 AppID 下的 OpenID。 */
+  sp_openid: string
+  /** 付款人在子商户 AppID 下的 OpenID。 */
+  sub_openid?: string
+  [key: string]: unknown
+}
+export type PartnerPaidTransaction = {
+  /** 服务商的 AppID。 */
+  sp_appid: string
+  /** 签名服务商的商户号。 */
+  sp_mchid: string
+  /** 与子商户绑定的 AppID，使用 sub_openid 时必填。 */
+  sub_appid?: string
+  /** 本次交易的子商户号（特约商户号）。 */
+  sub_mchid: string
+  /** 商户订单号。 */
+  out_trade_no: string
+  trade_state_desc: string
+  attach?: string
+  scene_info?: DeviceScene
+  promotion_detail?: Array<Promotion>
+  /** 微信支付订单号，以字符串传递。 */
+  transaction_id: string
+  trade_type: string
+  /** 交易状态，只有 SUCCESS 表示支付成功。 */
+  trade_state: 'SUCCESS'
+  bank_type: string
+  success_time: string
+  payer: PartnerPaidPayer
+  /** 金额对象，人民币以分为单位。 */
+  amount: PaidAmount
+  [key: string]: unknown
+}
 export type RefundAccount = {
   account: string
   /** 该账户的退款出资金额，单位为分。 */
@@ -353,6 +560,26 @@ export type Refund = {
 }
 export type RefundNotificationData = {
   mchid: string
+  /** 商户订单号。 */
+  out_trade_no: string
+  /** 微信支付订单号，以字符串传递。 */
+  transaction_id: string
+  /** 商户退款单号，同一笔退款保持不变。 */
+  out_refund_no: string
+  refund_id: string
+  /** 退款通知状态，与事件类型一致。 */
+  refund_status: string
+  success_time?: string
+  user_received_account: string
+  /** 金额对象，人民币以分为单位。 */
+  amount: RefundNotificationAmount
+  [key: string]: unknown
+}
+export type PartnerRefundNotificationData = {
+  /** 签名服务商的商户号。 */
+  sp_mchid: string
+  /** 本次交易的子商户号（特约商户号）。 */
+  sub_mchid: string
   /** 商户订单号。 */
   out_trade_no: string
   /** 微信支付订单号，以字符串传递。 */
