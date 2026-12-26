@@ -1,22 +1,26 @@
 # wechatpay-next
 
 [![NPM version][npm-image]][npm-url]
-[![Node.js CI][ci-image]][ci-url]
-[![codecov][cov-image]][cov-url]
 [![npm download][download-image]][download-url]
 
 [npm-image]: https://img.shields.io/npm/v/wechatpay-next.svg?style=flat-square
 [npm-url]: https://www.npmjs.com/package/wechatpay-next
-[ci-image]: https://github.com/iDigimon/wechatpay-next/actions/workflows/ci.yml/badge.svg
-[ci-url]: https://github.com/iDigimon/wechatpay-next/actions/workflows/ci.yml
-[cov-image]: https://codecov.io/gh/iDigimon/wechatpay-next/branch/main/graph/badge.svg
-[cov-url]: https://codecov.io/gh/iDigimon/wechatpay-next
 [download-image]: https://img.shields.io/npm/dm/wechatpay-next.svg?style=flat-square
 [download-url]: https://www.npmjs.com/package/wechatpay-next
 
-**wechatpay-next** 是面向 Node.js 服务端的微信支付 TypeScript SDK，支持 API v3 和 API v2，适用于普通商户直连和服务商代特约商户收款。另提供独立的 SkillHub 开发者 AI 支付客户端。
+**wechatpay-next** 是面向 Node.js 服务端的微信支付 SDK，可在 JavaScript 和 TypeScript 中使用。SDK 支持微信支付 API v3 和 API v2，适用于普通商户直连和服务商代特约商户收款。SkillHub 开发者可使用独立的 AI 支付客户端。
 
-SDK 提供请求和响应类型，处理参数校验、请求签名、响应验签和通知解密。应用负责保存订单、核对交易归属与金额，并保证重复通知只入账一次。JavaScript 和 TypeScript 项目均可使用，支持 [ESM 和 CommonJS](#模块与类型)。
+SDK 负责参数校验、请求签名、响应验签和通知解密。应用负责保存订单、核对交易归属与金额，并确保重复通知只入账一次。
+
+## 安装
+
+需要 Node.js 22 或更高版本。在应用项目中运行以下命令安装 SDK 和 Zod 4。
+
+```sh
+npm install wechatpay-next zod@4
+```
+
+支持 [ESM 和 CommonJS](#模块与类型)。私钥和 API 密钥只保存在服务端。
 
 ## 选择客户端
 
@@ -27,50 +31,19 @@ SDK 提供请求和响应类型，处理参数校验、请求签名、响应验�
 | [API v2](#api-v2)                         | `PayV2Client`   | 使用 APIv2 密钥，按接口要求配置商户证书      |
 | [AI 支付 x402](#ai-支付-x402)             | `X402Client`    | 使用 SkillHub 开发者凭据将原单登记为 AI 支付 |
 
-API v3 的两种[接入模式](https://pay.wechatpay.cn/doc/v3/partner/4012081931)均支持 Native、JSAPI、小程序、[APP 和 H5](#app-与-h5)、[合单支付](#合单支付)、境内退款、[分账与回退](#分账与回退)、[账单下载](#api-v3-账单)、[医保支付](#医保支付)、[支付分与交通](#支付分与交通)、[营销与运营](#营销与运营)、[消费者投诉](#消费者投诉)和[接收通知](#接收通知)。普通商户另支持[商家转账](#商家转账)和[预扣费通知](#委托代扣与预扣费通知)，合作伙伴按资格使用[特约商户管理](#特约商户管理)、[商户开户意愿确认](#商户开户意愿确认)、[平台收付通商户管理](#平台收付通商户管理)、[平台收付通交易](#平台收付通交易分账与退款)、[账户、账单与跨境付款](#平台收付通账户账单与跨境付款)、[微信电子发票](#微信电子发票)、[品牌与会员](#品牌与会员)和[投放与商品券](#投放与商品券)。[存量接口与迁移](#存量接口与迁移)覆盖支付有礼、处置通知和旧版注销。按调用角色计，共 409 条固定出站路由，另有本地调起、动态下载和通知处理。
+### 按业务查找示例
 
-API v2 提供统一下单、付款码支付、退款、账单下载、[红包与银行卡付款](#存量红包与银行卡付款)、分账、Native 短链接和[委托代扣](#委托代扣与预扣费通知)等 41 个接口。各接口的方法名、请求路径、签名算法和证书要求见 [API 索引](API.md)。
+各接口的参数、返回类型、商户权限和证书要求见 [API 索引](API.md)。
 
-### 本次文档复核
-
-对照[普通商户 V3](https://pay.weixin.qq.com/doc/v3/merchant/llms.txt)、[普通商户 V2](https://pay.weixin.qq.com/doc/v2/merchant/llms.txt)和[合作伙伴 V3](https://pay.weixin.qq.com/doc/v3/partner/llms.txt)，按身份、HTTP 方法和路径去重。当前提供 418 条商户及伙伴 V3 固定路由、41 条生产 V2 路由和 1 条开发者 x402 路由。共用路径的不同参数模型、动态下载、回调、前端调起和 4 条 V2 仿真路径分别测试。方法和官方原文见 [API 索引](API.md)。
-
-已有用户升级时请检查 `partnerType`。早期 31 条伙伴操作现在显式限制身份，普通服务商使用 `service_provider`，平台通过 `partner.ecommerce` 使用平台收付通。普通交易按两类单号查询、关单和三项账单申请兼容这两种身份，回显测试支持六种伙伴身份。身份不匹配会在发送前抛出 `PermissionError`。
-
-## 安装
-
-需要 Node.js 22.0.0 或更高版本。
-
-> 本文对应 `1.0.0` 源码。`0.1.1` 仅支持普通商户 API v3。如需在 `1.0.0` 发布前使用服务商、API v2 或 x402 功能，请按[本地预览](#本地预览)安装。
-
-在应用项目的根目录执行以下命令，从 [npm][npm-url] 安装已发布的稳定版和 Zod 4。
-
-```sh
-npm install wechatpay-next zod@4
-```
-
-### 本地预览
-
-在当前源码仓库的根目录执行以下命令，使用 `package.json` 指定的 pnpm 版本。
-
-```sh
-pnpm install --frozen-lockfile
-pnpm build
-pnpm pack --pack-destination ./package-output
-```
-
-在应用项目中，将示例路径替换为上一步输出的归档路径。安装后可检查服务商和 API v2 入口是否可用。
-
-```sh
-npm install "/path/to/package-output/wechatpay-next-1.0.0.tgz" zod@4
-node --input-type=module -e "import { PartnerClient, PayV2Client } from 'wechatpay-next'; import V2 from 'wechatpay-next/v2'; if (typeof PartnerClient !== 'function' || V2 !== PayV2Client) process.exit(1); console.log('V3 + V2 OK')"
-```
-
-项目测试使用合成凭据和本地回环服务，尚未做真实商户联调。
+- **收款与退款**　[下单与退款](#下单与退款) · [APP 与 H5](#app-与-h5) · [微信内网页与 Native 二维码](#微信内网页与-native-二维码) · [合单支付](#合单支付) · [接收通知](#接收通知)
+- **资金与对账**　[分账与回退](#分账与回退) · [商家转账](#商家转账) · [账单下载](#api-v3-账单) · [委托代扣与预扣费通知](#委托代扣与预扣费通知)
+- **服务商与平台商户**　[特约商户管理](#特约商户管理) · [开户意愿确认](#商户开户意愿确认) · [平台收付通商户管理](#平台收付通商户管理) · [平台收付通交易与退款](#平台收付通交易分账与退款) · [账户、账单与跨境付款](#平台收付通账户账单与跨境付款)
+- **行业与运营**　[医保支付](#医保支付) · [支付分与交通](#支付分与交通) · [微信电子发票](#微信电子发票) · [营销与运营](#营销与运营) · [品牌与会员](#品牌与会员) · [投放与商品券](#投放与商品券) · [消费者投诉](#消费者投诉)
+- **存量业务**　[存量接口与迁移](#存量接口与迁移) · [批次转账](#存量批次转账) · [红包与银行卡付款](#存量红包与银行卡付款) · [Native 短链接](#native-短链接)
 
 ## 第一次调用 API v3
 
-商户应用负责读取配置，私钥和 APIv3 密钥只保留在服务端。下面使用 ESM，凭据变量均来自应用的安全配置。导入 SDK 时不会读取文件、环境变量或发起网络请求。
+下面使用 ESM 按商户订单号查询交易。请从应用的安全配置中读取商户号、AppID、证书序列号和密钥文件路径，并将 `orderNo` 设置为下单时使用的商户订单号。导入 SDK 时不会读取文件、环境变量或发起网络请求。
 
 ```ts
 import { readFileSync } from 'node:fs'
@@ -192,6 +165,8 @@ const launch = await pay.frontend.payment({ channel: 'app', platform: 'ios', pre
 
 服务商使用具名导出 `PartnerClient`。配置中的 `mchId`、`appId`、证书序列号和私钥都属于服务商。SDK 按接口注入 `sp_mchid` 和 `sp_appid`。子商户由服务商代调用，无需向子商户分发私钥。请先确认产品权限、子商户授权和应用绑定。
 
+`partnerType` 默认为普通服务商（`service_provider`）。平台商户使用 `platform`，通过 [`partner.ecommerce`](#平台收付通交易分账与退款) 调用平台收付通。两种身份都可查单、关单和申请账单。查单时可使用商户订单号或微信订单号。身份不匹配时，SDK 会在发送前抛出 `PermissionError`。
+
 ```ts
 import { PartnerClient } from 'wechatpay-next'
 
@@ -227,7 +202,7 @@ const order = await partner.transactions.get({ sub_mchid, out_trade_no: orderNo 
 
 ## 特约商户管理
 
-`PartnerClient` 默认使用普通服务商身份。按签名凭据的实际归属设置 `partnerType`，不要让外部请求选择身份。下表仅涉及本组管理接口。身份不匹配时 SDK 在发送前抛出 `PermissionError`。微信支付仍会检查产品权限和受理关系。
+按签名凭据的实际归属设置 `partnerType`，不要让外部请求选择身份。下表列出不同身份可调用的特约商户管理接口。微信支付还会检查产品权限和受理关系。
 
 | `partnerType`                                                      | 可调用的管理接口                                     |
 | ------------------------------------------------------------------ | ---------------------------------------------------- |
@@ -268,7 +243,7 @@ const status = await applications.get({ applyment_id })
 
 [开户意愿确认](https://pay.weixin.qq.com/doc/v3/partner/4012064820.md)用于核实商户主体身份和真实开户意愿。先通过银行或支付机构取得实际门店的特约商户号。已有商户可先用 `getState` 核实是否已授权。对本次新申请，[接入准备第 3.8 节](https://pay.weixin.qq.com/doc/v3/partner/4012064824.md)要求**申请单审核通过且对应商户号已授权**。
 
-按 2026-12-26 核对的[四份接口专页](API.md#商户开户意愿确认)，仅以下三种身份可调用 `PartnerClient.openingConfirmations`。默认普通服务商、平台商户和清算机构在发送前收到 `PermissionError`，直连客户端不提供此入口。调用资格由微信支付核定，已验签的 403 `NO_AUTH` 应核对产品权限与受理关系。
+仅下表中的三种身份可调用 [`PartnerClient.openingConfirmations`](API.md#商户开户意愿确认)。默认普通服务商、平台商户和清算机构在发送前收到 `PermissionError`，直连客户端不提供此入口。调用资格由微信支付核定，已验签的 403 `NO_AUTH` 应核对产品权限与受理关系。
 
 | 签名方   | `partnerType`         | 提交时的 `channel_id`          |
 | -------- | --------------------- | ------------------------------ |
@@ -276,7 +251,7 @@ const status = await applications.get({ applyment_id })
 | 银行     | `bank`                | 必须填写该银行下属的渠道商户号 |
 | 支付机构 | `payment_institution` | 必须填写该机构下属的渠道商户号 |
 
-`mchId`、API 证书序列号和商户私钥均属于实际签名方，另需微信支付公钥或平台证书。四条请求均无需 AppID。查询和撤销不传 `channel_id`。从服务端记录中取出申请、渠道商和门店的绑定，避免让外部请求决定签名身份。
+`mchId`、API 证书序列号和商户私钥均属于实际签名方，另需微信支付公钥或平台证书。办理开户意愿确认无需 AppID。查询和撤销不传 `channel_id`。从服务端记录中取出申请、渠道商和门店的绑定，避免让外部请求决定签名身份。
 
 ```ts
 import { PartnerClient } from 'wechatpay-next'
@@ -303,13 +278,13 @@ const confirmed =
 
 ## 存量接口与迁移
 
-以下接口按 2026-12-26 的官方文档核对。SDK 将仍有接口说明的旧能力标为 `@deprecated`。调用前须核实商户实际权限和业务存量。SDK 不探测生产权限，不自动重放写请求，也不在新旧流程之间自动切换。完整路径、角色与下线记录见 [API 索引](API.md#存量接口与迁移)。
+标有 `@deprecated` 的接口仅供已有相关业务和权限的商户使用。新接入请按下表选择替代方案。SDK 不探测生产权限，不自动重放写请求，也不在新旧流程之间自动切换。完整路径、角色与下线记录见 [API 索引](API.md#存量接口与迁移)。
 
 | 业务             | 老系统可用的 SDK 入口                                                 | 新接入与限制                                                                                                            |
 | ---------------- | --------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
-| 支付有礼         | 普通商户、普通服务商分别使用 `marketing.payGifts` 的 8 个方法         | 旧入口自 2025-12-01 起逐步停止新增，优先评估[投放计划](#设置投放计划)                                                   |
+| 支付有礼         | 普通商户和普通服务商使用 `marketing.payGifts`                         | 旧入口自 2025-12-01 起逐步停止新增，优先评估[投放计划](#设置投放计划)                                                   |
 | 商户平台处置通知 | 普通服务商、渠道商、银行及支付机构可查询、删除旧地址，解析 3 种旧事件 | 创建、修改已下线。新接入使用[合作伙伴订阅](#经营管控和订阅通知)                                                         |
-| 平台收付通旧流程 | `ecommerce.legacyCancellations` 分开处理注销与提现，共 6 条路由       | [旧流程将逐步下线](https://pay.weixin.qq.com/doc/v3/partner/4018153750.md)，新申请优先使用[一体化注销提现](#注销与提现) |
+| 平台收付通旧流程 | `ecommerce.legacyCancellations` 分开处理注销与提现                    | [旧流程将逐步下线](https://pay.weixin.qq.com/doc/v3/partner/4018153750.md)，新申请优先使用[一体化注销提现](#注销与提现) |
 
 ### 支付有礼
 
@@ -367,7 +342,7 @@ const state = withdrawal.withdrawl_apply.state
 
 ## 平台收付通商户管理
 
-用 `PartnerClient.ecommerce` 管理平台二级商户。按凭据实际开通的权限设置 `partnerType`。SDK 会在发送前检查身份，微信支付还会核验平台与商户的绑定关系。14 条路由、对应角色和官方正文见 [API 索引](API.md#平台收付通商户管理)。
+用 `PartnerClient.ecommerce` 管理平台二级商户。按凭据实际开通的权限设置 `partnerType`。SDK 会在发送前检查身份，微信支付还会核验平台与商户的绑定关系。各接口的权限要求见 [API 索引](API.md#平台收付通商户管理)。
 
 | 资源             | 方法                      | 可调用身份                    |
 | ---------------- | ------------------------- | ----------------------------- |
@@ -418,7 +393,7 @@ if (row.applyment_state === 'FINISH' && row.sub_mchid) {
 
 ## 平台收付通交易、分账与退款
 
-用 `PartnerClient.ecommerce` 接入。按[合作伙伴接口目录](https://pay.weixin.qq.com/doc/v3/partner/llms.txt)各页的“支持商户”栏配置 `partnerType`，并核实产品权限及与二级商户的绑定关系。下表的请求均由对应的合作伙伴商户号签名。
+用 `PartnerClient.ecommerce` 接入。根据签名方的身份设置 `partnerType`，并核实产品权限及与二级商户的绑定关系。下表的请求均由对应的合作伙伴商户号签名。
 
 | 入口                  | 可调用身份                           | 用途                           |
 | --------------------- | ------------------------------------ | ------------------------------ |
@@ -428,7 +403,7 @@ if (row.applyment_state === 'FINISH' && row.sub_mchid) {
 | `subsidies`           | 普通服务商                           | 请求补差、取消补差、补差回退   |
 | `refunds`             | 平台商户                             | 商品单退款、异常退款、垫付回补 |
 
-[API 索引](API.md#平台收付通交易分账与退款)列出各方法的参数、结果和官方正文。17 条新增路径独立于境内退款和普通分账。下单、查单、关单复用 13 条已有路径，原有 `transactions` 和 `combineTransactions` 仍拒绝平台专用字段。
+平台收付通的普通支付和合单支付分别使用 `ecommerce.transactions` 和 `ecommerce.combineTransactions`。客户端根级的 `transactions` 和 `combineTransactions` 不接受平台专用字段。分账和退款分别使用 `ecommerce.profitSharing` 和 `ecommerce.refunds`。参数和返回类型见 [API 索引](API.md#平台收付通交易分账与退款)。
 
 ### 下单、调起和核账
 
@@ -487,7 +462,7 @@ const launch = await platform.frontend.payment({ channel: 'jsapi', prepay_id })
 
 ## 平台收付通账户、账单与跨境付款
 
-用已开通相应产品的凭据创建 `new PartnerClient({ ...config, partnerType: 'platform' })`。下文的 `platform` 指该客户端。[API 索引](API.md#平台收付通账户账单与跨境付款)列出 18 条平台专用路径和 3 条共用账单路径。平台自身与二级商户分开记账，`sub_mchid` 从本地已授权的订单或账户读取。
+用已开通相应产品的凭据创建 `new PartnerClient({ ...config, partnerType: 'platform' })`。下文的 `platform` 指该客户端。各类账单的申请方式和权限要求见 [API 索引](API.md#平台收付通账户账单与跨境付款)。平台自身与二级商户分开记账，`sub_mchid` 从本地已授权的订单或账户读取。
 
 ### 余额和预约提现
 
@@ -536,7 +511,7 @@ const detail = await withdrawals.subMerchants.get({ ...seller, out_request_no: '
 
 ## 微信电子发票
 
-普通服务商使用 `PartnerClient.invoice`。先确认子商户授权和开票模式。微信支付侧开票会同时申请插入用户卡包，自行开票的商户走上传和插卡流程。见 [16 个接口和 5 种通知](API.md#微信电子发票)。
+普通服务商使用 `PartnerClient.invoice`。先确认子商户授权和开票模式。微信支付侧开票会同时申请插入用户卡包，自行开票的商户走上传和插卡流程。详见[开票接口与通知](API.md#微信电子发票)。
 
 ### 商户接入与抬头
 
@@ -626,7 +601,7 @@ async function queryMedicalOrder(
 
 ## 支付分与交通
 
-直连用 `WeChatPay`，普通服务商用 `PartnerClient`。服务商在具体请求中传入特约商户号，签名方和特约商户须分别核实。平台商户可用停车缴费的 10 条接口。完整参数、支持身份及官方文档见 [API 索引](API.md#支付分与交通)。
+直连用 `WeChatPay`，普通服务商用 `PartnerClient`。服务商在具体请求中传入特约商户号，签名方和特约商户须分别核实。平台商户可使用停车缴费接口。完整参数、支持身份及官方文档见 [API 索引](API.md#支付分与交通)。
 
 | 业务         | 入口                                                                       | 示例                                                                                                    |
 | ------------ | -------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
@@ -825,7 +800,7 @@ const attach = brandMemberAttach({ attach: 'order=123', cell: '1_400', card_id: 
 
 ## 营销与运营
 
-普通商户用 `WeChatPay`，伙伴用 `PartnerClient`。下表列出伙伴需要的 `partnerType`。普通服务商可使用本批所有入口，平台收付通身份不在支持范围内。产品开通、商户授权及应用绑定关系由微信支付核验。见[逐条参数和官方依据](API.md#营销与运营)。
+普通商户使用 `WeChatPay`，合作伙伴使用 `PartnerClient` 并按下表设置 `partnerType`。普通服务商可调用表中所有接口，平台商户无法调用这些接口。产品开通、商户授权及应用绑定关系由微信支付核验。见[逐条参数和官方依据](API.md#营销与运营)。
 
 | 入口                                                                                               | 用途                                           | 支持的伙伴                                                               |
 | -------------------------------------------------------------------------------------------------- | ---------------------------------------------- | ------------------------------------------------------------------------ |
@@ -888,7 +863,7 @@ const relations = await client.marketing.partnerships.list({ partner, authorized
 
 ## 消费者投诉
 
-普通商户用 `WeChatPay`，合作伙伴用 `PartnerClient`，两者各提供 13 条 `complaints` 路由。支持的伙伴身份为普通服务商（默认 `service_provider`）、银行（`bank`）、支付机构（`payment_institution`）、渠道商（`channel`）和清算机构（`clearing`）。平台商户 `platform` 无法使用本组接口。实际权限以微信支付开通情况为准。
+使用客户端的 `complaints` 处理投诉。普通商户使用 `WeChatPay`，合作伙伴使用 `PartnerClient`。支持的伙伴身份为普通服务商（默认 `service_provider`）、银行（`bank`）、支付机构（`payment_institution`）、渠道商（`channel`）和清算机构（`clearing`）。平台商户（`platform`）无法调用投诉接口。实际权限以微信支付开通情况为准。
 
 ### 查询和核对归属
 
@@ -928,7 +903,7 @@ if (first) {
 
 ### 投诉图片
 
-`complaints.images.upload({ filename, file })` 接收 JPG、BMP 或 PNG，单张最大 2 MiB。传原始 `Buffer` 或 `Uint8Array`。SDK 计算文件 SHA-256 并使用 [meta 原文签名](https://pay.weixin.qq.com/doc/v3/merchant/4012365335.md)。与进件上传的路径、文件限制和使用场景不同，请使用本组接口返回的标识。
+`complaints.images.upload({ filename, file })` 接收 JPG、BMP 或 PNG，单张最大 2 MiB。传原始 `Buffer` 或 `Uint8Array`。SDK 计算文件 SHA-256 并使用 [meta 原文签名](https://pay.weixin.qq.com/doc/v3/merchant/4012365335.md)。与进件上传的路径、文件限制和使用场景不同，请使用投诉图片上传接口返回的标识。
 
 从已核对归属的 `complaint_media_list` 中读取 `media_url`。`complaintImageId(url)` 仅从微信支付主备域名的投诉图片路径提取标识，非法地址返回 `undefined`。将原始标识传给 `complaints.images.download({ media_id })`，SDK 会编码路径并签名，分块读取后返回 `Buffer`。见[图片凭证示例](examples/complaint-images.ts)。
 
@@ -1057,7 +1032,7 @@ const bytes = await pay.bills.download(bill, { timeout: 60_000 })
 
 ## 验签测试与平台证书
 
-`security.echo({ echo_message, encrypted_echo_message, notify_url })` 用于联调。后两个字段可省略。`encrypted_echo_message` 接收测试明文，SDK 在签名前加密，验签后解密、比对再返回。指定通知地址时，用 `security` 或 `partner_security` 解析回调，再用根入口的 `decryptSecurityEcho(event.plaintext, merchantPrivateKey)` 解密内层测试值。测试通知不含商户身份，需用固定路由和预先保存的测试值关联，不能绑定子商户或触发资金处理。
+普通商户和各类合作伙伴都可以调用 `security.echo({ echo_message, encrypted_echo_message, notify_url })` 测试签名与验签。后两个字段可省略。`encrypted_echo_message` 接收测试明文，SDK 在签名前加密，验签后解密、比对再返回。指定通知地址时，用 `security` 或 `partner_security` 解析回调，再用根入口的 `decryptSecurityEcho(event.plaintext, merchantPrivateKey)` 解密内层测试值。测试通知不含商户身份，需用固定路由和预先保存的测试值关联，不能绑定子商户或触发资金处理。
 
 已有受信平台材料时，可显式调用 `certificates.list({})`，再将返回的原对象和 32 字节 APIv3 密钥交给根入口的 `decryptPlatformCertificates(response, apiV3Key)`。SDK 验证来源、密文、证书序列号和有效期，返回 `X509Certificate[]`。请自行审核并更新信任配置。见[回显与证书检查示例](examples/security.ts)。
 
@@ -1097,7 +1072,7 @@ const event = await fixedReceiver.parse({
 
 `orders.commitOnce` 由应用实现。事务内按通知 ID 去重，核对商户、AppID、订单、交易号、金额和币种，以订单状态条件防止同一交易被多次入账。退款还要核对原交易、退款单和金额。支付与退款可靠持久化或确认重复后才返回 204，失败返回 500。[商圈通知](#营销通知)成功返回 200 和 JSON。[停车缴费同步查费](#停车缴费与同步查费)要求带商户签名的 200 应答。Fetch 框架可直接使用 `new Response(reply.body, reply)`。成功应答的 `body` 为 `null`，失败应答为 JSON 字符串。Node 示例见下方链接。在 5 秒内完成验证和可靠接收，耗时任务异步处理。应用需要通过查单补偿漏通知。
 
-参见[出站示例](examples/merchant.ts)和[通知与幂等处理示例](examples/notifications.ts)。`receive` 可直接接收 `receiver.forSubMerchant(id)` 返回的实例，此时不能在单次调用中改绑。直连和服务商的支付通知明文都可传给 `isPaidTransaction`。示例中的内存仓储只用于演示，生产需替换为数据库事务、唯一约束和可靠任务队列。
+参见[下单、关单与退款示例](examples/merchant.ts)和[通知与幂等处理示例](examples/notifications.ts)。`receive` 可直接接收 `receiver.forSubMerchant(id)` 返回的实例，此时不能在单次调用中改绑。直连和服务商的支付通知明文都可传给 `isPaidTransaction`。示例中的内存仓储只用于演示，生产需替换为数据库事务、唯一约束和可靠任务队列。
 
 支付、合单、平台收付通及其退款通知中存在对应应用标识时，会校验已配置的 `appId`。普通退款成功必须有 `success_time`，异常和关闭不应携带。停车扣费明文的 `create_time` 与信封时间分别校验。部分事件跨场景同名，请根据可信回调入口选择场景，并核对本地订单。常规应答为 204，商圈使用 `acknowledgeBusinessCircle()`，停车查费必须用 `ParkingFeeResponder.respond()` 同步签名应答。
 
@@ -1253,7 +1228,7 @@ const status = refund?.refund_status
 
 退款申请、撤销、资金账单、红包和员工付款等接口需要商户双向 TLS 证书。可以传上例的 PEM 内容，也可传 `certificate: { pfx: readFileSync(pfxPath), passphrase }`。仅证书接口会使用这些凭据。自定义传输时，`transport` 只接管普通请求，证书请求使用 `certificate` 或单独配置的 `certificateTransport`，二选一。传输能看到完整请求，请勿记录报文、签名、付款码或密钥。
 
-详见 [41 个接口及证书要求](API.md#api-v2)。企业微信的 4 个接口根据参考实现和接口资料整理，需先确认产品权限并联调。发放企业红包和向员工付款还需配置 `workSecret`。
+各接口的证书要求见 [API v2 索引](API.md#api-v2)。使用企业微信支付接口前，请确认产品权限并完成联调。发放企业红包和向员工付款还需配置 `workSecret`。
 
 ### 存量红包与银行卡付款
 
@@ -1311,7 +1286,7 @@ const result = await bank.get({ partner_trade_no: transferNo })
 
 ### V2 分账与回退
 
-普通商户开通分账并设置分账比例后，[下单](https://pay.weixin.qq.com/doc/v2/merchant/4011936530.md)时传 `profit_sharing: 'Y'`。先核对支付结果，再按微信订单号分账。9 个接口固定使用 HMAC-SHA256，`create`、`createMulti`、`finish` 和 `returns.create` 需要上节的商户证书。客户端只发送一次。
+普通商户开通分账并设置分账比例后，[下单](https://pay.weixin.qq.com/doc/v2/merchant/4011936530.md)时传 `profit_sharing: 'Y'`。先核对支付结果，再按微信订单号分账。V2 分账和回退接口固定使用 HMAC-SHA256，`create`、`createMulti`、`finish` 和 `returns.create` 需要上节的商户证书。客户端只发送一次。
 
 ```ts
 import { parseV2SharingReceivers } from 'wechatpay-next/v2'
@@ -1475,10 +1450,6 @@ import SDK = require('wechatpay-next')
 const connect = (config: SDK.ClientOptions) => new SDK.WeChatPay(config)
 ```
 
-## 开发与验证
+## 许可证
 
-运行 `pnpm build` 后可用 `node --expose-gc scripts/benchmark-bills.mjs` 测量 10 万条合成资金流水的校验耗时、首次让出事件循环的延迟和进程常驻内存采样值。
-
-主分支推送、标签推送和 PR 都运行验证。发布作业按 npm 渠道排队，稳定版使用 `latest`，预发布使用 `next`。发布前检查归档与版本标签一致，且目标版本高于渠道当前版本。补发较旧版本需要另设维护标签。发布后核对渠道指向，再安装确切版本验证入口。
-
-独立操作预期见 `tests/fixtures/`。修改 `spec/` 后运行 `pnpm api:generate`，同时交付生成代码和索引。执行 `pnpm lint`、`pnpm typecheck`、`pnpm test`、`pnpm test:types`、`pnpm api:check`、`pnpm build`、`pnpm test:pack`。pnpm 的 `saxes@6.0.0` 补丁只修正开发时的声明类型，不修改 XML 解析代码。常规测试禁止外网，仅用合成数据和本地回环服务。验包在临时项目安装依赖，可能访问 npm 仓库。MIT 许可证。
+[MIT](LICENSE)
