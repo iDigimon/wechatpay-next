@@ -181,26 +181,22 @@ test('实际发布检查入口读取归档，离线模拟 npm 元数据和失败
   assert.match(run(200, 'v1.2.0').stderr, /归档中的包名或版本/)
 })
 
-test('主分支和标签均触发验证，按渠道加锁后先检查再发布、确认渠道，最后按确切版本验包', () => {
+test('主分支和标签均触发验证，发布流程按渠道加锁并在 npm publish 成功后结束', () => {
   const ci = readFileSync('.github/workflows/ci.yml', 'utf8')
   assert(ci.includes("  push:\n    branches: [main]\n    tags: ['**']"))
   const workflow = readFileSync('.github/workflows/release.yml', 'utf8')
-  const [body, verify] = workflow.split('\n  verify-published:')
-  const publish = body!.split('\n  publish:')[1]!
+  const publish = workflow.split('\n  publish:')[1]!
   const channel = '${{ needs.package.outputs.dist_tag }}'
   assert(publish.includes('group: npm-wechatpay-next-' + channel))
   assert(publish.includes('DIST_TAG: ' + channel))
   assert(publish.includes('\n      queue: max\n      cancel-in-progress: false'))
   const steps = publish.split('\n').filter((line) => line.includes('run: '))
-  assert.equal(steps.length, 3)
+  assert.equal(steps.length, 2)
   assert(steps[0]!.includes('node scripts/check-release.mjs before ./package-output/*.tgz'))
   assert(
     steps[1]!.includes(
       'npm publish ./package-output/*.tgz --access public --tag "$DIST_TAG" --ignore-scripts',
     ),
   )
-  assert(steps[2]!.includes('node scripts/check-release.mjs after ./package-output/*.tgz'))
-  assert(verify!.includes('needs: publish'))
-  assert(verify!.includes('"wechatpay-next@$version"'))
-  assert(verify!.includes('node entries.mjs "$version"'))
+  assert.doesNotMatch(workflow, /check-release\.mjs after|verify-published:/)
 })
