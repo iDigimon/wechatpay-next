@@ -1,6 +1,27 @@
 # 变更记录
 
-## 1.1.0（未发布）
+## 1.2.0（未发布）
+
+### 从 1.1.0 升级
+
+**破坏性变更**　V3 客户端按请求 URL 组织方法。请同时更新直接调用、解构、封装库导出的资源类型和测试替身。V2、前端调起与通知解析方法保持不变。各角色的完整映射见 [API 索引](API.md#出站请求)。
+
+| 操作           | 1.1.0                                          | 1.2.0                                                       |
+| -------------- | ---------------------------------------------- | ----------------------------------------------------------- |
+| 直连下单       | `client.transaction.jsapi(params)`             | `client.pay.transactions.jsapi(params)`                     |
+| 直连查单       | `client.transactions(params)`                  | `client.pay.transactions(params)`                           |
+| 直连关单       | `client.transactions.close(params)`            | `client.pay.transactions.close(params)`                     |
+| 服务商查单     | `partner.transactions(params)`                 | `partner.pay.partner.transactions(params)`                  |
+| 平台收付通下单 | `platform.ecommerce.transaction.jsapi(params)` | `platform.pay.partner.transactions.ecommerce.jsapi(params)` |
+| 合单下单       | `client.combineTransaction.app(params)`        | `client.combineTransactions.app(params)`                    |
+| 申请退款       | `client.refunds.create(params)`                | `client.refund.domestic.refunds.create(params)`             |
+| 支付分退款     | `client.payScore.refunds.create(params)`       | `client.refund.domestic.refunds.payScore.create(params)`    |
+| 交易账单       | `client.bills.tradeBill(params)`               | `client.bill.tradeBill(params)`                             |
+| 分账           | `client.profitSharing.create(params)`          | `client.profitSharing.orders.create(params)`                |
+
+`client` 是 `WeChatPay` 实例，`partner` 和 `platform` 是按身份配置的 `PartnerClient` 实例。`TransactionResource` 和 `TransactionsResource` 合并为 `PayTransactionsResource`。请求路径、参数和响应模型不变，`onRequest` 的路由标识仍沿用已有值。
+
+## 1.1.0
 
 ### 从 1.0.0 升级
 

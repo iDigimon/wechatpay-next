@@ -105,7 +105,8 @@ test('授权查询和解约经实际 HTTP 传输保留单号编码、布尔值�
     const raw = JSON.stringify({ ...row.success, out_authorization_no })
     res.writeHead(200, headersFor(raw)).end(raw)
   })
-  const { authorizations } = new WeChatPay({ ...config, transport }).transfers
+  const { userConfirmAuthorization: authorizations } = new WeChatPay({ ...config, transport })
+    .fundApp.mchTransfer
   await authorizations.get({ out_authorization_no, is_display_authorization: false })
   await authorizations.close({ out_authorization_no })
   const path =
@@ -140,9 +141,9 @@ test('动态账单回环保留签名路径，按字节读取无平台签名的�
       res.end(compressed.subarray(5))
     }
   })
-  const pay = new WeChatPay({ ...config, transport })
-  const bill = await pay.bills.tradeBill({ bill_date: '2026-12-24', tar_type: 'GZIP' })
-  assert.deepEqual(await pay.bills.download(bill), content)
+  const client = new WeChatPay({ ...config, transport })
+  const bill = await client.bill.tradeBill({ bill_date: '2026-12-24', tar_type: 'GZIP' })
+  assert.deepEqual(await client.bill.download(bill), content)
   assert.deepEqual(requests, ['/v3/bill/tradebill?bill_date=2026-12-24&tar_type=GZIP', target])
 })
 
@@ -165,12 +166,12 @@ test('回环端验证原始路径、UTF-8 正文和真实签名', async (t) => {
     res.writeHead(200, headersFor(body))
     res.end(body)
   })
-  const pay = new WeChatPay({ ...config, transport })
-  const queryResult = await pay.transactions(query).withResponse()
+  const client = new WeChatPay({ ...config, transport })
+  const queryResult = await client.pay.transactions(query).withResponse()
   assert.equal(queryResult.response.headers.get('request-id'), 'req-1')
   const native = routes.find((x) => x.id.includes('native'))!
   assert.equal(
-    (await pay.transaction.native(native.params as never)).code_url,
+    (await client.pay.transactions.native(native.params as never)).code_url,
     'weixin://wxpay/bizpayurl/up?pr=demo&groupid=00',
   )
   assert.equal(received.length, 2)
@@ -209,9 +210,9 @@ test('HTTP 适配器不重新编码目标，不跟随跳转，不吞 403 正文'
   assert.equal(redirect.status, 302)
   await redirect.body?.cancel()
   await (await send(target)).text()
-  const pay = new WeChatPay({ ...config, transport })
+  const client = new WeChatPay({ ...config, transport })
   await assert.rejects(
-    pay.transactions(query),
+    client.pay.transactions(query),
     (e) => e instanceof APIError && e.code === 'NO_AUTH' && e.status === 403,
   )
   assert.deepEqual(urls, ['/v3/jump', target, routes[0]!.target])
@@ -235,10 +236,10 @@ test('拒绝未读完的响应时立即关闭连接，不等待服务端继续�
     else res.writeHead(200, { ...headersFor('{}'), 'content-length': '2097153' })
     res.flushHeaders()
   })
-  const pay = new WeChatPay({ ...config, transport })
-  await assert.rejects(pay.transactions(query), HTTPError)
+  const client = new WeChatPay({ ...config, transport })
+  await assert.rejects(client.pay.transactions(query), HTTPError)
   await closed[0]
-  await assert.rejects(pay.transactions(query), ResponseValidationError)
+  await assert.rejects(client.pay.transactions(query), ResponseValidationError)
   await closed[1]
   assert.equal(closed.length, 2)
 })
@@ -255,9 +256,9 @@ test('重定向被执行器拒绝，断流归为连接失败', async (t) => {
     res.write('{')
     setImmediate(() => res.destroy())
   })
-  const pay = new WeChatPay({ ...config, transport })
-  await assert.rejects(pay.transactions(query), HTTPError)
-  await assert.rejects(pay.transactions(query), ConnectionError)
+  const client = new WeChatPay({ ...config, transport })
+  await assert.rejects(client.pay.transactions(query), HTTPError)
+  await assert.rejects(client.pay.transactions(query), ConnectionError)
   assert.equal(count, 2)
 })
 
@@ -272,10 +273,13 @@ for (const stage of ['headers', 'body']) {
       }
       if (++count === 2) setTimeout(() => controller.abort(), 15)
     })
-    const pay = new WeChatPay({ ...config, transport })
-    await assert.rejects(pay.transactions(query, { timeout: 250, maxRetries: 1 }), TimeoutError)
+    const client = new WeChatPay({ ...config, transport })
     await assert.rejects(
-      pay.transactions(query, { timeout: 2000, signal: controller.signal }),
+      client.pay.transactions(query, { timeout: 250, maxRetries: 1 }),
+      TimeoutError,
+    )
+    await assert.rejects(
+      client.pay.transactions(query, { timeout: 2000, signal: controller.signal }),
       AbortError,
     )
     assert.equal(count, 2)
@@ -302,13 +306,13 @@ test('限长同时检查声明和实际读取量，释放失败流', async () =>
         },
       },
     })
-    await assert.rejects(client.transactions(query), ResponseValidationError)
+    await assert.rejects(client.pay.transactions(query), ResponseValidationError)
     assert(cancelled)
   }
 })
 test('单次选项覆盖默认配置，网络错误后重试再签名', async () => {
   let count = 0
-  const pay = new WeChatPay({
+  const client = new WeChatPay({
     ...config,
     timeout: 1,
     transport: {
@@ -318,7 +322,7 @@ test('单次选项覆盖默认配置，网络错误后重试再签名', async ()
       },
     },
   })
-  await pay.transactions(query, { maxRetries: 1, timeout: 2000 })
+  await client.pay.transactions(query, { maxRetries: 1, timeout: 2000 })
   assert.equal(count, 2)
 })
 
@@ -373,15 +377,15 @@ test('回环 GET 重试按实际请求重新签名和观测，421 直接上报',
       res.writeHead(200, headersFor(raw)).end(raw)
     }
   })
-  const pay = new WeChatPay({
+  const client = new WeChatPay({
     ...config,
     transport,
     maxRetries: 1,
     onRequest: (x) => observed.push(x.attempt),
   })
-  await assert.rejects(pay.transactions(query), { name: 'HTTPError', status: 421 })
+  await assert.rejects(client.pay.transactions(query), { name: 'HTTPError', status: 421 })
   assert.equal(auth.length, 1)
-  await pay.transactions(query)
+  await client.pay.transactions(query)
   assert.deepEqual(observed, [1, 1, 2])
   assert.equal(new Set(auth).size, 3)
 })
@@ -394,7 +398,7 @@ test('连续可读的正文按单调时钟检查时限，并给外部取消让�
     const controller = new AbortController()
     let pulls = 0
     let cancelled = 0
-    const pay = new WeChatPay({
+    const client = new WeChatPay({
       ...config,
       transport: {
         async send() {
@@ -417,7 +421,7 @@ test('连续可读的正文按单调时钟检查时限，并给外部取消让�
       },
     })
     await assert.rejects(
-      pay.transactions(query, { signal: controller.signal, timeout: 10000 }),
+      client.pay.transactions(query, { signal: controller.signal, timeout: 10000 }),
       timeout ? TimeoutError : AbortError,
     )
     // Web Streams 可预取下一块。时限已到时不应等待下个让步点。
@@ -429,7 +433,7 @@ test('连续可读的正文按单调时钟检查时限，并给外部取消让�
 test('传输实现可明确标记临时故障，包括在读取流时发生的故障', async () => {
   for (const stage of ['send', 'read']) {
     const agents: (string | undefined)[] = []
-    const pay = new WeChatPay({
+    const client = new WeChatPay({
       ...config,
       transport: {
         async send(request) {
@@ -446,7 +450,7 @@ test('传输实现可明确标记临时故障，包括在读取流时发生的�
         },
       },
     })
-    await pay.transactions(query, { maxRetries: 1 })
+    await client.pay.transactions(query, { maxRetries: 1 })
     assert.deepEqual(agents, [userAgent, userAgent])
   }
 })
@@ -456,7 +460,7 @@ test('发送和读流的连接错误保留 retryable，并使用与观测事件�
     for (const retryable of [true, false]) {
       const observed: RequestDetails[] = []
       const original = new ConnectionError('adapter', retryable)
-      const pay = new WeChatPay({
+      const client = new WeChatPay({
         ...config,
         onRequest: (event) => observed.push(event),
         transport: {
@@ -467,7 +471,7 @@ test('发送和读流的连接错误保留 retryable，并使用与观测事件�
           },
         },
       })
-      await assert.rejects(pay.transactions(query), (error) => {
+      await assert.rejects(client.pay.transactions(query), (error) => {
         assert(error instanceof ConnectionError)
         assert.notEqual(error, original)
         assert.equal(error.retryable, retryable)
@@ -494,7 +498,7 @@ test('固定的传输错误、配置错误和未知断流不重试，不透传�
     'stream',
   ]) {
     let count = 0
-    const pay = new WeChatPay({
+    const client = new WeChatPay({
       ...config,
       maxRetries: 2,
       transport: {
@@ -513,7 +517,7 @@ test('固定的传输错误、配置错误和未知断流不重试，不透传�
         },
       },
     })
-    await assert.rejects(pay.transactions(query), (e) => {
+    await assert.rejects(client.pay.transactions(query), (e) => {
       if (error instanceof ConfigurationError) return e === error
       return e instanceof ConnectionError && !e.retryable && !String(e).includes('private')
     })

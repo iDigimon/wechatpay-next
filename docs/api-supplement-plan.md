@@ -132,7 +132,7 @@
 - 支付有礼两种身份各有 4 条 GET 和 4 条 POST。按[创建说明](https://pay.weixin.qq.com/doc/v3/merchant/4012487898.md)，商家券只支持手动输入商户号，故名单按条件必填，未开放的支付模式和支付方式不接受为创建参数。单张券与 3 至 5 张礼包分开校验。终止发送空正文，增删分别保留变更单号。HTTP 200 仍须看失败名单和实际分页结果，商品要核验创建与更新时间。遇到 `NO_AUTH` 先核实权限，结果不明按原创建方、请求号和活动 ID 补查。
 - **处置通知地址**　[查询](https://pay.weixin.qq.com/doc/v3/partner/4012471327.md)和[删除](https://pay.weixin.qq.com/doc/v3/partner/4012471334.md)更新于 2025-08-28。按专页支持普通服务商、渠道商、银行和支付机构。GET 成功可能缺地址，验签通过的 404 `NOT_FOUND` 表示未配置。DELETE 成功返回 204。2026-11-30 的[创建](https://pay.weixin.qq.com/doc/v3/partner/4012471333.md)和[修改](https://pay.weixin.qq.com/doc/v3/partner/4012471330.md)均明确下线，列明 400 `INVALID_REQUEST`，优先于旧接入指引。删除不能通过旧 API 恢复，须先确认迁移覆盖和停用授权。
 - **处置回调与订阅**　[旧通知](https://pay.weixin.qq.com/doc/v3/partner/4012079216.md)更新于 2025-02-19。用独立场景 `partner_legacy_violation` 校验处罚、拦截及申诉。原始类型兼容示例的 `violation` 和表格的 `complaint`，校验事件与子商户。验签、解密、幂等落库后 5 秒内应答，去重覆盖最长 48 小时重试。[订阅主题 20000](https://pay.weixin.qq.com/doc/v3/partner/4016022266.md)可触发[管控流水补查](https://pay.weixin.qq.com/doc/v3/partner/4012165270.md)。用 `business_code` 关联[管控单号](https://pay.weixin.qq.com/doc/v3/partner/4012803072.md) `limitation_case_id`，旧 `record_id` 独立保存。未证实订阅覆盖所有拦截与申诉进度，[申诉成功仍需查证是否解除](https://pay.weixin.qq.com/doc/v3/partner/4016550707.md)。
-- **平台收付通**　2026-06-11 的[注销说明](https://pay.weixin.qq.com/doc/v3/partner/4018153750.md)预告旧流程将逐步下线，未列统一关停日。新业务优先使用 [C1 一体化流程](../README.md#注销与提现)。旧流程单设 `ecommerce.legacyCancellations`，按专页分别限制角色。[提交注销](https://pay.weixin.qq.com/doc/v3/partner/4012476217.md)和[注销后提现](https://pay.weixin.qq.com/doc/v3/partner/4012488950.md)分别更新于 2026-12-24、2026-12-23，仅限平台。其余 4 页更新于 2024-11-05。注销进度仅普通服务商查，提现两种单号仅平台查。专用申请书上传支持两种身份，签名覆盖 `file_name`、`file_digest` 组成的 meta，提现材料走通用上传。
+- **平台收付通**　2026-06-11 的[注销说明](https://pay.weixin.qq.com/doc/v3/partner/4018153750.md)预告旧流程将逐步下线，未列统一关停日。新业务优先使用 [C1 一体化流程](../README.md#注销与提现)。旧流程分别用 `ecommerce.account.cancelApplications` 注销、`mchOperate.risk.withdrawlApply` 提现，按专页分别限制角色。[提交注销](https://pay.weixin.qq.com/doc/v3/partner/4012476217.md)和[注销后提现](https://pay.weixin.qq.com/doc/v3/partner/4012488950.md)分别更新于 2026-12-24、2026-12-23，仅限平台。其余 4 页更新于 2024-11-05。注销进度仅普通服务商查，提现两种单号仅平台查。专用申请书上传支持两种身份，签名覆盖 `file_name`、`file_digest` 组成的 meta，提现材料走通用上传。
 - 按[常见问题](https://pay.weixin.qq.com/doc/v3/partner/4015943239.md)先处理普通余额。仅在符合受限提现条件且确认注销后另行提交旧提现，校验四类收款主体、材料和敏感字段加密。保留路径 `withdrawl-apply` 与应答 `withdrawl_apply` 的官方拼写。原单补查须识别执行中、出款成功和后续退票。所有写入禁止自动重放、换号或切换新旧流程。
 - **待联调**　确认商户存量权限与活动资格、旧地址状态、两种通知的实际到达范围、平台提交和服务商查单的授权关系、注销材料及银行回单。未发送生产请求，未创建活动、删除回调、办理注销或出款。
 
@@ -337,7 +337,7 @@
 - 扫描三份索引及其链接正文，按标题层级收集各级“API列表”。收付通旧流程的三个请求写在与“API列表”平级的分组下，已补录[提交注销](https://pay.weixin.qq.com/doc/v3/partner/4012476217.md)、[查询注销](https://pay.weixin.qq.com/doc/v3/partner/4012476223.md)、[注销图片上传](https://pay.weixin.qq.com/doc/v3/partner/4012691710.md)三项，以及开发指引中的[合作伙伴订阅通知](https://pay.weixin.qq.com/doc/v3/partner/4016022266.md)。前三条归入旧流程评估。若只统计“API列表”下的页面，共有 428 条固定路由，其中 398 条未匹配。
 - 922 个页面中，683 页给出固定出站请求，另有 **29 页动态下载、113 页入站回调、97 页调起或参数说明**。后三类按页面统计，含重复场景，逐项随业务批次验收。[公众号纯签约](https://pay.weixin.qq.com/doc/v2/merchant/4011986768.md)由前端打开签名 URL，按调起处理。[H5 纯签约](https://pay.weixin.qq.com/doc/v2/merchant/4011987295.md)需请求获取 `redirect_url`，按出站 GET 处理。
 - V3 普通商户目录有 109 条常规 V3 路由和 1 条独立 x402。V2 目录的 21 条缺口含 20 条 V2 和 1 条 V3 预扣费请求。合作伙伴目录的 284 条中，233 条标注支持普通服务商（其中 35 条也支持平台商户），47 条仅限平台商户，4 条限渠道商或从业机构。普通服务商范围内尚缺 **226** 条。角色来自同路径各页“支持商户”的并集，实际可用权限按产品核实。
-- 现有 [B1](../spec/B1.jsonl) 和 [B3](../spec/B3.jsonl) 各 7 条，均有 Native、JSAPI／小程序下单，两种查单、关单、退款及查退款。两种查单共用 `transactions(params)`。两角色的退款路径相同。另有 [4 个通知场景、8 条事件契约](../spec/callback_contracts.jsonl)和[4 组本地调起](../spec/frontend.jsonl)。[V2](../spec/v2.jsonl) 共 21 条，4 条企业微信和 1 条刷脸凭证在本次三个目录的固定请求范围外，继续保留。
+- 现有 [B1](../spec/B1.jsonl) 和 [B3](../spec/B3.jsonl) 各 7 条，均有 Native、JSAPI／小程序下单，两种查单、关单、退款及查退款。两种查单在直连共用 `pay.transactions(params)`，在服务商共用 `pay.partner.transactions(params)`。两角色的退款路径相同。另有 [4 个通知场景、8 条事件契约](../spec/callback_contracts.jsonl)和[4 组本地调起](../spec/frontend.jsonl)。[V2](../spec/v2.jsonl) 共 21 条，4 条企业微信和 1 条刷脸凭证在本次三个目录的固定请求范围外，继续保留。
 - 旧盘点的 143 条固定路由和 2 个动态下载取自 Python 参考库。本次按官方目录重新排期。旧 B2 拆入 A1–A3，旧 B3 的服务商基础交易已完成、合单进入 A4。旧 B4–B7 分产品重排，V2 只补差额。下文批次为排期编号，与 `spec/B*.jsonl` 的文件编号独立。
 
 ## 2. 基线路由的场景差异
@@ -357,7 +357,7 @@
 
 ### [A1　APP 与 H5 收款](api-supplement-inventory.md#a1) · 4 条
 
-- [x] 在 `WeChatPay`、`PartnerClient` 上分别补 `transaction.app`、`transaction.h5`。直连使用 `/v3/pay/transactions/`，服务商使用 `/v3/pay/partner/transactions/`，各接 `app` 或 `h5`。补齐应用、商户与子商户身份注入和响应模型。
+- [x] 在直连 `pay.transactions` 和服务商 `pay.partner.transactions` 上补 `app`、`h5`。直连使用 `/v3/pay/transactions/`，服务商使用 `/v3/pay/partner/transactions/`，各接 `app` 或 `h5`。补齐应用、商户与子商户身份注入和响应模型。
 - [x] APP 返回 `prepay_id`，本地按原预支付标识计算 `sign`。覆盖 [iOS 与 Android／鸿蒙的字段差异](https://pay.weixin.qq.com/doc/v3/merchant/4013070351.md)，[服务商调起](https://pay.weixin.qq.com/doc/v3/partner/4013080233.md)分别核对服务商和子商户的 AppID、商户号配对。保留 JSAPI／小程序原返回类型。
 - [x] [H5](https://pay.weixin.qq.com/doc/v3/merchant/4012791834.md)和[服务商 H5](https://pay.weixin.qq.com/doc/v3/partner/4012738604.md)校验 `scene_info.payer_client_ip` 及 `h5_info.type`，原样交付 `h5_url`。以示例演示回跳，查单或可信回调确认支付结果。
 - [x] 每种角色分别跑两条下单、复用查单／关单、支付成功与退款通知。缺少必填项、跨角色输入零发送，下单超时只发一次。A1 后 V3 角色路由由 14 增至 18。
@@ -365,7 +365,7 @@
 ### [A2　验签测试、证书、异常退款](api-supplement-inventory.md#a2) · 6 条
 
 - [x] 双角色先补 [`security.echo`](https://pay.weixin.qq.com/doc/v3/merchant/4014551946.md) 与[测试回调](https://pay.weixin.qq.com/doc/v3/merchant/4015164042.md)，验证敏感字段加解密、出站材料标识与错误密钥处理。再支持[显式下载平台证书](https://pay.weixin.qq.com/doc/v3/merchant/4012551764.md)，验证来源和有效期，交给调用方管理信任。
-- [x] 补 `refunds.applyAbnormalRefund`，按 [直连](https://pay.weixin.qq.com/doc/v3/merchant/4012791864.md)和[服务商](https://pay.weixin.qq.com/doc/v3/partner/4013335389.md)分别核对路径 `refund_id`、正文 `out_refund_no`、服务商 `sub_mchid`。用户卡、商户卡两分支独立测试，卡号和姓名按要求加密。验证状态异常、超时补查、日志脱敏。
+- [x] 补 `refund.domestic.refunds.applyAbnormalRefund`，按 [直连](https://pay.weixin.qq.com/doc/v3/merchant/4012791864.md)和[服务商](https://pay.weixin.qq.com/doc/v3/partner/4013335389.md)分别核对路径 `refund_id`、正文 `out_refund_no`、服务商 `sub_mchid`。用户卡、商户卡两分支独立测试，卡号和姓名按要求加密。验证状态异常、超时补查、日志脱敏。
 
 ### [A3　账单申请和下载](api-supplement-inventory.md#a3) · 5 条及动态下载
 
@@ -374,7 +374,7 @@
 
 ### [A4　合单支付](api-supplement-inventory.md#a4) · 12 条
 
-- [x] 直连和服务商均通过 `combineTransaction` 提供 APP、H5、Native、JSAPI／小程序四条下单接口，复用 A1 调起能力。用 `combineTransactions({ combine_out_trade_no })` 查询，调用 `combineTransactions.close` 关闭。分别测试子单退款与原有查退款。
+- [x] 直连和服务商均通过 `combineTransactions` 提供 APP、H5、Native、JSAPI／小程序四条下单接口，复用 A1 调起能力。用 `combineTransactions({ combine_out_trade_no })` 查询，调用 `combineTransactions.close` 关闭。分别测试子单退款与原有查退款。
 - [x] [直连合单通知](https://pay.weixin.qq.com/doc/v3/merchant/4013421231.md)和[服务商合单通知](https://pay.weixin.qq.com/doc/v3/partner/4013462175.md)与普通支付同为 `TRANSACTION.SUCCESS`、`transaction`。用可信入口指定场景，核对 `combine_mchid`、各子单身份、交易号、状态、金额、币种及去重。加入误投普通支付入口、混入其他子商户的反例。
 **阶段验收**　固定路由、动态下载、通知与调起均已离线验证。服务商合单的[查单](https://pay.weixin.qq.com/doc/v3/partner/4013462164.md)和[通知](https://pay.weixin.qq.com/doc/v3/partner/4013462175.md)示例中的商户号与字段定义有出入。SDK 依据字段定义核对 `sub_orders[].mchid` 与 `combine_mchid` 一致，并单独核对 `sub_mchid`。[服务商回显通知](https://pay.weixin.qq.com/doc/v3/partner/4019605946.md)按正文说明，仅在发送加密测试值时预期内层密文。上线前需用授权商户的实际回包核对这些差异、产品权限、应用绑定及有效证书。
 
@@ -426,7 +426,7 @@ D1 已实现 4 条，D2 已实现 24 条、确认下线 2 条，D3 已实现 4 �
 | C4 | [商家券](../examples/busi-favor.ts) 6 条均已实现，与代金券分开。普通商户[建券](https://pay.weixin.qq.com/doc/v3/merchant/4012534855.md)、[用户券列表](https://pay.weixin.qq.com/doc/v3/merchant/4012534963.md)、[详情](https://pay.weixin.qq.com/doc/v3/merchant/4012535011.md)，服务商[建券](https://pay.weixin.qq.com/doc/v3/partner/4012692931.md)、[列表](https://pay.weixin.qq.com/doc/v3/partner/4012693087.md)、[详情](https://pay.weixin.qq.com/doc/v3/partner/4012693103.md) |
 | C5、C6 | C5 已完成 6 条固定路由和 2 份通知。C6 的[预发券示例](../examples/product-frontend.ts)需先配置会员优惠活动，积分兑券仍走 C5 流程。[创建会员动态](https://pay.weixin.qq.com/doc/v3/partner/4015336987.md)、[创建会员优惠活动](https://pay.weixin.qq.com/doc/v3/partner/4046372594.md)、[积分兑券回调](https://pay.weixin.qq.com/doc/v3/partner/4015878622.md)与[同步结果](https://pay.weixin.qq.com/doc/v3/partner/4015897268.md)、[积分同步回调](https://pay.weixin.qq.com/doc/v3/partner/4016096820.md)与[同步余额](https://pay.weixin.qq.com/doc/v3/partner/4015897280.md)。[直连](https://pay.weixin.qq.com/doc/v3/merchant/4012551213.md)和[服务商](https://pay.weixin.qq.com/doc/v3/partner/4012729622.md)设置权益均归微信会员卡，独立于名片会员 |
 | C9 | 已完成并离线通过。商户自行开票时，先[上传发票文件](https://pay.weixin.qq.com/doc/v3/partner/4015792580.md)，再[插入用户卡包](https://pay.weixin.qq.com/doc/v3/partner/4015792579.md)，与插卡成功通知联合验收 |
-| 兼容与工具 | [旧批次转账](https://pay.weixin.qq.com/doc/v3/merchant/4012458841.md)按[升级指引](https://pay.weixin.qq.com/doc/v3/merchant/4015273741.md)隔离在 `transferBatches`，9 条固定接口、2 种回调及回单下载已补齐。[刷脸](https://pay.weixin.qq.com/doc/v3/merchant/4012647399.md)跳转外部平台，校园刷脸需另核官方契约。[V2 仿真验收](https://pay.weixin.qq.com/doc/v2/merchant/4011984810.md)由 [V2SandboxClient](../examples/v2-sandbox.ts) 取密钥并隔离三条仿真交易路径 |
+| 兼容与工具 | [旧批次转账](https://pay.weixin.qq.com/doc/v3/merchant/4012458841.md)按[升级指引](https://pay.weixin.qq.com/doc/v3/merchant/4015273741.md)隔离在 `transfer.batches`、`transfer.billReceipt` 和 `transferDetail.electronicReceipts`，9 条固定接口、2 种回调及回单下载已补齐。[刷脸](https://pay.weixin.qq.com/doc/v3/merchant/4012647399.md)跳转外部平台，校园刷脸需另核官方契约。[V2 仿真验收](https://pay.weixin.qq.com/doc/v2/merchant/4011984810.md)由 [V2SandboxClient](../examples/v2-sandbox.ts) 取密钥并隔离三条仿真交易路径 |
 
 ## 8. 工程落地与每批验收
 

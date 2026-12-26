@@ -94,8 +94,8 @@ export class ExampleSharingReturns {
       try {
         const row =
           source.sub_mchid === undefined
-            ? await source.client.profitSharing.returns.create(params)
-            : await source.client.profitSharing.returns.create({
+            ? await source.client.profitSharing.returnOrders.create(params)
+            : await source.client.profitSharing.returnOrders.create({
                 ...params,
                 sub_mchid: source.sub_mchid,
               })
@@ -118,8 +118,11 @@ export class ExampleSharingReturns {
     const query = { out_order_no, out_return_no }
     const row =
       source.sub_mchid === undefined
-        ? await source.client.profitSharing.returns.get(query)
-        : await source.client.profitSharing.returns.get({ ...query, sub_mchid: source.sub_mchid })
+        ? await source.client.profitSharing.returnOrders.get(query)
+        : await source.client.profitSharing.returnOrders.get({
+            ...query,
+            sub_mchid: source.sub_mchid,
+          })
     return check(row)
   }
 }

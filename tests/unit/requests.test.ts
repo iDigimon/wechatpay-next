@@ -35,7 +35,7 @@ import {
 } from '../helpers.js'
 
 test('直连和服务商调起拒绝访问器、符号键和隐藏的额外字段，不执行 getter', async () => {
-  for (const pay of [new WeChatPay(config), new PartnerClient(config)]) {
+  for (const client of [new WeChatPay(config), new PartnerClient(config)]) {
     const params = { channel: 'jsapi' as const, prepay_id: 'prepay' }
     let reads = 0
     for (const key of ['channel', 'prepay_id', 'sub_appid', Symbol('private')]) {
@@ -46,10 +46,10 @@ test('直连和服务商调起拒绝访问器、符号键和隐藏的额外字�
           throw new Error('private')
         },
       })
-      await assert.rejects(pay.frontend.payment(input), RequestValidationError)
+      await assert.rejects(client.frontend.payment(input), RequestValidationError)
     }
     const hidden = Object.defineProperty({ ...params }, 'extra', { value: true })
-    await assert.rejects(pay.frontend.payment(hidden), RequestValidationError)
+    await assert.rejects(client.frontend.payment(hidden), RequestValidationError)
     assert.equal(reads, 0)
   }
 })
@@ -57,7 +57,7 @@ test('直连和服务商调起拒绝访问器、符号键和隐藏的额外字�
 test('transactions 按微信支付订单号查单，自动带入签名商户号', async () => {
   const mchId = '1230000109'
   const transaction_id = '1217752501201407033233368018'
-  const pay = new WeChatPay({
+  const client = new WeChatPay({
     ...config,
     mchId,
     transport: {
@@ -72,7 +72,7 @@ test('transactions 按微信支付订单号查单，自动带入签名商户号'
       },
     },
   })
-  const order = await pay.transactions({ transaction_id })
+  const order = await client.pay.transactions({ transaction_id })
   assert.equal(order.transaction_id, transaction_id)
 })
 
@@ -81,7 +81,7 @@ test('已知状态可收窄，平台新增的状态仍原样交给应用', async
   assert(isKnownRefundStatus('PROCESSING'))
   assert(!isKnownRefundStatus('NOTPAY'))
   assert(!isKnownTradeState('PROCESSING'))
-  const pay = new WeChatPay({
+  const client = new WeChatPay({
     ...config,
     transport: {
       async send() {
@@ -89,7 +89,7 @@ test('已知状态可收窄，平台新增的状态仍原样交给应用', async
       },
     },
   })
-  const { trade_state } = await pay.transactions(query)
+  const { trade_state } = await client.pay.transactions(query)
   assert.equal(trade_state, 'FUTURE')
   assert(!isKnownTradeState(trade_state))
 })
@@ -100,7 +100,7 @@ test('未开放的身份和资源不能进入签名和发送流程', async (t) =
   const send = t.mock.fn(async () => reply(unpaid))
   const executor = new Executor({ ...config, transport: { send } }, merchant)
   await assert.rejects(
-    executor.request('partner.transactions', { ...query, sub_mchid: '1900000109' }),
+    executor.request('partner.pay.partner.transactions', { ...query, sub_mchid: '1900000109' }),
     PermissionError,
   )
   // @ts-expect-error 未知操作在类型和运行时都必须被拒绝
@@ -114,7 +114,7 @@ test('总时限和取消覆盖重试退避，错误携带具体查单路由', as
   for (const cancel of [false, true]) {
     const abort = new AbortController()
     let calls = 0
-    const pay = new WeChatPay({
+    const client = new WeChatPay({
       ...config,
       transport: {
         async send() {
@@ -127,7 +127,7 @@ test('总时限和取消覆盖重试退避，错误携带具体查单路由', as
         queueMicrotask(() => (cancel ? abort.abort() : t.mock.timers.tick(5000)))
       },
     })
-    const call = pay.transactions(
+    const call = client.pay.transactions(
       { transaction_id: '42000000001' },
       { timeout: 5000, maxRetries: 2, signal: abort.signal },
     )
@@ -142,7 +142,7 @@ test('总时限和取消覆盖重试退避，错误携带具体查单路由', as
 })
 test('订单响应中的未知字段保留原值，不参与退款校验', async () => {
   const body = { ...unpaid, amount: { total: 125, refund: { toString: 'extension' } } }
-  const pay = new WeChatPay({
+  const client = new WeChatPay({
     ...config,
     transport: {
       async send() {
@@ -150,11 +150,11 @@ test('订单响应中的未知字段保留原值，不参与退款校验', async
       },
     },
   })
-  assert.deepEqual(await pay.transactions(query), body)
+  assert.deepEqual(await client.pay.transactions(query), body)
 })
 test('特殊字符只对路径段编码一次，验签使用发送的路径', async () => {
   const id = 'R|1234@*'
-  const pay = new WeChatPay({
+  const client = new WeChatPay({
     ...config,
     transport: {
       async send(request) {
@@ -164,7 +164,7 @@ test('特殊字符只对路径段编码一次，验签使用发送的路径', as
       },
     },
   })
-  assert.equal((await pay.refunds.get({ out_refund_no: id })).out_refund_no, id)
+  assert.equal((await client.refund.domestic.refunds.get({ out_refund_no: id })).out_refund_no, id)
 })
 
 test('互斥、金额、路径、嵌套字段、选项均在签名和发送之前校验', async (t) => {
@@ -185,7 +185,7 @@ test('互斥、金额、路径、嵌套字段、选项均在签名和发送之�
       merchant,
     ),
   )
-  const get = client.transactions.bind(client.transactions)
+  const get = client.pay.transactions.bind(client.pay.transactions)
   for (const bad of [
     {},
     { out_trade_no: 1 },
@@ -239,10 +239,10 @@ test('互斥、金额、路径、嵌套字段、选项均在签名和发送之�
   ]
   for (const patch of invalid)
     await assert.rejects(
-      client.transaction.native({ ...base, ...patch } as never),
+      client.pay.transactions.native({ ...base, ...patch } as never),
       RequestValidationError,
     )
-  await assert.rejects(client.transaction.jsapi(base as never), RequestValidationError)
+  await assert.rejects(client.pay.transactions.jsapi(base as never), RequestValidationError)
   const refund = routes.find((x) => x.id === 'v3.refunds.create')!.params
   for (const patch of [
     { transaction_id: '123' },
@@ -264,7 +264,7 @@ test('互斥、金额、路径、嵌套字段、选项均在签名和发送之�
     },
   ]) {
     await assert.rejects(
-      client.refunds.create({ ...refund, ...patch } as never),
+      client.refund.domestic.refunds.create({ ...refund, ...patch } as never),
       RequestValidationError,
     )
   }
@@ -276,7 +276,7 @@ test('互斥、金额、路径、嵌套字段、选项均在签名和发送之�
 })
 test('按路由核对查询结果、原单号、金额及商户，保留拓展字段', async () => {
   let body: unknown
-  const pay = new WeChatPay({
+  const client = new WeChatPay({
     ...config,
     transport: {
       async send() {
@@ -293,24 +293,24 @@ test('按路由核对查询结果、原单号、金额及商户，保留拓展�
     { trade_state: '' },
   ]) {
     body = { ...unpaid, ...patch }
-    await assert.rejects(pay.transactions(query), ResponseValidationError)
+    await assert.rejects(client.pay.transactions(query), ResponseValidationError)
   }
   body = { ...paid, scene_info: {} }
   await assert.rejects(
-    pay.transactions({ transaction_id: String(paid.transaction_id) }),
+    client.pay.transactions({ transaction_id: String(paid.transaction_id) }),
     ResponseValidationError,
   )
   body = JSON.stringify({ ...unpaid, trade_state: 'NEW_STATE', extra: 1 }).replace(
     '"extra":1',
     '"extra":9007199254740995',
   )
-  const result = await pay.transactions(query)
+  const result = await client.pay.transactions(query)
   assert.equal(result.trade_state, 'NEW_STATE')
   assert.equal(result.extra, '9007199254740995')
   const refund = routes.find((x) => x.id === 'v3.refunds.create')!
   body = refund.success
   await assert.rejects(
-    pay.refunds.create({
+    client.refund.domestic.refunds.create({
       ...refund.params,
       amount: { refund: 51, total: 125, currency: 'CNY' },
     } as never),
@@ -332,9 +332,9 @@ test('并发客户端隔离，资源缓存按实例生效', async () => {
         },
       }),
   )
-  assert.equal(clients[0]!.transaction.native, clients[0]!.transaction.native)
-  assert.notEqual(clients[0]!.transaction, clients[1]!.transaction)
-  const orders = await Promise.all(clients.map((c) => c.transactions(query)))
+  assert.equal(clients[0]!.pay.transactions.native, clients[0]!.pay.transactions.native)
+  assert.notEqual(clients[0]!.pay.transactions, clients[1]!.pay.transactions)
+  const orders = await Promise.all(clients.map((c) => c.pay.transactions(query)))
   assert.deepEqual(
     orders.map((o) => o.mchid),
     ['123', '456'],
@@ -347,7 +347,7 @@ test('并发客户端隔离，资源缓存按实例生效', async () => {
 test('显式重试只适用于暂时故障，使用新的签名，观测器失败无副作用', async () => {
   const seen: RequestDetails[] = [],
     requests: TransportRequest[] = []
-  const pay = new WeChatPay({
+  const client = new WeChatPay({
     ...config,
     onRequest(x) {
       seen.push(x)
@@ -360,7 +360,7 @@ test('显式重试只适用于暂时故障，使用新的签名，观测器失�
       },
     },
   })
-  await pay.transactions(query, { maxRetries: 1 })
+  await client.pay.transactions(query, { maxRetries: 1 })
   assert.equal(requests.length, 2)
   assert.equal(requests[0]!.target, requests[1]!.target)
   assert.notEqual(verifyRequest(requests[0]!).nonce_str, verifyRequest(requests[1]!).nonce_str)
@@ -398,7 +398,7 @@ test('显式重试只适用于暂时故障，使用新的签名，观测器失�
         },
       },
     })
-    await assert.rejects(client.transactions(query), cls)
+    await assert.rejects(client.pay.transactions(query), cls)
     assert.equal(n, 1)
   }
 })
@@ -415,11 +415,11 @@ test('取消、超时和默认重试行为相互隔离，拒绝暴露底层凭�
     },
   })
   await assert.rejects(
-    client.transactions(query, { signal: AbortSignal.abort(secret) }),
+    client.pay.transactions(query, { signal: AbortSignal.abort(secret) }),
     AbortError,
   )
   assert.equal(n, 0)
-  await assert.rejects(client.transactions(query), (e) => {
+  await assert.rejects(client.pay.transactions(query), (e) => {
     assert(e instanceof ConnectionError)
     for (const text of [JSON.stringify(e), inspect(e), String(e), inspect(client)])
       assert(
@@ -430,7 +430,7 @@ test('取消、超时和默认重试行为相互隔离，拒绝暴露底层凭�
     return true
   })
   assert.equal(n, 1)
-  const pay = new WeChatPay({
+  const rejected = new WeChatPay({
     ...config,
     transport: {
       async send() {
@@ -439,13 +439,13 @@ test('取消、超时和默认重试行为相互隔离，拒绝暴露底层凭�
     },
   })
   await assert.rejects(
-    pay.transactions(query),
+    rejected.pay.transactions(query),
     (e) => e instanceof APIError && !inspect(e).includes(secret),
   )
   const never = new WeChatPay({ ...config, transport: { send: () => new Promise(() => {}) } })
-  await assert.rejects(never.transactions(query, { timeout: 50, maxRetries: 1 }), TimeoutError)
+  await assert.rejects(never.pay.transactions(query, { timeout: 50, maxRetries: 1 }), TimeoutError)
   const abort = new AbortController()
-  const pending = never.transactions(query, { signal: abort.signal })
+  const pending = never.pay.transactions(query, { signal: abort.signal })
   abort.abort(secret)
   await assert.rejects(pending, AbortError)
 })
@@ -453,7 +453,7 @@ test('验签时间戳 ±300 秒边界，拒绝探测和破损签名', async (t) 
   const now = Number(v.timestamp)
   t.mock.method(Date, 'now', () => now * 1000)
   for (const delta of [-301, -300, 300, 301]) {
-    const pay = new WeChatPay({
+    const client = new WeChatPay({
       ...config,
       transport: {
         async send() {
@@ -461,12 +461,12 @@ test('验签时间戳 ±300 秒边界，拒绝探测和破损签名', async (t) 
         },
       },
     })
-    const call = pay.transactions(query)
+    const call = client.pay.transactions(query)
     if (Math.abs(delta) > 300) await assert.rejects(call, SignatureError)
     else assert.deepEqual(await call, unpaid)
   }
   for (const signature of ['WECHATPAY/SIGNTEST/x', 'broken', v.launchSignature]) {
-    const pay = new WeChatPay({
+    const client = new WeChatPay({
       ...config,
       transport: {
         async send() {
@@ -476,12 +476,12 @@ test('验签时间戳 ±300 秒边界，拒绝探测和破损签名', async (t) 
         },
       },
     })
-    await assert.rejects(pay.transactions(query), SignatureError)
+    await assert.rejects(client.pay.transactions(query), SignatureError)
   }
 })
 
 test('查询的优惠券名称仍然必填', async () => {
-  const pay = new WeChatPay({
+  const client = new WeChatPay({
     ...config,
     transport: {
       async send() {
@@ -489,9 +489,9 @@ test('查询的优惠券名称仍然必填', async () => {
       },
     },
   })
-  await assert.rejects(pay.transactions(query), ResponseValidationError)
+  await assert.rejects(client.pay.transactions(query), ResponseValidationError)
   await assert.rejects(
-    pay.transactions({ transaction_id: String(paid.transaction_id) }),
+    client.pay.transactions({ transaction_id: String(paid.transaction_id) }),
     ResponseValidationError,
   )
 })
@@ -520,8 +520,8 @@ for (const partner of [false, true]) {
     )!.success!
     const get = (data: object) =>
       partner
-        ? new PartnerClient(signedResponse(data)).transactions({ ...query, ...sub })
-        : new WeChatPay(signedResponse(data)).transactions(query)
+        ? new PartnerClient(signedResponse(data)).pay.partner.transactions({ ...query, ...sub })
+        : new WeChatPay(signedResponse(data)).pay.transactions(query)
     for (const trade_state of ['NOTPAY', 'FUTURE']) {
       const order = await get({ ...unpaid, trade_state })
       assert.equal(order.trade_state, trade_state)
@@ -553,8 +553,8 @@ for (const partner of [false, true]) {
       await assert.rejects(get(value), ResponseValidationError)
       const id = { transaction_id: String(paid.transaction_id) }
       const byId = partner
-        ? new PartnerClient(signedResponse(value)).transactions({ ...id, ...sub })
-        : new WeChatPay(signedResponse(value)).transactions(id)
+        ? new PartnerClient(signedResponse(value)).pay.partner.transactions({ ...id, ...sub })
+        : new WeChatPay(signedResponse(value)).pay.transactions(id)
       await assert.rejects(byId, ResponseValidationError)
     }
   })
@@ -566,10 +566,10 @@ for (const partner of [false, true]) {
     function requests(data: object) {
       const options = signedResponse(data)
       if (partner) {
-        const { get, create: apply } = new PartnerClient(options).refunds
+        const { get, create: apply } = new PartnerClient(options).refund.domestic.refunds
         return [() => get({ ...id, ...sub }), () => apply({ ...create, ...sub })]
       }
-      const { get, create: apply } = new WeChatPay(options).refunds
+      const { get, create: apply } = new WeChatPay(options).refund.domestic.refunds
       return [() => get(id), () => apply(create)]
     }
     const update = (patch: object) => ({
@@ -615,27 +615,31 @@ test('已签名 JSON 的整数字段拒绝舍入和下溢，未知字段保留�
     '9007199254740993',
   ]) {
     await assert.rejects(
-      client(raw.replace('"total":125', '"total":' + token)).transactions(query),
+      client(raw.replace('"total":125', '"total":' + token)).pay.transactions(query),
       ResponseValidationError,
     )
   }
   const id = String(paid.transaction_id)
   await assert.rejects(
-    client(raw.replace(JSON.stringify(id), id)).transactions({ transaction_id: id }),
+    client(raw.replace(JSON.stringify(id), id)).pay.transactions({ transaction_id: id }),
     ResponseValidationError,
   )
   for (const token of ['125.000', '1.25e2', '1250e-1']) {
-    const result = await client(raw.replace('"total":125', '"total":' + token)).transactions(query)
+    const result = await client(raw.replace('"total":125', '"total":' + token)).pay.transactions(
+      query,
+    )
     assert.equal(result.amount!.total, 125)
   }
   const extra = raw.slice(0, -1) + ',"extra":[{"id":9007199254740993}]}'
-  assert.deepEqual((await client(extra).transactions(query)).extra, [{ id: '9007199254740993' }])
+  assert.deepEqual((await client(extra).pay.transactions(query)).extra, [
+    { id: '9007199254740993' },
+  ])
 })
 
 test('下单时间要求合法日期、秒和明确时区，允许闰日和 UTC', async () => {
   const row = routes.find((x) => x.id.includes('native'))!
   let count = 0
-  const pay = new WeChatPay({
+  const client = new WeChatPay({
     ...config,
     transport: {
       async send() {
@@ -645,7 +649,7 @@ test('下单时间要求合法日期、秒和明确时区，允许闰日和 UTC'
     },
   })
   const call = (time_expire: string) =>
-    pay.transaction.native({
+    client.pay.transactions.native({
       ...(row.params as NativePrepayParams),
       time_expire,
       attach: 'ok',
@@ -687,7 +691,7 @@ test('错误附带受信字段路径和原因码，不回显额外字段', async
     })
   }
   const { appId: _app, ...noApp } = config
-  const pay = new WeChatPay({
+  const client = new WeChatPay({
     ...noApp,
     transport: {
       async send() {
@@ -696,41 +700,41 @@ test('错误附带受信字段路径和原因码，不回显额外字段', async
     },
   })
   const native = routes.find((x) => x.id.includes('native'))!.params as NativePrepayParams
-  await assert.rejects(pay.transaction.native(native), {
+  await assert.rejects(client.pay.transactions.native(native), {
     name: 'ConfigurationError',
     field: 'appId',
     code: 'missing_app_id',
   })
-  await assert.rejects(pay.frontend.payment({ channel: 'miniapp', prepay_id: 'p' }), {
+  await assert.rejects(client.frontend.payment({ channel: 'miniapp', prepay_id: 'p' }), {
     name: 'ConfigurationError',
     field: 'appId',
     code: 'missing_app_id',
   })
-  await assert.rejects(pay.transactions(query, { timeout: 0 }), {
+  await assert.rejects(client.pay.transactions(query, { timeout: 0 }), {
     field: 'options.timeout',
     code: 'invalid_value',
   })
-  await assert.rejects(pay.transactions(query, { signal: {} as AbortSignal }), {
+  await assert.rejects(client.pay.transactions(query, { signal: {} as AbortSignal }), {
     field: 'options.signal',
     code: 'invalid_value',
   })
-  await assert.rejects(pay.transactions(query, { timout: 5 } as never), {
+  await assert.rejects(client.pay.transactions(query, { timout: 5 } as never), {
     field: 'options',
     code: 'unknown_field',
   })
-  await assert.rejects(pay.transactions({ ...query, extra: 1 } as never), {
+  await assert.rejects(client.pay.transactions({ ...query, extra: 1 } as never), {
     field: 'params',
     code: 'unknown_field',
   })
   await assert.rejects(
-    pay.transaction.native({ ...native, amount: { total: 1, secret_field: 1 } } as never),
+    client.pay.transactions.native({ ...native, amount: { total: 1, secret_field: 1 } } as never),
     (e) =>
       e instanceof RequestValidationError &&
       e.field === 'amount' &&
       e.code === 'unknown_field' &&
       !inspect(e).includes('secret_field'),
   )
-  await assert.rejects(pay.transaction.native({ ...native, amount: { total: -1 } }), {
+  await assert.rejects(client.pay.transactions.native({ ...native, amount: { total: -1 } }), {
     field: 'amount.total',
     code: 'invalid_value',
   })

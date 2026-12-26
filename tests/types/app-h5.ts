@@ -15,8 +15,8 @@ declare const partner: PartnerClient
 declare const order: AppPrepayParams
 declare const subOrder: PartnerAppPrepayParams
 declare const h5: H5PrepayParams
-const { prepay_id } = await direct.transaction.app(order)
-const { h5_url } = await partner.transaction.h5({ ...h5, sub_mchid: '1900000109' })
+const { prepay_id } = await direct.pay.transactions.app(order)
+const { h5_url } = await partner.pay.partner.transactions.h5({ ...h5, sub_mchid: '1900000109' })
 h5_url satisfies string
 const ios = await app(direct, order, 'ios')
 ios satisfies AppPayment<'ios'>
@@ -37,18 +37,18 @@ void harmony.paySign
 ;(await direct.frontend.payment({ channel: 'jsapi', prepay_id })) satisfies JsapiPayment
 ;(await partner.frontend.payment({ channel: 'miniapp', prepay_id })) satisfies MiniappPayment
 // @ts-expect-error 服务商 APP 下单须指定子商户
-partner.transaction.app(order)
+partner.pay.partner.transactions.app(order)
 // @ts-expect-error H5 必须提供场景
-direct.transaction.h5(order)
+direct.pay.transactions.h5(order)
 // @ts-expect-error H5 场景要求客户端 IP
-direct.transaction.h5({ ...order, scene_info: { h5_info: { type: 'Wap' } } })
-direct.transaction.h5({
+direct.pay.transactions.h5({ ...order, scene_info: { h5_info: { type: 'Wap' } } })
+direct.pay.transactions.h5({
   ...order,
   // @ts-expect-error H5 场景枚举区分大小写
   scene_info: { payer_client_ip: '127.0.0.1', h5_info: { type: 'ios' } },
 })
 // @ts-expect-error APP 不接受 JSAPI 付款人
-direct.transaction.app({ ...order, payer: { openid: 'open' } })
+direct.pay.transactions.app({ ...order, payer: { openid: 'open' } })
 // @ts-expect-error 直连不能用子商户身份调起
 direct.frontend.payment({ ...launch, ...sub })
 // @ts-expect-error 子商户 APP 调起必须同时指定子商户号

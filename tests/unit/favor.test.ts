@@ -66,7 +66,7 @@ test('只有创建方身份由建券配置注入，授权跨商户发券仍使�
   const { transport, calls, merchant, partner } = mock({ coupon_id }, { coupon_id })
   const other = { ...grant, stock_creator_mchid: '1900000109' }
   for (const client of [merchant, partner]) {
-    const { send } = client.marketing.favor.coupons
+    const { send } = client.marketing.favor.users.coupons
     assert.equal((await send(other)).coupon_id, coupon_id)
     const call = calls.at(-1)!
     assert.deepEqual(JSON.parse(call.body!.toString()), {
@@ -78,12 +78,12 @@ test('只有创建方身份由建券配置注入，授权跨商户发券仍使�
     await assert.rejects(send({ ...other, appid: 'other' } as never), RequestValidationError)
   }
   const platform = new PartnerClient({ ...config, transport, partnerType: 'platform' })
-  await assert.rejects(platform.marketing.favor.coupons.send(other), PermissionError)
+  await assert.rejects(platform.marketing.favor.users.coupons.send(other), PermissionError)
   const { appId: _, ...signer } = config
   const withoutApp = new PartnerClient({ ...signer, transport })
-  await assert.rejects(withoutApp.marketing.favor.coupons.get(recipient), ConfigurationError)
+  await assert.rejects(withoutApp.marketing.favor.users.coupons.get(recipient), ConfigurationError)
   const oversize = new WeChatPay({ ...config, transport, mchId: '1'.repeat(21) })
-  await assert.rejects(oversize.marketing.favor.stocks.create(request), ConfigurationError)
+  await assert.rejects(oversize.marketing.favor.couponStocks(request), ConfigurationError)
   await assert.rejects(oversize.marketing.favor.callbacks.get({}), ConfigurationError)
   assert.equal(calls.length, 2)
 })
@@ -132,11 +132,11 @@ test('建券核对有效期、总预算乘积、每日预算、每人限领、�
   ]
   for (const patch of bad)
     await assert.rejects(
-      api.stocks.create({ ...request, ...patch } as never),
+      api.couponStocks({ ...request, ...patch } as never),
       RequestValidationError,
     )
   assert.equal(calls.length, 0)
-  const result = await api.stocks.create({
+  const result = await api.couponStocks({
     ...request,
     stock_name: '春季促销满减活动券',
     available_end_time: '2027-04-01T00:00:00+08:00',
@@ -167,11 +167,11 @@ test('详情页使用营销图片地址，跳转小程序时应用标识和路�
     { merchant_logo: 'https://u:p@example.org/logo' },
   ])
     await assert.rejects(
-      api.stocks.create({ ...request, pattern_info: { ...common, ...patch } } as never),
+      api.couponStocks({ ...request, pattern_info: { ...common, ...patch } } as never),
       RequestValidationError,
     )
   assert.equal(calls.length, 0)
-  await api.stocks.create({
+  await api.couponStocks({
     ...request,
     pattern_info: {
       ...common,
@@ -206,9 +206,12 @@ test('限制不同批次查询的分页上限和时间区间，拒绝无效标�
     await assert.rejects(api.stocks.items({ ...scope, ...page, ...patch }), RequestValidationError)
   for (const value of ['.', '..', '123/abc', '123\\def', 'a b', 'a\n', '']) {
     await assert.rejects(api.stocks.get({ ...scope, stock_id: value }), RequestValidationError)
-    await assert.rejects(api.coupons.send({ ...grant, openid: value }), RequestValidationError)
     await assert.rejects(
-      api.coupons.get({ ...recipient, coupon_id: value }),
+      api.users.coupons.send({ ...grant, openid: value }),
+      RequestValidationError,
+    )
+    await assert.rejects(
+      api.users.coupons.get({ ...recipient, coupon_id: value }),
       RequestValidationError,
     )
   }
@@ -221,11 +224,11 @@ test('限制不同批次查询的分页上限和时间区间，拒绝无效标�
     { available_mchid: undefined },
   ])
     await assert.rejects(
-      api.coupons.list({ ...byAvailable, ...patch } as never),
+      api.users.coupons.list({ ...byAvailable, ...patch } as never),
       RequestValidationError,
     )
   for (const patch of [{ coupon_value: 10 }, { coupon_minimum: 1 }, { out_request_no: 'INVALID?' }])
-    await assert.rejects(api.coupons.send({ ...grant, ...patch }), RequestValidationError)
+    await assert.rejects(api.users.coupons.send({ ...grant, ...patch }), RequestValidationError)
   assert.equal(calls.length, 0)
   await api.stocks.merchants({ ...scope, offset: 1000, limit: 50 })
   await api.stocks.items({ ...scope, offset: 500, limit: 100 })
@@ -290,20 +293,23 @@ test('按可用商户只返回可用券，按创建方 USED 可同时返回 SEND
     { ...couponPage, data: [{ ...coupon, stock_creator_mchid: '234' }] },
     { ...couponPage, data: [used] },
   )
-  await assert.rejects(api.coupons.list(byAvailable), ResponseValidationError)
-  assert.deepEqual(await api.coupons.list({ ...byCreator, status: 'USED' }), couponPage)
-  await assert.rejects(api.coupons.list(byCreator), ResponseValidationError)
+  await assert.rejects(api.users.coupons.list(byAvailable), ResponseValidationError)
+  assert.deepEqual(await api.users.coupons.list({ ...byCreator, status: 'USED' }), couponPage)
+  await assert.rejects(api.users.coupons.list(byCreator), ResponseValidationError)
   await assert.rejects(
-    api.coupons.list({ ...byCreator, status: 'SENDED' }),
+    api.users.coupons.list({ ...byCreator, status: 'SENDED' }),
     ResponseValidationError,
   )
   await assert.rejects(
-    api.coupons.list({ ...byCreator, business_type: 'MULTIUSE' }),
+    api.users.coupons.list({ ...byCreator, business_type: 'MULTIUSE' }),
     ResponseValidationError,
   )
   for (let n = 0; n < 2; n++)
-    await assert.rejects(api.coupons.list(byCreator), ResponseValidationError)
-  assert.equal((await api.coupons.list({ ...byCreator, status: 'USED' })).data?.[0]?.status, 'USED')
+    await assert.rejects(api.users.coupons.list(byCreator), ResponseValidationError)
+  assert.equal(
+    (await api.users.coupons.list({ ...byCreator, status: 'USED' })).data?.[0]?.status,
+    'USED',
+  )
   for (const patch of [
     { coupon_id: 'other' },
     { openid: 'someone' },
@@ -313,11 +319,14 @@ test('按可用商户只返回可用券，按创建方 USED 可同时返回 SEND
     { discount_msg: { discount_percent: 200, discount_amount_max: 1 } },
   ]) {
     await assert.rejects(
-      mock({ ...coupon, ...patch }).api.coupons.get(recipient),
+      mock({ ...coupon, ...patch }).api.users.coupons.get(recipient),
       ResponseValidationError,
     )
   }
-  assert.equal((await mock({ ...expired, extra: 'keep' }).api.coupons.get(recipient)).extra, 'keep')
+  assert.equal(
+    (await mock({ ...expired, extra: 'keep' }).api.users.coupons.get(recipient)).extra,
+    'keep',
+  )
 })
 
 test('核销地址支持指定或清除 AppID，拒绝错误地址、开关、回包归属和覆盖其他配置', async () => {

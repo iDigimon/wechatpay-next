@@ -11,7 +11,7 @@ export async function startEcommerceJsapi(
   order: EcommerceJsapiPrepayParams,
 ) {
   const subApp = order.payer.sub_openid === undefined ? undefined : order.sub_appid
-  const { prepay_id } = await platform.ecommerce.transaction.jsapi(order)
+  const { prepay_id } = await platform.pay.partner.transactions.ecommerce.jsapi(order)
   return platform.frontend.payment({
     channel: 'jsapi',
     prepay_id,
@@ -28,7 +28,7 @@ export async function startEcommerceBasket(
     order.combine_payer_info.sub_openid === undefined
       ? undefined
       : order.sub_orders.find((item) => item.sub_appid)?.sub_appid
-  const { prepay_id } = await platform.ecommerce.combineTransaction.jsapi(order)
+  const { prepay_id } = await platform.combineTransactions.ecommerce.jsapi(order)
   return platform.frontend.payment({
     channel: 'miniapp',
     prepay_id,
@@ -46,7 +46,7 @@ export async function checkEcommercePayment(
     out_trade_no,
     amount: { total },
   } = order
-  const result = await platform.ecommerce.transactions({ sub_mchid, out_trade_no })
+  const result = await platform.pay.partner.transactions.ecommerce({ sub_mchid, out_trade_no })
   if (result.trade_state !== 'SUCCESS') return
   if (!isPaidTransaction(result) || result.amount.total !== total)
     throw new Error('支付金额或币种不符')
@@ -66,7 +66,7 @@ export async function checkEcommerceBasket(
   )
   if (!expected.size || expected.size !== order.sub_orders.length)
     throw new Error('原商品单缺失或重复')
-  const { sub_orders } = await platform.ecommerce.combineTransactions({
+  const { sub_orders } = await platform.combineTransactions.ecommerce({
     combine_out_trade_no: order.combine_out_trade_no,
   })
   if (!sub_orders || sub_orders.length !== expected.size) throw new Error('合单明细不完整')

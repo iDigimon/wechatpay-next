@@ -118,7 +118,7 @@ export function protectFields(
   if (/^(?:Partner)?SmartGuide(?:Create|Update)Params$/.test(op.params)) {
     for (const field of ['name', 'mobile']) if (rest[field] !== undefined) encrypt(field)
   }
-  if (op.name.startsWith('transfers.') && rest.user_name !== undefined) encrypt('user_name')
+  if (op.id.startsWith('v3.transfers.') && rest.user_name !== undefined) encrypt('user_name')
   if (op.params === 'SecurityEchoParams' && rest.encrypted_echo_message !== undefined) {
     encrypt('encrypted_echo_message')
   }

@@ -568,7 +568,7 @@ for (const [caller, catcher] of [
     },
   })
   await assert.rejects(
-    client.refunds.create(refund.params),
+    client.refund.domestic.refunds.create(refund.params),
     (e) =>
       e instanceof catcher.APIError &&
       e instanceof catcher.WeChatPayError &&
@@ -721,13 +721,13 @@ try {
     })
     for (const time of ['12:45+08:00', '12:45:00+0800', '12:45:00+88:88']) {
       await assert.rejects(
-        timed.transaction.native({ ...native.params, time_expire: '2030-10-10T' + time }),
+        timed.pay.transactions.native({ ...native.params, time_expire: '2030-10-10T' + time }),
         { name: 'RequestValidationError', field: 'time_expire' },
       )
     }
     assert.equal(sent, 0)
     await assert.rejects(
-      timed.transaction.native({
+      timed.pay.transactions.native({
         ...native.params,
         time_expire: '2030-10-10T12:45:00+08:00',
         attach: 'ok',
@@ -736,18 +736,18 @@ try {
     )
     assert.equal(sent, 1)
     const notifications = new Receiver(trust)
-    assert.deepEqual(await client.transaction.native(native.params), native.success)
-    const { transactions } = client
+    assert.deepEqual(await client.pay.transactions.native(native.params), native.success)
+    const { transactions } = client.pay
     const call = transactions({ out_trade_no: native.params.out_trade_no })
     const { response, data } = await call.withResponse()
     assert.equal(response.headers.get('request-id'), 'loopback-1')
     assert.equal(data, await call)
     assert.equal(data.trade_state, 'NOTPAY')
     assert.equal(
-      (await client.transactions.close(close.params).withResponse()).response.status,
+      (await client.pay.transactions.close(close.params).withResponse()).response.status,
       204,
     )
-    const prepay = await client.transaction.jsapi(jsapi.params)
+    const prepay = await client.pay.transactions.jsapi(jsapi.params)
     for (const channel of ['miniapp', 'jsapi']) {
       const launch = await client.frontend.payment({ channel, prepay_id: prepay.prepay_id })
       assert.equal('appId' in launch, channel === 'jsapi')
@@ -763,16 +763,16 @@ try {
     const paid = await notify(notifications, events[0])
     assert.equal(paid.out_trade_no, jsapi.params.out_trade_no)
     assert.equal(
-      (await client.transactions({ transaction_id: paid.transaction_id })).trade_state,
+      (await client.pay.transactions({ transaction_id: paid.transaction_id })).trade_state,
       'SUCCESS',
     )
-    assert.equal((await client.refunds.create(refund.params)).status, 'PROCESSING')
-    const done = await client.refunds.get(getRefund.params)
+    assert.equal((await client.refund.domestic.refunds.create(refund.params)).status, 'PROCESSING')
+    const done = await client.refund.domestic.refunds.get(getRefund.params)
     assert.equal(done.status, 'SUCCESS')
     const result = await notify(notifications, events[1])
     assert.equal(result.refund_id, done.refund_id)
     assert.equal(result.amount.refund, done.amount.refund)
-    await assert.rejects(client.transactions({}), { name: 'RequestValidationError' })
+    await assert.rejects(client.pay.transactions({}), { name: 'RequestValidationError' })
     await assert.rejects(
       notifications.parse({
         scenario: 'refund',
@@ -783,15 +783,18 @@ try {
     )
     const partner = new Partner(options)
     const { sub_appid, ...missingApp } = partnerPrepay.params
-    await assert.rejects(partner.transaction.jsapi(missingApp), {
+    await assert.rejects(partner.pay.partner.transactions.jsapi(missingApp), {
       name: 'RequestValidationError',
       field: 'sub_appid',
     })
-    await assert.rejects(partner.transaction.jsapi({ ...partnerPrepay.params, payer: {} }), {
-      name: 'RequestValidationError',
-      code: 'invalid_combination',
-    })
-    const { prepay_id } = await partner.transaction.jsapi(partnerPrepay.params)
+    await assert.rejects(
+      partner.pay.partner.transactions.jsapi({ ...partnerPrepay.params, payer: {} }),
+      {
+        name: 'RequestValidationError',
+        code: 'invalid_combination',
+      },
+    )
+    const { prepay_id } = await partner.pay.partner.transactions.jsapi(partnerPrepay.params)
     const launch = await partner.frontend.payment({ channel: 'miniapp', prepay_id, sub_appid })
     assert(
       verify(
@@ -816,9 +819,18 @@ try {
         ),
       )
     }
-    assert.deepEqual(await partner.transactions(partnerQuery.params), partnerQuery.success)
-    assert.deepEqual(await partner.refunds.create(partnerRefund.params), partnerRefund.success)
-    assert.deepEqual(await partner.refunds.get(partnerLookup.params), partnerLookup.success)
+    assert.deepEqual(
+      await partner.pay.partner.transactions(partnerQuery.params),
+      partnerQuery.success,
+    )
+    assert.deepEqual(
+      await partner.refund.domestic.refunds.create(partnerRefund.params),
+      partnerRefund.success,
+    )
+    assert.deepEqual(
+      await partner.refund.domestic.refunds.get(partnerLookup.params),
+      partnerLookup.success,
+    )
     for (const scenario of ['partner_payment', 'partner_refund']) {
       const event = await notify(
         notifications,
@@ -834,22 +846,28 @@ try {
       platform: new Partner({ ...options, partnerType: 'platform' }),
       service_provider: partner,
     }
-    for (const scope of [client, partner, actors.platform.ecommerce]) {
-      for (const [orders, lookup] of [
-        [scope.transaction, scope.transactions],
-        [scope.combineTransaction, scope.combineTransactions],
-      ]) {
-        assert.equal(typeof lookup, 'function')
-        assert.equal(typeof lookup.close, 'function')
-        assert(!('get' in lookup))
-        assert(!('get' in orders || 'close' in orders))
-        for (const channel of ['jsapi', 'native', 'app', 'h5']) {
-          assert(!(channel in lookup))
-          assert.equal(typeof orders[channel], 'function')
-          assert(!('prepay' in orders[channel]))
-        }
+    for (const orders of [
+      client.pay.transactions,
+      client.combineTransactions,
+      partner.pay.partner.transactions,
+      partner.combineTransactions,
+      actors.platform.pay.partner.transactions.ecommerce,
+      actors.platform.combineTransactions.ecommerce,
+    ]) {
+      assert.equal(typeof orders, 'function')
+      assert.equal(typeof orders.close, 'function')
+      assert(!('get' in orders || 'query' in orders || 'invoke' in orders))
+      for (const channel of ['jsapi', 'native', 'app', 'h5']) {
+        assert.equal(typeof orders[channel], 'function')
+        assert(!('prepay' in orders[channel]))
       }
     }
+    for (const instance of [client, partner]) {
+      for (const key of ['transactions', 'transaction', 'combineTransaction', 'refunds', 'bills'])
+        assert(!(key in instance), key)
+    }
+    assert(!('partner' in client.pay))
+    assert(!('transactions' in partner.pay))
     for (const row of added) {
       const pay = row.id.startsWith('v3.partner.')
         ? actors[row.partnerType ?? 'service_provider']
@@ -868,7 +886,7 @@ try {
         row.binary ? Buffer.from(row.success.base64, 'base64') : (row.success ?? undefined),
       )
       if (row.id === 'v3.partner.invoice.files.get') {
-        const { download } = pay.invoice.files
+        const { download } = pay.newTaxControlFapiao.fapiaoApplications.fapiaoFiles
         assert.deepEqual(
           await download(result, {
             fapiao_id: 'FP_01',
@@ -890,17 +908,20 @@ try {
       }
     }
     assert.equal(downloads, 1)
-    assert(!('invoice' in client))
-    assert(!('openingConfirmations' in client))
-    await assert.rejects(partner.openingConfirmations.getState({ sub_mchid: '1900000002' }), {
-      name: 'PermissionError',
-    })
-    assert(!('legacyViolationCallbacks' in client))
-    assert(!('create' in partner.legacyViolationCallbacks))
-    assert(!('update' in partner.legacyViolationCallbacks))
+    assert(!('newTaxControlFapiao' in client))
+    assert(!('apply4subject' in client))
+    await assert.rejects(
+      partner.apply4subject.applyment.merchants.state({ sub_mchid: '1900000002' }),
+      {
+        name: 'PermissionError',
+      },
+    )
+    assert(!('merchantRiskManage' in client))
+    assert(!('create' in partner.merchantRiskManage.violationNotifications))
+    assert(!('update' in partner.merchantRiskManage.violationNotifications))
     assert(!('brand' in client))
     assert(!('ecommerce' in client))
-    assert(!('transfers' in partner))
+    assert(!('fundApp' in partner))
     assert(!('papay' in partner))
     assert(!('transfer' in partner.frontend))
     assert.deepEqual(client.frontend.transfer({ channel: 'miniapp', package_info: 'pkg+/=' }), {
@@ -909,7 +930,7 @@ try {
       package: 'pkg+/=',
     })
     for (const sample of addedEvents) await notify(notifications, sample)
-    assert(!('reminders' in client.parking))
+    assert(!('parking' in client))
     const { ParkingFeeResponder } =
       Receiver === callbacks.Notifications ? callbacks : commonCallbacks
     const { respond } = new ParkingFeeResponder({

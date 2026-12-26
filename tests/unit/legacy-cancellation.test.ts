@@ -107,8 +107,16 @@ function setup(...responses: unknown[]) {
   }
   const platform = client('platform')
   const provider = client('service_provider')
-  const api = platform.ecommerce.legacyCancellations
-  return { client, platform, provider, api, withdrawals: api.withdrawals, sent, logs }
+  const api = platform.ecommerce.account.cancelApplications
+  return {
+    client,
+    platform,
+    provider,
+    api,
+    withdrawals: platform.mchOperate.risk.withdrawlApply,
+    sent,
+    logs,
+  }
 }
 
 test('旧版注销、上传和提现分别检查身份，失败时不转到一体化新流程', async () => {
@@ -129,18 +137,27 @@ test('旧版注销、上传和提现分别检查身份，失败时不转到一�
     'clearing',
     'service_provider',
   ] as const) {
-    const old = client(role).ecommerce.legacyCancellations
+    const old = client(role).ecommerce.account.cancelApplications
     await assert.rejects(old.create(application), PermissionError)
-    await assert.rejects(old.withdrawals.create(business), PermissionError)
-    await assert.rejects(old.withdrawals.get({ out_request_no }), PermissionError)
-    await assert.rejects(old.withdrawals.get({ applyment_id }), PermissionError)
+    await assert.rejects(
+      client(role).mchOperate.risk.withdrawlApply.create(business),
+      PermissionError,
+    )
+    await assert.rejects(
+      client(role).mchOperate.risk.withdrawlApply.get({ out_request_no }),
+      PermissionError,
+    )
+    await assert.rejects(
+      client(role).mchOperate.risk.withdrawlApply.get({ applyment_id }),
+      PermissionError,
+    )
     if (role !== 'service_provider') {
       await assert.rejects(old.get({ out_apply_no }), PermissionError)
-      await assert.rejects(old.upload(file), PermissionError)
+      await assert.rejects(old.media(file), PermissionError)
     }
   }
   await assert.rejects(
-    provider.ecommerce.legacyCancellations.get({ out_request_no } as never),
+    provider.ecommerce.account.cancelApplications.get({ out_request_no } as never),
     RequestValidationError,
   )
   assert.equal(sent.length, 0)
@@ -158,7 +175,7 @@ test('旧版上传按 file_name 和 file_digest 签名，两个申请书各自�
   })
   assert.deepEqual(forms, [sp, sub])
   const bytes = Buffer.alloc(2 * 1024 * 1024, 12)
-  const pending = provider.ecommerce.legacyCancellations.upload({
+  const pending = provider.ecommerce.account.cancelApplications.media({
     filename: 'third.jpg',
     file: bytes,
   })
@@ -200,7 +217,7 @@ test('旧版注销上传限制 2 MiB、三种文件后缀、文件名与专用 M
     { meta: {} },
     { sub_mchid },
   ])
-    await assert.rejects(api.upload({ ...file, ...invalid } as never), RequestValidationError)
+    await assert.rejects(api.media({ ...file, ...invalid } as never), RequestValidationError)
   assert.equal(sent.length, 0)
   for (const response of [
     { media_id: ' ' },
@@ -208,7 +225,7 @@ test('旧版注销上传限制 2 MiB、三种文件后缀、文件名与专用 M
     { media_id: 'A'.repeat(513) },
     { media_id: 'a', sub_mchid },
   ])
-    await assert.rejects(setup(response).api.upload(file), ResponseValidationError)
+    await assert.rejects(setup(response).api.media(file), ResponseValidationError)
 })
 
 test('旧注销只接收现行的两份申请书，商户与二级商户须分离，注销单号限制字母数字', async () => {
@@ -234,7 +251,7 @@ test('旧注销只接收现行的两份申请书，商户与二级商户须分�
   for (const id of ['', 'A'.repeat(33), 'A-12', '_1234', 'a/b']) {
     await assert.rejects(api.create({ ...application, out_apply_no: id }), RequestValidationError)
     await assert.rejects(
-      provider.ecommerce.legacyCancellations.get({ out_apply_no: id }),
+      provider.ecommerce.account.cancelApplications.get({ out_apply_no: id }),
       RequestValidationError,
     )
   }
@@ -256,7 +273,7 @@ test('注销进度必须可关联原单，示例缺少商户或状态时保持�
     const { api, provider } = setup(invalid, invalid)
     await assert.rejects(api.create(application), ResponseValidationError)
     await assert.rejects(
-      provider.ecommerce.legacyCancellations.get({ out_apply_no }),
+      provider.ecommerce.account.cancelApplications.get({ out_apply_no }),
       ResponseValidationError,
     )
   }
@@ -585,10 +602,10 @@ test('旧提现示例先验已注销的原商户和资金预留，申请后只�
 })
 
 test('旧版注销和提现均禁止超时自动重发', async () => {
-  const { api, sent } = setup('timeout', 'timeout', 'timeout')
+  const { api, sent, withdrawals } = setup('timeout', 'timeout', 'timeout')
   const options = { maxRetries: 2, timeout: 100 }
   await assert.rejects(api.create(application, options), TimeoutError)
-  await assert.rejects(api.upload(file, options), TimeoutError)
-  await assert.rejects(api.withdrawals.create(person, options), TimeoutError)
+  await assert.rejects(api.media(file, options), TimeoutError)
+  await assert.rejects(withdrawals.create(person, options), TimeoutError)
   assert.equal(sent.length, 3)
 })

@@ -44,13 +44,13 @@ function setup(responses: unknown[], partnerType?: PartnerType) {
       },
     },
   })
-  return { client, api: client.openingConfirmations, sent }
+  return { client, api: client.apply4subject.applyment, sent }
 }
 
 test('开户意愿的四个操作限定三类合作伙伴，默认身份、直连、平台和清算不获准', async () => {
   const ops = contracts.filter((c) => c.id.startsWith(prefix))
   assert.equal(ops.length, 4)
-  assert(!('openingConfirmations' in new WeChatPay(config)))
+  assert(!('apply4subject' in new WeChatPay(config)))
   for (const { id, role, partnerTypes: permitted, status } of ops) {
     assert.equal(role, 'partner')
     assert.deepEqual(permitted, allowed)
@@ -74,7 +74,7 @@ test('关联图片上传仍受其专页角色限制，三类开户调用方不�
   for (const actor of ['bank', 'payment_institution', 'channel'] as const) {
     const { client, sent } = setup([], actor)
     await assert.rejects(
-      client.media.upload({ filename: 'proof.jpg', file: Buffer.of(1) }),
+      client.merchant.media.upload({ filename: 'proof.jpg', file: Buffer.of(1) }),
       PermissionError,
     )
     assert.equal(sent.length, 0)
@@ -113,7 +113,7 @@ test('审核和撤销共用至少一个编号的规则，拒绝路径注入、�
     { sub_mchid, channel_id: '111' },
     { sub_mchid: '1'.repeat(33) },
   ])
-    await assert.rejects(api.getState(params as never), RequestValidationError)
+    await assert.rejects(api.merchants.state(params as never), RequestValidationError)
   assert.equal(sent.length, 0)
 })
 
@@ -122,7 +122,10 @@ test('授权、审核和提交都核实已回显的签名方、渠道、子商�
     [{ ...confirmed, sub_mchid, channel_id: config.mchId, sp_mchid: config.mchId }],
     'channel',
   )
-  assert.equal((await api.getState({ sub_mchid })).authorize_state, confirmed.authorize_state)
+  assert.equal(
+    (await api.merchants.state({ sub_mchid })).authorize_state,
+    confirmed.authorize_state,
+  )
   for (const extra of [
     { authorize_state: 'AUTHORIZED' },
     { authorize_state: review.applyment_state },
@@ -137,7 +140,7 @@ test('授权、审核和提交都核实已回显的签名方、渠道、子商�
     { business_code: 123 },
   ])
     await assert.rejects(
-      setup([{ ...confirmed, ...extra }], 'channel').api.getState({ sub_mchid }),
+      setup([{ ...confirmed, ...extra }], 'channel').api.merchants.state({ sub_mchid }),
       ResponseValidationError,
     )
   const dual = { ...original, applyment_id: '123' }

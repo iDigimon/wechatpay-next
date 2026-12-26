@@ -89,7 +89,7 @@ test('C3 新增 18 条与共用 3 条的身份矩阵，错误资格、冒用平�
 
 test('汇总账单、购付汇与异常文件各自限制账户、日期、压缩和算法，不能因 undefined 扩大范围', async () => {
   let calls = 0
-  const { bills } = new PartnerClient({
+  const client = new PartnerClient({
     ...platform,
     transport: {
       async send() {
@@ -97,39 +97,41 @@ test('汇总账单、购付汇与异常文件各自限制账户、日期、压�
         return reply(metadata)
       },
     },
-  }).ecommerce
+  })
+  const { fundFlowBill } = client.ecommerce.bill
+  const { billDownloadUrl } = client.fundsToOversea
   for (const params of [
     { ...aggregate, sub_mchid },
     { ...aggregate, account_type: 'BASIC' },
     { ...aggregate, algorithm: 'AES' },
     { ...day, account_type: 'ALL' },
   ])
-    await assert.rejects(bills.subMerchantFundFlow(params as never), RequestValidationError)
+    await assert.rejects(fundFlowBill(params as never), RequestValidationError)
   for (const params of [
     { ...exception, bill_type: 'ALL' },
     { ...exception, tar_type: 'ZIP' },
     { ...exception, bill_date: '2026-02-29' },
     day,
   ])
-    await assert.rejects(bills.withdrawalExceptions(params as never), RequestValidationError)
+    await assert.rejects(
+      client.merchant.fund.withdraw.billType(params as never),
+      RequestValidationError,
+    )
   for (const params of [
     { ...day, sub_mchid: undefined },
     { ...day, sub_mchid: '1'.repeat(21) },
     { ...day, tar_type: 'GZIP' },
     { bill_date: '0000-01-01' },
   ])
-    await assert.rejects(bills.overseas(params as never), RequestValidationError)
+    await assert.rejects(billDownloadUrl(params as never), RequestValidationError)
   await assert.rejects(
-    bills.tradeBill({ ...day, sub_mchid: '2'.repeat(13) }),
+    client.bill.tradeBill.ecommerce({ ...day, sub_mchid: '2'.repeat(13) }),
     RequestValidationError,
   )
   if (!getCipherInfo('sm4-gcm'))
-    await assert.rejects(
-      bills.subMerchantFundFlow({ ...aggregate, algorithm: 'SM4_GCM' }),
-      ConfigurationError,
-    )
+    await assert.rejects(fundFlowBill({ ...aggregate, algorithm: 'SM4_GCM' }), ConfigurationError)
   assert.equal(calls, 0)
-  await bills.overseas({ ...day, sub_mchid: '2'.repeat(20) })
+  await billDownloadUrl({ ...day, sub_mchid: '2'.repeat(20) })
   assert.equal(calls, 1)
 })
 
@@ -149,14 +151,15 @@ test('账单下载按客户端和申请入口授权，复用原始签名查询�
       },
     },
   })
-  const { download, overseas } = client.ecommerce.bills
+  const { download } = client.ecommerce.bill
+  const { billDownloadUrl: overseas } = client.fundsToOversea
   const bill = await overseas({ ...day, sub_mchid })
-  const other = await client.bills.tradeBill(day)
-  await assert.rejects(client.bills.download(bill), RequestValidationError)
+  const other = await client.bill.tradeBill(day)
+  await assert.rejects(client.bill.download(bill), RequestValidationError)
   await assert.rejects(download(other), RequestValidationError)
   await assert.rejects(download({ ...bill }), RequestValidationError)
   await assert.rejects(
-    new PartnerClient(platform).ecommerce.bills.download(bill),
+    new PartnerClient(platform).ecommerce.bill.download(bill),
     RequestValidationError,
   )
   assert.deepEqual(await download(bill), content)
@@ -169,26 +172,28 @@ test('账单下载按客户端和申请入口授权，复用原始签名查询�
 
 test('拒绝篡改域名、无效分片、错误子商户与汇总结果混入单户身份', async () => {
   let value: unknown
-  const { bills } = new PartnerClient({
+  const client = new PartnerClient({
     ...platform,
     transport: {
       async send() {
         return reply(value)
       },
     },
-  }).ecommerce
+  })
+  const { fundFlowBill } = client.ecommerce.bill
+  const { billDownloadUrl } = client.fundsToOversea
   value = {
     ...metadata,
     download_url: metadata.download_url.replace('api.mch.weixin.qq.com', 'example.com'),
   }
-  await assert.rejects(bills.withdrawalExceptions(exception), ResponseValidationError)
+  await assert.rejects(client.merchant.fund.withdraw.billType(exception), ResponseValidationError)
   value = { ...metadata, sub_mchid: '9999' }
-  await assert.rejects(bills.overseas({ ...day, sub_mchid }), ResponseValidationError)
-  await assert.rejects(bills.overseas(day), ResponseValidationError)
+  await assert.rejects(billDownloadUrl({ ...day, sub_mchid }), ResponseValidationError)
+  await assert.rejects(billDownloadUrl(day), ResponseValidationError)
   value = { download_bill_count: 1, download_bill_list: [] }
-  await assert.rejects(bills.subMerchantFundFlow(aggregate), ResponseValidationError)
+  await assert.rejects(fundFlowBill(aggregate), ResponseValidationError)
   value = { download_bill_count: 0, sub_mchid }
-  await assert.rejects(bills.subMerchantFundFlow(aggregate), ResponseValidationError)
+  await assert.rejects(fundFlowBill(aggregate), ResponseValidationError)
 })
 
 test('普通服务商分账账单 30 秒过期，平台购付汇账单 300 秒过期', async () => {
@@ -208,13 +213,16 @@ test('普通服务商分账账单 30 秒过期，平台购付汇账单 300 秒�
       new Merchant(config, 'partner', partnerType),
       { ...fixed, now: () => now },
     )
-    const { bills } = new PartnerResources(executor).ecommerce
+    const resources = new PartnerResources(executor)
+    const { download } = resources.ecommerce.bill
     const bill =
-      partnerType === 'platform' ? await bills.overseas(day) : await bills.profitSharing(day)
+      partnerType === 'platform'
+        ? await resources.fundsToOversea.billDownloadUrl(day)
+        : await resources.profitSharing.bills.ecommerce(day)
     now += ttl - 1
-    assert.deepEqual(await bills.download(bill), content)
+    assert.deepEqual(await download(bill), content)
     now++
-    await assert.rejects(bills.download(bill), RequestValidationError)
+    await assert.rejects(download(bill), RequestValidationError)
     assert.equal(calls, 2)
   }
 })

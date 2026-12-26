@@ -12,7 +12,10 @@ export async function prepareCutOut(
   filename: string,
   file: Uint8Array,
 ): Promise<ProductCouponImageCreateParams> {
-  const { image_url } = await client.marketing.productCoupons.media.uploadImage({ filename, file })
+  const { image_url } = await client.marketing.partner.productCoupon.media.uploadImage({
+    filename,
+    file,
+  })
   return { brand_id, task_id, image_generation_type: 'CUT_OUT', cut_out: { image_url } }
 }
 
@@ -24,13 +27,13 @@ export async function submitImageTask(
 ) {
   const request = structuredClone(input)
   if (!(await reserve(structuredClone(request)))) throw new Error('请查证原任务')
-  return client.marketing.productCoupons.imageTasks.create(request)
+  return client.marketing.partner.productCoupon.imageGenerationTasks.create(request)
 }
 
 // 由已验签入库的回调触发，也可以限频补查。生成失败时不要把原图当成已生成的头图。
 export async function checkCover(client: PartnerClient, key: ProductCouponImageTaskParams) {
   const { brand_id, task_id, image_generation_type } = key
-  const result = await client.marketing.productCoupons.imageTasks.get({
+  const result = await client.marketing.partner.productCoupon.imageGenerationTasks.get({
     brand_id,
     task_id,
     image_generation_type,

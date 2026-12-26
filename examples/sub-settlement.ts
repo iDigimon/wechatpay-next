@@ -45,7 +45,7 @@ export async function submitSettlementChange(
     throw new Error('请核对开户银行及支行')
   if (!(await store.reserve(sub_mchid))) throw new Error('请核实已有申请，勿重复提交')
 
-  const { application_no } = await partner.subMerchants.settlement.modifySettlement(request)
+  const { application_no } = await partner.apply4sub.subMerchants.modifySettlement(request)
   // 保存后即可以原申请号恢复查询。避免将完整账号和户名写入任务记录或日志。
   await store.save({
     sub_mchid,
@@ -59,7 +59,7 @@ export async function submitSettlementChange(
 /** 从当前服务商的持久化记录获取申请号。审核通过后再核对生效账户及其独立的验证状态。 */
 export async function checkSettlementChange(partner: PartnerClient, saved: SavedApplication) {
   const { sub_mchid, application_no, account_type, firstTwo, lastTwo } = saved
-  const { settlement } = partner.subMerchants
+  const { subMerchants } = partner.apply4sub
   function check(row: Pick<SubSettlement, 'account_type' | 'account_number'>) {
     // 默认 V1 只暴露首尾各两位，掩码只能辅助核对，无法唯一识别账号。
     if (
@@ -69,11 +69,11 @@ export async function checkSettlementChange(partner: PartnerClient, saved: Saved
     )
       throw new ResponseValidationError('partner.subMerchants.settlement')
   }
-  const application = await settlement.getApplication({ sub_mchid, application_no })
+  const application = await subMerchants.application.get({ sub_mchid, application_no })
   check(application)
   // AUDITING 和未知状态继续等待，AUDIT_FAIL 先排查驳回原因。
   if (application.verify_result !== 'AUDIT_SUCCESS') return { application }
-  const current = await settlement.get({ sub_mchid })
+  const current = await subMerchants.settlement.get({ sub_mchid })
   check(current)
   return { application, current }
 }

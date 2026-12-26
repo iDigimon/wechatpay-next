@@ -67,12 +67,12 @@ const deny = async () => false
 
 test('品牌入驻核对主体和超管材料，拒绝冒用签名商户、非法证件及缺项', async () => {
   const { client, requests } = provider(() => reply(saved))
-  const { create, get, cancelApplyment } = client.brand.applications
+  const { create, get, cancelApplyment } = client.brand.applyments
   const admin = enrollment.admin_info!
   const refusal = provider(() =>
     reply({ code: 'PARAM_ERROR', message: admin.admin_name + admin.id_card_number }, 400),
   )
-  await assert.rejects(refusal.client.brand.applications.create(enrollment), (e: unknown) => {
+  await assert.rejects(refusal.client.brand.applyments.create(enrollment), (e: unknown) => {
     assert.ok(e instanceof APIError)
     const visible = JSON.stringify([e, e.message, refusal.observations])
     for (const value of [admin.admin_name, admin.id_card_number, enrollment.business_code])
@@ -129,7 +129,7 @@ test('品牌入驻核对主体和超管材料，拒绝冒用签名商户、非�
 })
 test('商标和标识的注册证与授权书分别校验，区分旧单图和多图，无商标可省略证明', async () => {
   const { client, requests } = provider(() => reply(saved))
-  const { create } = client.brand.applications
+  const { create } = client.brand.applyments
   const proof = enrollment.trademark.trademark_registration_certificate!
   const enough = {
     ...proof,
@@ -232,7 +232,7 @@ test('品牌入驻示例在断连时只按原编号补查，核对双号并按�
 
 test('名片配置按客服类型、分组上限与跳转方式检查，全量清空列表也可提交', async () => {
   const { client, requests } = provider(() => reply(example('cards.create').success))
-  const { create } = client.brand.cards
+  const { create } = client.brand.card.cardConfigs
   const items = draft.service_list!
   const service = items[1]!
   for (const customer_service_type of [
@@ -299,7 +299,10 @@ test('名片示例确认版本、续期预览二维码、核对定时时间与�
     { ...immediate, scheduled_publish_time: future },
     { ...immediate, ...saved },
   ])
-    await assert.rejects(client.brand.cards.publish(bad as never), RequestValidationError)
+    await assert.rejects(
+      client.brand.card.cardConfigs.publish(bad as never),
+      RequestValidationError,
+    )
   await assert.rejects(publishBrandCard(client, immediate, deny))
   for (const delta of [15 * 60_000, 91 * 86400_000])
     await assert.rejects(
@@ -329,7 +332,7 @@ test('交易连接规则区分四种场景，先核实生效状态再解除，�
   const { client, requests } = provider((req) =>
     req.method === 'GET' ? reply(current) : reply({ ...mini, business_code: undefined }),
   )
-  const { links } = client.brand.cards
+  const { cardLinks: links } = client.brand.card
   for (const bad of [
     { brand_id: 'BRAND' },
     { service_id: '1'.repeat(32) },
@@ -358,7 +361,7 @@ test('交易连接规则区分四种场景，先核实生效状态再解除，�
 })
 test('门店检查地址和营业时间，支持跨日、最多七段与免审字段更新', async () => {
   const { client, requests } = provider(() => reply(example('stores.update').success))
-  const { stores } = client.brand
+  const { brandStores: stores } = client.brand.partner.store
   const address = creating.store_address
   for (const bad of [
     {},

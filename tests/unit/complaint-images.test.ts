@@ -104,7 +104,7 @@ test('只从主备域名的原始图片路径提取媒体标识，拒绝重复�
         return reply({})
       },
     },
-  }).complaints.images
+  }).merchantService.images
   for (const media_id of [
     '',
     '.',
@@ -134,7 +134,7 @@ test('反馈图片独立限制 2 MiB，复用签名逻辑，禁止视频、PDF�
           return reply(response)
         },
       },
-    }).complaints.images
+    }).merchantService.images
     for (const filename of ['a.png', 'test.JPG', 'a.bmp'])
       assert.deepEqual(await upload({ filename, file: png }), response)
     await upload({ filename: 'x.jpg', file: Buffer.alloc(2 * 1024 * 1024) })
@@ -198,7 +198,7 @@ test('图片分块接收并保留原始字节，文件响应无签名也可读�
         },
       },
     })
-    const { data, response } = await client.complaints.images.download(params).withResponse()
+    const { data, response } = await client.merchantService.images.download(params).withResponse()
     assert.deepEqual(data, png)
     assert.equal(response.headers.get('content-type'), 'image/png')
     assert.equal(response.headers.get('request-id'), 'id-7')
@@ -221,14 +221,15 @@ test('返回签名头时必须校验二进制原文。图片例外不能用于 J
     'Content-Type': 'image/png',
   }
   let result = new Response(png, { headers })
-  const { images, get } = new WeChatPay({
+  const { images, complaintsV2 } = new WeChatPay({
     ...config,
     transport: {
       async send() {
         return result
       },
     },
-  }).complaints
+  }).merchantService
+  const { get } = complaintsV2
   assert.deepEqual(await images.download(params), png)
   for (result of [
     new Response(Buffer.concat([png, Buffer.of(0)]), { headers }),
@@ -281,7 +282,7 @@ test('图片下载限制声明和实际长度，超限和主动中止都会释�
       },
     })
     await assert.rejects(
-      client.complaints.images.download(params, { signal: controller.signal }),
+      client.merchantService.images.download(params, { signal: controller.signal }),
       reason === 'abort' ? AbortError : ResponseValidationError,
     )
     assert(cancelled)
@@ -331,7 +332,7 @@ test('投诉图片按文件头识别媒体类型，保留已验证的原始字�
           return new Response(bytes, { headers: type ? { 'content-type': type } : {} })
         },
       },
-    }).complaints
+    }).merchantService
     const { data, response } = await images.download(params).withResponse()
     assert.deepEqual(data, bytes)
     assert.equal(response.headers.get('content-type'), expected)
@@ -354,7 +355,7 @@ test('投诉下载只对显式允许的暂时故障重新签名，图片验证�
       },
     },
   })
-  const { download } = client.complaints.images
+  const { download } = client.merchantService.images
   assert.deepEqual(await download(params, { maxRetries: 1 }), png)
   assert.equal(nonces.size, 2)
   await assert.rejects(download(params, { maxRetries: 1 }), ResponseValidationError)

@@ -51,9 +51,9 @@ const remove = {
 }
 const owner = { creator_merchant_id: '1900000001', belong_merchant_id: '1900000001' }
 for (const client of [direct, partner]) {
-  const gifts = client.marketing.payGifts
-  gifts.create(input) satisfies APIPromise<PayGiftCreated>
-  gifts.create({
+  const gifts = client.marketing.payGiftActivity
+  gifts.uniqueThresholdActivity(input) satisfies APIPromise<PayGiftCreated>
+  gifts.uniqueThresholdActivity({
     activity_base_info: {
       ...base,
       delivery_purpose: 'JUMP_MINI_APP',
@@ -70,10 +70,17 @@ for (const client of [direct, partner]) {
       merchant_member_appid: 'wxGift',
     },
   })
-  gifts.get({ activity_id }) satisfies APIPromise<PayGiftActivity>
-  gifts.list({ offset: 0, limit: 100, award_type: 'BUSIFAVOR' }) satisfies APIPromise<PayGiftPage>
-  gifts.terminate({ activity_id }) satisfies APIPromise<PayGiftTerminated>
-  const page = gifts.goods.list({ activity_id, offset: 0 }) satisfies APIPromise<PayGiftGoodsPage>
+  gifts.activities.get({ activity_id }) satisfies APIPromise<PayGiftActivity>
+  gifts.activities.list({
+    offset: 0,
+    limit: 100,
+    award_type: 'BUSIFAVOR',
+  }) satisfies APIPromise<PayGiftPage>
+  gifts.activities.terminate({ activity_id }) satisfies APIPromise<PayGiftTerminated>
+  const page = gifts.activities.goods.list({
+    activity_id,
+    offset: 0,
+  }) satisfies APIPromise<PayGiftGoodsPage>
   page.then(({ data }) =>
     data?.map(
       ({ create_time, update_time }) => [create_time, update_time] satisfies [string, string],
@@ -85,12 +92,12 @@ for (const client of [direct, partner]) {
     update_time: '2025-10-01T09:00:00Z',
   }
   void missingTime
-  gifts.merchants.list({ activity_id }) satisfies APIPromise<PayGiftMerchantPage>
-  gifts.merchants.add(add) satisfies APIPromise<PayGiftMerchantsAdded>
-  gifts.merchants.remove(remove) satisfies APIPromise<PayGiftMerchantsRemoved>
+  gifts.activities.merchants.list({ activity_id }) satisfies APIPromise<PayGiftMerchantPage>
+  gifts.activities.merchants.add(add) satisfies APIPromise<PayGiftMerchantsAdded>
+  gifts.activities.merchants.delete(remove) satisfies APIPromise<PayGiftMerchantsRemoved>
   findPayGift(client, owner, input)
   updatePayGiftMerchants(client, { activity_id, ...owner }, add, async () => true)
-  gifts.create({
+  gifts.uniqueThresholdActivity({
     ...input,
     // @ts-expect-error 跳转小程序须有 AppID 和页面路径
     activity_base_info: {
@@ -99,9 +106,12 @@ for (const client of [direct, partner]) {
       mini_programs_appid: 'wxGift',
     },
   })
-  // @ts-expect-error 会员投放缺少商家会员 AppID
-  gifts.create({ ...input, advanced_setting: { delivery_user_category: 'DELIVERY_MEMBER_PERSON' } })
-  gifts.create({
+  gifts.uniqueThresholdActivity({
+    ...input,
+    // @ts-expect-error 会员投放缺少商家会员 AppID
+    advanced_setting: { delivery_user_category: 'DELIVERY_MEMBER_PERSON' },
+  })
+  gifts.uniqueThresholdActivity({
     ...input,
     advanced_setting: {
       delivery_user_category: 'DELIVERY_ALL_PERSON',
@@ -109,29 +119,32 @@ for (const client of [direct, partner]) {
       merchant_member_appid: 'wxGift',
     },
   })
-  gifts.create({
+  gifts.uniqueThresholdActivity({
     ...input,
     // @ts-expect-error 商家券支付模式限制暂不开放
     advanced_setting: { payment_mode: { payment_scene_list: ['APP_SCENE'] } },
   })
-  gifts.create({
+  gifts.uniqueThresholdActivity({
     ...input,
     // @ts-expect-error 商家券仅支持手动发券商户号
     award_send_rule: { ...rule, merchant_option: 'IN_SEVICE_COUPON_MERCHANT' },
   })
-  // @ts-expect-error 单张券只能填写一个奖品
-  gifts.create({ ...input, award_send_rule: { ...rule, award_list: [award, award] } })
-  gifts.create({
+  gifts.uniqueThresholdActivity({
+    ...input,
+    // @ts-expect-error 单张券只能填写一个奖品
+    award_send_rule: { ...rule, award_list: [award, award] },
+  })
+  gifts.uniqueThresholdActivity({
     ...input,
     // @ts-expect-error 礼包每个奖品均须缩略图
     award_send_rule: { ...rule, send_content: 'GIFT_PACKAGE', award_list: [card, card, award] },
   })
-  gifts.create({
+  gifts.uniqueThresholdActivity({
     ...input,
     // @ts-expect-error 礼包至少三件
     award_send_rule: { ...rule, send_content: 'GIFT_PACKAGE', award_list: [card, card] },
   })
-  gifts.create({
+  gifts.uniqueThresholdActivity({
     ...input,
     award_send_rule: {
       ...rule,
@@ -141,15 +154,15 @@ for (const client of [direct, partner]) {
     },
   })
   // @ts-expect-error 活动列表要求显式分页
-  gifts.list({ limit: 10 })
+  gifts.activities.list({ limit: 10 })
   // @ts-expect-error 无子商户请求字段
-  gifts.get({ activity_id, sub_mchid: '1900000002' })
+  gifts.activities.get({ activity_id, sub_mchid: '1900000002' })
   // @ts-expect-error 终止活动仅传活动号
-  gifts.terminate({ activity_id, terminate_time: base.end_time })
+  gifts.activities.terminate({ activity_id, terminate_time: base.end_time })
   // @ts-expect-error 不能用删除单号执行添加
-  gifts.merchants.add(remove)
+  gifts.activities.merchants.add(remove)
   // @ts-expect-error 不能用添加单号执行删除
-  gifts.merchants.remove(add)
+  gifts.activities.merchants.delete(add)
   // @ts-expect-error 指定商品须提供活动号
-  gifts.goods.list({ offset: 0, limit: 10 })
+  gifts.activities.goods.list({ offset: 0, limit: 10 })
 }

@@ -399,7 +399,7 @@ test('停车订单号复用扣费允许的符号，查询和签名保留同一�
       },
     },
   })
-  const order = await client.parking.orders.get({ out_trade_no: number })
+  const order = await client.vehicle.transactions.get({ out_trade_no: number })
   assert.equal(order.future_field, 'opaque')
 })
 

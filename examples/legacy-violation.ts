@@ -91,7 +91,7 @@ const limitationStates = new Set([
  * @see https://pay.weixin.qq.com/doc/v3/partner/4016550707.md
  */
 export async function reconcileViolations(
-  pay: PartnerClient,
+  client: PartnerClient,
   subMchId: string,
   signals: readonly ViolationSignal[],
 ) {
@@ -110,7 +110,7 @@ export async function reconcileViolations(
       codes.add(signal.businessCode)
     }
   }
-  const current = await pay.subMerchants.limitations.get({ sub_mchid: subMchId })
+  const current = await client.mchOperationManage.merchantLimitations.get({ sub_mchid: subMchId })
   const related = current.recovery_specifications?.filter(
     (item) => item.limitation_case_id && codes.has(item.limitation_case_id),
   )

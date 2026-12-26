@@ -17,13 +17,14 @@ export async function readEcommerceBalances(
     daysAgo > 90
   )
     throw new RangeError('请指定北京时间过去 90 天的账务日')
-  const balances = platform.ecommerce.balances
+  const merchantFund = platform.merchant.fund
+  const sellerFund = platform.ecommerce.fund
   const account_type = 'BASIC'
   // 即使日期或账户可省略，对账仍应显式指定。四个结果来自独立查询，实时值可能继续变化。
-  const platformNow = await balances.get({ account_type })
-  const platformEnd = await balances.dayEndBalance({ account_type, date })
-  const sellerNow = await balances.subMerchants.get({ sub_mchid, account_type })
-  const sellerEnd = await balances.subMerchants.endDayBalance({ sub_mchid, account_type, date })
+  const platformNow = await merchantFund.balance.get({ account_type })
+  const platformEnd = await merchantFund.dayEndBalance({ account_type, date })
+  const sellerNow = await sellerFund.balance.get({ sub_mchid, account_type })
+  const sellerEnd = await sellerFund.endDayBalance({ sub_mchid, account_type, date })
   return { platformNow, platformEnd, sellerNow, sellerEnd }
 }
 

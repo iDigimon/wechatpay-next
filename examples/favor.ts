@@ -30,7 +30,7 @@ export async function createFavorStock(
   if (!Number.isFinite(wait) || wait < 0 || wait > 365 * 86400000)
     throw new RangeError('批次须在未来 365 天内开始')
   if (!(await reserve(structuredClone(input)))) throw new Error('已有建券记录，请先核对原单')
-  return client.marketing.favor.stocks.create(input)
+  return client.marketing.favor.couponStocks(input)
 }
 
 export async function reviewFavorStock(client: Client, scope: FavorStockParams) {
@@ -69,7 +69,7 @@ export async function changeFavorStock(
 /** 按创建方、用户、批次筛选并核对原单号。若凭据缺失、已过期或结果不唯一，保留未决记录。 */
 export async function findGrantedCoupon(client: Client, input: FavorCouponSendParams) {
   const { openid, stock_creator_mchid, stock_id, out_request_no } = input
-  const { coupons } = client.marketing.favor
+  const { coupons } = client.marketing.favor.users
   const ids = new Set<string>()
   for (let offset = 0; offset < 3; offset++) {
     const page = await coupons.list({
@@ -110,7 +110,7 @@ export async function grantFavorCoupon(
   const request = structuredClone(input)
   if (!(await reserve(structuredClone(request)))) throw new Error('已发起领券，请先核对原单')
   try {
-    return await client.marketing.favor.coupons.send(request)
+    return await client.marketing.favor.users.coupons.send(request)
   } catch (error) {
     if (
       error instanceof TimeoutError ||

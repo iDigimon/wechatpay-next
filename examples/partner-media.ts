@@ -6,7 +6,7 @@ export async function uploadApplicationMaterial(
   kind: 'document' | 'video',
   material: PartnerMediaUploadParams,
 ) {
-  const { upload, videoUpload } = partner.media
+  const { upload, videoUpload } = partner.merchant.media
   const result = await (kind === 'video' ? videoUpload : upload)(material)
   return result.media_id
 }

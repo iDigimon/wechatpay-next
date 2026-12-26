@@ -236,7 +236,8 @@ test('先验签及核对原单，再解密抬头和每张发票。日志仅含�
   })
   const result = await readTitle(client, sub, applyId)
   assert.equal(result.email, 'demo@example.com')
-  const invoices = (await client.invoice.applications.get(key)).fapiao_information!
+  const invoices = (await client.newTaxControlFapiao.fapiaoApplications.get(key))
+    .fapiao_information!
   assert.equal(invoices[0]!.buyer_information.email, result.email)
   assert.equal(invoices[1]!.buyer_information.phone, '13900000002')
   assert.equal(logs.length, 2)
@@ -328,7 +329,7 @@ test('冲红和插卡逐张核对，保护非数电字段和折扣金额，拒�
     items: [line, { ...line, discount: true, amount: -100, tax_amount: -6, total_amount: -106 }],
   }
   const client = mock(async () => reply(null, 202))
-  const result = await client.invoice.applications
+  const result = await client.newTaxControlFapiao.fapiaoApplications
     .insertCards({ ...params, fapiao_card_information: [discounted, ...cards.slice(0, 4)] })
     .withResponse()
   assert.equal(result.data, undefined)

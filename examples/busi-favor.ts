@@ -21,14 +21,14 @@ export async function findMerchantCoupon(
   query: { openid: string; appid: string; creator_merchant: string; stock_id: string },
   send_request_no: string,
 ) {
-  const { coupons } = client.marketing.busiFavor
+  const { coupons } = client.marketing.busiFavor.users
   const { appid, openid, stock_id } = query
   for (let offset = 0; ; offset++) {
     const page = await coupons.list({ ...query, offset, limit: 20 })
     const rows = page.data ?? []
     const found = rows.find((c) => c.stock_id === stock_id && c.send_request_no === send_request_no)
     if (found?.coupon_code) {
-      const details = await coupons.get({ appid, openid, coupon_code: found.coupon_code })
+      const details = await coupons.appids.get({ appid, openid, coupon_code: found.coupon_code })
       if (
         details.coupon_code !== found.coupon_code ||
         details.belong_merchant !== found.belong_merchant ||

@@ -13,7 +13,7 @@ import type {
 declare const direct: WeChatPay
 declare const partner: PartnerClient
 const { issueGeneral, realEstateLeasing, issueRefinedOil, issuePassengerTransport } =
-  partner.invoice.applications
+  partner.newTaxControlFapiao.fapiaoApplications
 const buyer = { type: 'ORGANIZATION', name: '示例公司', taxpayer_id: 'TEST001' } as const
 const tx = { pay_channel: 'WECHAT_PAY', transaction_id: 'TX001', amount: 1000 } as const
 const input = { sub_mchid: '1900000101', fapiao_apply_id: 'A1', buyer_information: buyer }
@@ -70,7 +70,7 @@ issuePassengerTransport({
 }) satisfies APIPromise<void>
 
 // @ts-expect-error 普通商户不能代子商户开票
-direct.invoice.applications.issueGeneral(general)
+direct.newTaxControlFapiao.fapiaoApplications.issueGeneral(general)
 // @ts-expect-error 服务商必须指定开票子商户
 issueGeneral({
   fapiao_apply_id: 'A',

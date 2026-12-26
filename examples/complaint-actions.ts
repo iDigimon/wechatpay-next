@@ -38,7 +38,8 @@ export async function handleComplaint(
   const task = structuredClone(decision)
   const { complaint_id, complainted_mchid, user_complaint_times, jobId } = saved
   const owner = { complaint_id, complainted_mchid }
-  const { complaints } = 'partner' in channel ? channel.partner : channel.merchant
+  const client = 'partner' in channel ? channel.partner : channel.merchant
+  const { complaintsV2: complaints, images } = client.merchantService
   const current = await complaints.get({ complaint_id })
   const mchId = 'partner' in channel ? current.complainted_mchid : channel.mchId
   if (
@@ -63,7 +64,7 @@ export async function handleComplaint(
   let logId: string | undefined
   switch (task.kind) {
     case 'respond': {
-      const file = task.evidence && (await complaints.images.upload(task.evidence))
+      const file = task.evidence && (await images.upload(task.evidence))
       await complaints.response({
         ...owner,
         response_content: task.content,

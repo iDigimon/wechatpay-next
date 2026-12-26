@@ -14,7 +14,7 @@ import {
 // 每次入场分别登记唯一的 out_parking_no 并保存完整请求。网络结果不明时保留原单，
 // 后续若需重试，所有字段必须与首次记录一致。状态变更通知也要关联同一入场记录。
 export async function registerParking(client: WeChatPay, input: ParkingEntryCreateParams) {
-  const entry = await client.parking.entries.create(input)
+  const entry = await client.vehicle.parking.parkings.create(input)
   return entry
 }
 
@@ -26,7 +26,7 @@ export async function partnerParkingActivation(
   params: PartnerParkingServiceFindParams,
 ) {
   const input = structuredClone(params)
-  const service = await client.parking.services.find(input)
+  const service = await client.vehicle.parking.services.find(input)
   if (service.service_state !== 'OUT_SERVICE') return { service }
   return {
     service,
@@ -53,10 +53,10 @@ export async function requestParkingCharge(
     Date.parse(entry.start_time) !== Date.parse(info.start_time)
   )
     throw new Error('车牌服务或本次入场信息待核实')
-  const { orders } = client.parking
+  const { transactions: orders } = client.vehicle
   const { out_trade_no } = bill
   try {
-    const result = await orders.create(bill)
+    const result = await orders.parking(bill)
     return { accepted: result.trade_state === 'ACCEPTED', result }
   } catch (error) {
     if (!(error instanceof TimeoutError || error instanceof ConnectionError)) throw error
@@ -87,7 +87,7 @@ export async function checkPartnerParking(
   },
 ) {
   const { out_trade_no, sub_mchid } = saved
-  const result = await client.parking.orders.get({ out_trade_no, sub_mchid })
+  const result = await client.vehicle.transactions.get({ out_trade_no, sub_mchid })
   const info = result.parking_info
   if (
     info.parking_id !== saved.parking_id ||

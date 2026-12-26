@@ -9,7 +9,8 @@ import type {
 } from 'wechatpay-next'
 declare const client: WeChatPay
 declare const partner: PartnerClient
-const { stocks, coupons } = client.marketing.busiFavor
+const { stocks } = client.marketing.busiFavor
+const { coupons } = client.marketing.busiFavor.users
 const user = { openid: 'openA', appid: 'wxA' }
 const coupon_available_time = {
   available_begin_time: '2027-01-01T00:00:00Z',
@@ -30,8 +31,8 @@ const stock = {
 } satisfies BusiFavorStockCreateParams
 stocks.create(stock)
 partner.marketing.busiFavor.stocks.create({ ...stock, belong_merchant: '1900000109' })
-coupons.get({ ...user, coupon_code: 'code' }) satisfies APIPromise<BusiFavorCoupon>
-partner.marketing.busiFavor.coupons.list({
+coupons.appids.get({ ...user, coupon_code: 'code' }) satisfies APIPromise<BusiFavorCoupon>
+partner.marketing.busiFavor.users.coupons.list({
   ...user,
   creator_merchant: '123',
 }) satisfies APIPromise<BusiFavorCouponPage>
@@ -49,7 +50,7 @@ stocks.create({
 // @ts-expect-error 查询需说明调用方的商户角色
 coupons.list(user)
 // @ts-expect-error 商家券以券码查询
-coupons.get({ ...user, coupon_id: '001' })
+coupons.appids.get({ ...user, coupon_id: '001' })
 // @ts-expect-error 商家券由前端调起
 coupons.send(user)
 

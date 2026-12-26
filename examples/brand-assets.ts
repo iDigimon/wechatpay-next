@@ -12,8 +12,9 @@ export async function uploadBrandImage(
     file.byteLength > (usage === 'application' ? 5 : 2) * 1024 * 1024
   )
     throw new Error('不支持的图片类型或大小')
-  if (usage === 'application') return (await client.media.upload({ filename, file })).media_id
-  return (await client.marketing.media.imageUpload({ filename, file })).media_url
+  if (usage === 'application')
+    return (await client.merchant.media.upload({ filename, file })).media_id
+  return (await client.marketing.favor.media.imageUpload({ filename, file })).media_url
 }
 
 // 使用已核实的原收款商户号，避免省略 sub_mchid 获取整个服务商的账单。
@@ -24,7 +25,6 @@ export async function saveBrandSharingBill(
   bill_date: string,
   path: string,
 ) {
-  const { bills } = client
-  const bill = await bills.profitSharing({ sub_mchid, bill_date, tar_type: 'GZIP' })
-  return bills.downloadToFile(bill, path, { timeout: 120_000 })
+  const bill = await client.profitSharing.bills({ sub_mchid, bill_date, tar_type: 'GZIP' })
+  return client.bill.downloadToFile(bill, path, { timeout: 120_000 })
 }

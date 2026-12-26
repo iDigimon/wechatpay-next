@@ -78,7 +78,7 @@ for (const Client of [WeChatPay, PartnerClient]) {
     async () => {
       let calls = 0
       let answer: object = result
-      const { notifications } = new Client({
+      const { complaintNotifications: notifications } = new Client({
         ...config,
         transport: {
           async send() {
@@ -86,7 +86,7 @@ for (const Client of [WeChatPay, PartnerClient]) {
             return reply(answer)
           },
         },
-      }).complaints
+      }).merchantService
       for (const url of [
         null,
         '',
@@ -155,12 +155,12 @@ test('回调地址管理仅允许文档列出的身份，允许查询重试时 P
     'clearing',
     'platform',
   ] as const) {
-    const { notifications } = new PartnerClient({
+    const { complaintNotifications: notifications } = new PartnerClient({
       ...config,
       partnerType,
       transport,
       maxRetries: 2,
-    }).complaints
+    }).merchantService
     const expected = partnerType === 'platform' ? PermissionError : ConnectionError
     await assert.rejects(notifications.update({ url: changed }), expected)
     await assert.rejects(notifications.delete({}), expected)

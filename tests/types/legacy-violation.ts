@@ -13,7 +13,7 @@ import {
 } from '../../examples/legacy-violation.js'
 
 declare const notifications: Notifications
-declare const pay: PartnerClient
+declare const client: PartnerClient
 const request = {
   scenario: 'partner_legacy_violation',
   headers: {},
@@ -44,7 +44,7 @@ receiveLimitationSubscription(
   request,
   async () => 'duplicate',
 ) satisfies Promise<NotificationReply>
-const result = await reconcileViolations(pay, '1900000109', jobs)
+const result = await reconcileViolations(client, '1900000109', jobs)
 result.current.mchid satisfies string
 result.review satisfies ViolationSignal[]
 // @ts-expect-error 旧记录绑定后不可临时改绑。

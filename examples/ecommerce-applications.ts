@@ -59,7 +59,7 @@ export class ExampleEcommerceApplication {
     if (this.#submitted || this.#saved.applyment_id !== undefined || this.#saved.sub_mchid)
       throw new Error('申请已存在，请查原单')
     this.#submitted = true
-    const accepted = await this.platform.ecommerce.applications
+    const accepted = await this.platform.ecommerce.applyments
       .create(input)
       .catch((error: unknown) => {
         if (
@@ -79,7 +79,7 @@ export class ExampleEcommerceApplication {
   /** 先核对本地编号和商户归属。待签约时也可能已分配商户号，只有 FINISH 才完成入驻。 */
   async check() {
     const { out_request_no, applyment_id } = this.#saved
-    const row = await this.platform.ecommerce.applications.get(
+    const row = await this.platform.ecommerce.applyments.get(
       applyment_id === undefined ? { out_request_no } : { applyment_id },
     )
     const saved = this.#saved
@@ -105,7 +105,7 @@ export class ExampleEcommerceApplication {
     if (!revocable.has(row.applyment_state) || this.#revokeAttempted)
       throw new Error('当前申请不可撤销或已申请撤销')
     this.#revokeAttempted = true
-    const result = await this.platform.ecommerce.applications
+    const result = await this.platform.ecommerce.applyments
       .revoke({ applyment_id: row.applyment_id })
       .catch((error: unknown) => {
         if (!uncertain(error)) throw error

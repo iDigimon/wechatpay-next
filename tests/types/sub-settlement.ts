@@ -12,7 +12,9 @@ import type {
 
 declare const merchant: WeChatPay
 declare const partner: PartnerClient
-const { modifySettlement, get, getApplication } = partner.subMerchants.settlement
+const { modifySettlement } = partner.apply4sub.subMerchants
+const { get } = partner.apply4sub.subMerchants.settlement
+const { get: getApplication } = partner.apply4sub.subMerchants.application
 const sub_mchid = '1900000109'
 const account = { account_bank: '工商银行', account_number: '0123456789012345' }
 const request: SubSettlementModifyParams = {
@@ -43,7 +45,7 @@ const maskedName: string = (await application).account_name
 const finish: string | undefined = (await application).verify_finish_time
 void [current, maskedName, finish]
 // @ts-expect-error 直连客户端无特约商户管理接口
-merchant.subMerchants.settlement.get({ sub_mchid })
+merchant.apply4sub.subMerchants.settlement.get({ sub_mchid })
 // @ts-expect-error 不可使用进件时的 bank_account_type 枚举
 modifySettlement({ ...request, account_type: 'BANK_ACCOUNT_TYPE_PERSONAL' })
 // @ts-expect-error 必须指定本次修改的子商户号

@@ -183,7 +183,7 @@ test('商家券控制优惠规则、发放上限和展示图片，拒绝未开�
 test('用户券按商户关系过滤，拒绝跨用户、跨批次或券码、核销规则和状态不符的回包', async () => {
   let response: unknown
   let calls = 0
-  const { stocks, coupons } = new WeChatPay({
+  const { stocks, users } = new WeChatPay({
     ...config,
     transport: {
       async send() {
@@ -192,6 +192,7 @@ test('用户券按商户关系过滤，拒绝跨用户、跨批次或券码、�
       },
     },
   }).marketing.busiFavor
+  const { coupons } = users
   for (const params of [
     user,
     { ...query, creator_merchant: undefined },
@@ -227,7 +228,7 @@ test('用户券按商户关系过滤，拒绝跨用户、跨批次或券码、�
   ]) {
     response = { ...coupon, ...bad }
     await assert.rejects(
-      coupons.get({ ...user, coupon_code: coupon.coupon_code }),
+      coupons.appids.get({ ...user, coupon_code: coupon.coupon_code }),
       ResponseValidationError,
     )
   }

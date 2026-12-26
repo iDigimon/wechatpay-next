@@ -23,7 +23,7 @@ export async function submitBrandApplication(
 ) {
   const request = structuredClone(input)
   if (!(await reserve(structuredClone(request)))) throw new Error('请按原业务编号查询进度')
-  const { applications } = client.brand
+  const { applyments: applications } = client.brand
   try {
     return await applications.create(request)
   } catch (error) {
@@ -46,7 +46,7 @@ export async function submitBrandApplication(
 /** 首次按原业务编号查单。已有申请单号时亦可按单号查，核对两种标识后再绑定品牌。 */
 export async function reviewBrandApplication(client: PartnerClient, saved: Saved) {
   const { applyment_id, business_code } = saved
-  const state = await client.brand.applications.get({ applyment_id })
+  const state = await client.brand.applyments.get({ applyment_id })
   if (state.business_code !== business_code) throw new Error('品牌申请与业务编号不符')
   // 管理员授权二维码含敏感凭证，按权限展示给该申请的管理员，禁止写入日志。
   return state.applyment_state === 'APPLYMENT_STATE_FINISH'
@@ -72,7 +72,7 @@ export async function cancelBrandApplication(
   )
     throw new Error('当前状态不适合撤销，需复核申请')
   if (!(await claim({ applyment_id, business_code }))) throw new Error('未获得撤销授权或申请已处理')
-  const receipt = await client.brand.applications.cancelApplyment({ business_code })
+  const receipt = await client.brand.applyments.cancelApplyment({ business_code })
   if (receipt.applyment_id !== applyment_id) throw new Error('撤销结果与原申请不符')
   return receipt
 }

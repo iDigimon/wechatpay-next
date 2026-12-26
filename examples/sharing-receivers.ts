@@ -1,8 +1,8 @@
 import type { PartnerClient, WeChatPay } from 'wechatpay-next'
 
 /** 从已核准的供应商档案取值。全称按明文传入 SDK，不要记录请求或响应中的姓名。 */
-export async function addSupplier(pay: WeChatPay, account: string, name: string) {
-  await pay.profitSharing.receivers.add({
+export async function addSupplier(client: WeChatPay, account: string, name: string) {
+  await client.profitSharing.receivers.add({
     type: 'MERCHANT_ID',
     account,
     name,

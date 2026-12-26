@@ -53,17 +53,17 @@ function sequence(...responses: unknown[]) {
     },
     transport,
   })
-  return { platform, calls, logs, transport, api: platform.ecommerce.overseas }
+  return { platform, calls, logs, transport, api: platform.fundsToOversea }
 }
 
 test('跨境付款仅限平台商户，签名请求不注入应用标识，日志不含订单、收款人和物流明细', async () => {
   const { api, transport, calls, logs } = sequence(accepted)
-  const provider = new PartnerClient({ ...config, transport }).ecommerce.overseas
-  await assert.rejects(provider.availableAbroadAmounts(payment), PermissionError)
-  await assert.rejects(provider.create(input), PermissionError)
-  await assert.rejects(provider.get(key), PermissionError)
+  const provider = new PartnerClient({ ...config, transport }).fundsToOversea
+  await assert.rejects(provider.transactions.availableAbroadAmounts(payment), PermissionError)
+  await assert.rejects(provider.orders.create(input), PermissionError)
+  await assert.rejects(provider.orders.get(key), PermissionError)
   assert.equal(calls.length, 0)
-  assert.deepEqual(await api.create(input), accepted)
+  assert.deepEqual(await api.orders.create(input), accepted)
   const sent = calls[0]!
   verifyRequest(sent)
   assert.deepEqual(JSON.parse(sent.body!.toString()), input)
@@ -87,20 +87,20 @@ test('额度与出境单分别允许 32、64 位二级商户号，均不能使�
   )
   for (const id of [config.mchId, '123abc', '9'.repeat(65)]) {
     await assert.rejects(
-      api.availableAbroadAmounts({ ...payment, sub_mchid: id }),
+      api.transactions.availableAbroadAmounts({ ...payment, sub_mchid: id }),
       RequestValidationError,
     )
-    await assert.rejects(api.create({ ...input, sub_mchid: id }), RequestValidationError)
-    await assert.rejects(api.get({ ...key, sub_mchid: id }), RequestValidationError)
+    await assert.rejects(api.orders.create({ ...input, sub_mchid: id }), RequestValidationError)
+    await assert.rejects(api.orders.get({ ...key, sub_mchid: id }), RequestValidationError)
   }
   await assert.rejects(
-    api.availableAbroadAmounts({ ...payment, sub_mchid: id32 + '1' }),
+    api.transactions.availableAbroadAmounts({ ...payment, sub_mchid: id32 + '1' }),
     RequestValidationError,
   )
   assert.equal(calls.length, 0)
-  await api.availableAbroadAmounts({ ...payment, sub_mchid: id32 })
-  await api.create({ ...input, sub_mchid: id64 })
-  await api.get({ ...key, sub_mchid: id64 })
+  await api.transactions.availableAbroadAmounts({ ...payment, sub_mchid: id32 })
+  await api.orders.create({ ...input, sub_mchid: id64 })
+  await api.orders.get({ ...key, sub_mchid: id64 })
   assert.equal(calls.length, 3)
 })
 
@@ -109,7 +109,7 @@ test('跨境付款请求按接口分别限制标识长度，拒绝非法金额�
   const goods = (patch: object) => [{ ...goods_info[0]!, ...patch }]
   for (const id of ['.', '..', '/x', 'A B', 'x'.repeat(33)])
     await assert.rejects(
-      api.availableAbroadAmounts({ ...payment, transaction_id: id }),
+      api.transactions.availableAbroadAmounts({ ...payment, transaction_id: id }),
       RequestValidationError,
     )
   for (const patch of [
@@ -120,8 +120,8 @@ test('跨境付款请求按接口分别限制标识长度，拒绝非法金额�
     { out_order_id: 'x'.repeat(65) },
     { mchid: config.mchId },
   ]) {
-    await assert.rejects(api.get({ ...key, ...patch }), RequestValidationError)
-    await assert.rejects(api.create({ ...input, ...patch }), RequestValidationError)
+    await assert.rejects(api.orders.get({ ...key, ...patch }), RequestValidationError)
+    await assert.rejects(api.orders.create({ ...input, ...patch }), RequestValidationError)
   }
   for (const patch of [
     { amount: 0 },
@@ -143,9 +143,9 @@ test('跨境付款请求按接口分别限制标识长度，拒绝非法金额�
     { express_info: undefined },
     { express_info: { courier_number: 'T001' } },
   ])
-    await assert.rejects(api.create({ ...input, ...patch } as never), RequestValidationError)
+    await assert.rejects(api.orders.create({ ...input, ...patch } as never), RequestValidationError)
   assert.equal(calls.length, 0)
-  await api.create({
+  await api.orders.create({
     ...input,
     transaction_id: 'x'.repeat(64),
     goods_info: Array(10).fill(goods_info[0]),
@@ -173,14 +173,14 @@ test('预售按定金、尾款区分关联单和物流，定金低于千元且�
     { ...balance, presale_info: { ...b, deposit_transaction_id: balance.transaction_id } },
     { ...balance, presale_info: { ...b, balance_transaction_id: 'T02' } },
   ])
-    await assert.rejects(api.create(invalid as never), RequestValidationError)
+    await assert.rejects(api.orders.create(invalid as never), RequestValidationError)
   assert.equal(calls.length, 0)
-  await api.create({ ...deposit, presale_info: { ...d, total_amount: 5000 } })
+  await api.orders.create({ ...deposit, presale_info: { ...d, total_amount: 5000 } })
 })
 
 test('额度可为零，申请与查询响应须匹配原支付单、商户出境单、商户及手续费承担方', async () => {
   const zero = { transaction_id, available_abroad_amount: 0, future: true }
-  assert.deepEqual(await sequence(zero).api.availableAbroadAmounts(payment), zero)
+  assert.deepEqual(await sequence(zero).api.transactions.availableAbroadAmounts(payment), zero)
   for (const patch of [
     { transaction_id: '4202' },
     { sub_mchid: '1902' },
@@ -189,14 +189,20 @@ test('额度可为零，申请与查询响应须匹配原支付单、商户出�
     { sp_mchid: '1903' },
   ]) {
     await assert.rejects(
-      sequence({ ...available, ...patch }).api.availableAbroadAmounts(payment),
+      sequence({ ...available, ...patch }).api.transactions.availableAbroadAmounts(payment),
       ResponseValidationError,
     )
-    await assert.rejects(sequence({ ...success, ...patch }).api.get(key), ResponseValidationError)
+    await assert.rejects(
+      sequence({ ...success, ...patch }).api.orders.get(key),
+      ResponseValidationError,
+    )
   }
   for (const n of [-1, 0.5, 2 ** 53])
     await assert.rejects(
-      sequence({ ...available, available_abroad_amount: n }).api.availableAbroadAmounts(payment),
+      sequence({
+        ...available,
+        available_abroad_amount: n,
+      }).api.transactions.availableAbroadAmounts(payment),
       ResponseValidationError,
     )
   for (const patch of [
@@ -208,7 +214,7 @@ test('额度可为零，申请与查询响应须匹配原支付单、商户出�
     { charge_account_type: 'CASH' },
   ])
     await assert.rejects(
-      sequence({ ...accepted, ...patch }).api.create(input),
+      sequence({ ...accepted, ...patch }).api.orders.create(input),
       ResponseValidationError,
     )
 })
@@ -237,18 +243,18 @@ test('购汇结果按状态验证汇率、外币金额、时间、原因和实�
     { ...success, departure_amount: deducted.departure_amount },
     { ...deducted, fee: 1 },
   ])
-    await assert.rejects(sequence(row).api.get(key), ResponseValidationError)
+    await assert.rejects(sequence(row).api.orders.get(key), ResponseValidationError)
   for (const row of [accepted, failed, success, deducted, { ...success, charge_mchid: sub_mchid }])
-    assert.deepEqual(await sequence(row).api.get(key), row)
+    assert.deepEqual(await sequence(row).api.orders.get(key), row)
 })
 
 test('申请断线不重放，查询可按配置重试', async () => {
   const lost = new ConnectionError('overseas', true)
   const { calls, api } = sequence(lost, lost, available, lost, success)
-  await assert.rejects(api.create(input), ConnectionError)
+  await assert.rejects(api.orders.create(input), ConnectionError)
   assert.equal(calls.length, 1)
-  await api.availableAbroadAmounts(payment)
-  await api.get(key)
+  await api.transactions.availableAbroadAmounts(payment)
+  await api.orders.get(key)
   assert.deepEqual(
     calls.map((c) => c.method),
     ['POST', 'GET', 'GET', 'GET', 'GET'],

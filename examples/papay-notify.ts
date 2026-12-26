@@ -42,12 +42,12 @@ export class ExamplePapayCycle {
   }
 
   /** 使用本商户的 V3 凭据。通知成功只表示已下发提醒。 */
-  async notify(pay: WeChatPay, current: CurrentCycle, now = new Date()) {
+  async notify(client: WeChatPay, current: CurrentCycle, now = new Date()) {
     this.#check(current)
     const today = beijingDay(now)
     if (this.#attempted) throw new Error('本周期已有通知申请，请核实原通知')
     this.#attempted = true
-    await pay.papay.notify(this.#notice)
+    await client.papay.contracts.notify(this.#notice)
     this.#noticeDay = today
   }
 

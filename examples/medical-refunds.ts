@@ -27,7 +27,7 @@ function confirmedRefund(order: MedicalOrder | PartnerMedicalOrder, record: Reve
 // 已按商户、原单和退款单号建唯一索引。验签通过的 204 表示同步成功。
 // 超时记录待核对状态，按 mix_trade_no 查询医保分项状态，不自动重发。
 export function notifyMedicalRefund(client: WeChatPay, order: MedicalOrder, record: Reversal) {
-  return client.medical.refunds.notify(confirmedRefund(order, record))
+  return client.medIns.refunds.notify(confirmedRefund(order, record))
 }
 
 // 合作伙伴从可信本地账本确定医疗机构，不使用来路未明的子商户号。
@@ -38,5 +38,5 @@ export function notifyPartnerMedicalRefund(
 ) {
   const { sub_mchid, ...reversal } = record
   if (order.sub_mchid !== sub_mchid) throw new Error('医疗机构与原单不符')
-  return client.medical.refunds.notify({ ...confirmedRefund(order, reversal), sub_mchid })
+  return client.medIns.refunds.notify({ ...confirmedRefund(order, reversal), sub_mchid })
 }

@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { join } from 'node:path'
 import ts from 'typescript'
+import { v3Members, v3Paths } from './v3-paths.mjs'
 
 /**
  * 用有效的消费端代码检查已安装包的类型提示。
@@ -25,28 +26,28 @@ declare const selector: SDK.TransactionGetParams
 declare const close: SDK.TransactionCloseParams
 void [source.amount, promotion.amount, selector.out_trade_no, close.out_trade_no]
 const app=new SDK.WeChatPay(config)
-app.transactions({ transaction_id: 'TX' }).then(byId=>byId.transaction_id)
-void app.transactions.close
+app.pay.transactions({ transaction_id: 'TX' }).then(byId=>byId.transaction_id)
+void app.pay.transactions.close
 declare const jsapiOrder: SDK.JsapiPrepayParams
-app.transaction.jsapi(jsapiOrder).then(prepared=>prepared.prepay_id)
+app.pay.transactions.jsapi(jsapiOrder).then(prepared=>prepared.prepay_id)
 declare const h5Order: SDK.H5PrepayParams
-app.transaction.h5(h5Order).then(redirect=>redirect.h5_url)
-const call=app.transactions({ out_trade_no: 'X' }, { timeout: 500 })
+app.pay.transactions.h5(h5Order).then(redirect=>redirect.h5_url)
+const call=app.pay.transactions({ out_trade_no: 'X' }, { timeout: 500 })
 call.withResponse().then(({data})=>data.trade_state)
-app.bills.tradeBill({bill_date:'2026-10-01'})
-app.bills.profitSharing({ bill_date:'2026-10-01' })
+app.bill.tradeBill({bill_date:'2026-10-01'})
+app.profitSharing.bills({ bill_date:'2026-10-01' })
 app.profitSharing.receivers.delete({ type:'MERCHANT_ID',account:'1900000123' })
-app.profitSharing.returns.get({ out_return_no:'R1',out_order_no:'S1' })
-void app.combineTransaction.native
+app.profitSharing.returnOrders.get({ out_return_no:'R1',out_order_no:'S1' })
+void app.combineTransactions.native
 app.combineTransactions({ combine_out_trade_no:'X' }).then(combined=>combined.sub_orders)
 void app.combineTransactions.close
-app.transferBatches.get({out_batch_no:'B1',need_query_detail:false}).then(batch=>batch.transfer_batch)
-app.transferBatches.receipts.get({out_batch_no:'B1'}).then(batchFile=>batchFile.download_url)
+app.transfer.batches.get({out_batch_no:'B1',need_query_detail:false}).then(batch=>batch.transfer_batch)
+app.transfer.billReceipt.get({out_batch_no:'B1'}).then(batchFile=>batchFile.download_url)
 app.frontend.chooseWXPay({prepay_id:'p'}).then(jsSdk=>jsSdk.timestamp)
-app.transfers.get({ out_bill_no:'TR1' }).then(bill=>bill.state)
-app.papay.notify({ contract_id:'123',estimated_amount:{ amount:75 } })
-app.transfers.authorizations.get({ out_authorization_no:'AUTH1' })
-app.transfers.receipts.get({ transfer_bill_no:'WX1' }).then(receipt=>receipt.download_url)
+app.fundApp.mchTransfer.transferBills.get({ out_bill_no:'TR1' }).then(bill=>bill.state)
+app.papay.contracts.notify({ contract_id:'123',estimated_amount:{ amount:75 } })
+app.fundApp.mchTransfer.userConfirmAuthorization.get({ out_authorization_no:'AUTH1' })
+app.fundApp.mchTransfer.elecSign.get({ transfer_bill_no:'WX1' }).then(receipt=>receipt.download_url)
 const confirmation=app.frontend.transfer({ channel:'jsapi', package_info:'AB+/=' })
 void confirmation.package
 const notify=new C.Notifications(trust)
@@ -58,117 +59,117 @@ notify.parse({scenario:'transfer_authorization',rawBody:Buffer.alloc(0),headers:
 })
 const partner=new SDK.PartnerClient(config)
 void partner.frontend.payment
-void [app.refunds.create, partner.refunds.create]
-partner.transactions({ sub_mchid: '123', transaction_id: 'TX' }).then(order=>order.sp_mchid)
+void [app.refund.domestic.refunds.create, partner.refund.domestic.refunds.create]
+partner.pay.partner.transactions({ sub_mchid: '123', transaction_id: 'TX' }).then(order=>order.sp_mchid)
 notify.parse({scenario:'partner_payment',rawBody:Buffer.alloc(0),headers:{}}).then(ev=>ev.plaintext.sub_mchid)
-partner.bills.profitSharing({ bill_date:'2026-10-01',sub_mchid:'123' })
+partner.profitSharing.bills({ bill_date:'2026-10-01',sub_mchid:'123' })
 partner.profitSharing.receivers.delete({ type:'MERCHANT_ID',account:'1900000123',sub_mchid:'123' })
-partner.profitSharing.returns.get({ out_return_no:'R1',out_order_no:'S1',sub_mchid:'123' })
+partner.profitSharing.returnOrders.get({ out_return_no:'R1',out_order_no:'S1',sub_mchid:'123' })
 partner.profitSharing.merchantConfigs({ sub_mchid:'123' }).then(ratio=>ratio.max_ratio)
-partner.media.upload({ filename:'proof.jpg',file:new Uint8Array(1) }).then(upload=>upload.media_id)
-partner.banks.branches({ bank_alias_code:'1000009561',city_code:110100,limit:10 }).then(branches=>branches.count)
-partner.subMerchants.applications.get({ business_code:'TEST123' }).then(sub=>sub.applyment_state)
-partner.subMerchants.settlement.get({ sub_mchid:'123' }).then(account=>account.verify_result)
+partner.merchant.media.upload({ filename:'proof.jpg',file:new Uint8Array(1) }).then(upload=>upload.media_id)
+partner.capital.capitalLhh.banks.branches({ bank_alias_code:'1000009561',city_code:110100,limit:10 }).then(branches=>branches.count)
+partner.applyment4sub.applyment.get({ business_code:'TEST123' }).then(sub=>sub.applyment_state)
+partner.apply4sub.subMerchants.settlement.get({ sub_mchid:'123' }).then(account=>account.verify_result)
 const platform = new SDK.PartnerClient({...config,partnerType:'platform'})
 app.marketing.favor.stocks.get({ stock_id:'9999',stock_creator_mchid:'123' }).then(s=>s.stock_id)
 void partner.marketing.favor.stocks.items
-partner.marketing.favor.flows.useFlow({stock_id:'9999'}).then(f=>partner.marketing.favor.flows.download(f))
-app.marketing.media.imageUpload({ filename:'demo.png',file:new Uint8Array(1) }).then(r=>r.media_url)
+partner.marketing.favor.stocks.useFlow({stock_id:'9999'}).then(f=>partner.marketing.favor.stocks.download(f))
+app.marketing.favor.media.imageUpload({ filename:'demo.png',file:new Uint8Array(1) }).then(r=>r.media_url)
 partner.marketing.partnerships.build({ idempotency_key:'part01',partner:{type:'MERCHANT',merchant_id:'123'},authorized_data:{business_type:'FAVOR_STOCK',stock_id:'990'} }).then(r=>r.state)
-app.marketing.busiFavor.coupons.get({ coupon_code:'CODE',appid:'wxA',openid:'op1' }).then(c=>c.coupon_state)
-partner.businessCircle.getAuthorization({ sub_mchid:'123',appid:'wxA',openid:'op1' })
-partner.marketing.goldPlan.changeGoldPlanStatus({sub_mchid:'100',operation_type:'OPEN'})
-partner.marketing.deliveryPlans.list({brand_id:'123'}).then(r=>r.plan_list?.[0]?.plan_id)
-partner.marketing.deliveryPlans.callbacks.set({notify_url:'https://example.com/cb'})
-partner.marketing.productCoupons.get({brand_id:'123',product_coupon_id:'p1'}).then(r=>r.usage_mode)
-partner.invoice.merchants.checkStatus({sub_mchid:'1900000109'})
-void partner.invoice.titles.titleUrl
-partner.invoice.applications.get({sub_mchid:'1900000109',fapiao_apply_id:'INV01'})
-partner.invoice.files.get({sub_mchid:'1900000109',fapiao_apply_id:'INV01'})
+app.marketing.busiFavor.users.coupons.appids.get({ coupon_code:'CODE',appid:'wxA',openid:'op1' }).then(c=>c.coupon_state)
+partner.businessCircle.userAuthorizations({ sub_mchid:'123',appid:'wxA',openid:'op1' })
+partner.goldPlan.merchants.changeGoldPlanStatus({sub_mchid:'100',operation_type:'OPEN'})
+partner.marketing.partner.deliveryPlan.deliveryPlans.deliveryPlans({brand_id:'123'}).then(r=>r.plan_list?.[0]?.plan_id)
+partner.marketing.partner.deliveryPlan.notifyUrl({notify_url:'https://example.com/cb'})
+partner.marketing.partner.productCoupon.productCoupons.get({brand_id:'123',product_coupon_id:'p1'}).then(r=>r.usage_mode)
+partner.newTaxControlFapiao.merchant.checkStatus({sub_mchid:'1900000109'})
+void partner.newTaxControlFapiao.userTitle.titleUrl
+partner.newTaxControlFapiao.fapiaoApplications.get({sub_mchid:'1900000109',fapiao_apply_id:'INV01'})
+partner.newTaxControlFapiao.fapiaoApplications.fapiaoFiles.get({sub_mchid:'1900000109',fapiao_apply_id:'INV01'})
 declare const downloadOptions: SDK.InvoiceDownloadOptions
 downloadOptions.maxDownloadBytes
-app.medical.orders.get({mix_trade_no:'M1'}).then(r=>r.med_ins_pay_status)
-partner.medical.orders.get({sub_mchid:'1900000002',out_trade_no:'TRADE1'}).then(r=>r.sub_appid)
+app.medIns.orders.get({mix_trade_no:'M1'}).then(r=>r.med_ins_pay_status)
+partner.medIns.orders.get({sub_mchid:'1900000002',out_trade_no:'TRADE1'}).then(r=>r.sub_appid)
 declare const refundNotice: SDK.MedicalRefundNotifyParams
-app.medical.refunds.notify(refundNotice)
-partner.medical.refunds.notify({...refundNotice,sub_mchid:'1900000111'})
+app.medIns.refunds.notify(refundNotice)
+partner.medIns.refunds.notify({...refundNotice,sub_mchid:'1900000111'})
 SDK.medicalPaymentLaunch({channel:'miniapp',mix_pay_type:'INSURANCE_ONLY',mix_trade_no:'M1'}).mixTradeNo
-app.payScore.orders.create
-partner.payScore.refunds.create({sub_mchid:'1111',transaction_id:'WX123456',out_refund_no:'R1234',amount:{refund:1,total:1}})
-app.mobilePlus.contracts.presign
+app.payScore.serviceOrder.create
+partner.refund.domestic.refunds.payScore.create({sub_mchid:'1111',transaction_id:'WX123456',out_refund_no:'R1234',amount:{refund:1,total:1}})
+app.mobilePlus.contract.presign
 partner.mobilePlus.orders.get
-app.parking.orders.get
-partner.parking.reminders.applications.create
+app.vehicle.transactions.get
+partner.parking.reminders.application.create
 platform.parking.reminders.parkingFee({out_serial_number:'P1'}).then(r=>r.parking_state)
 SDK.payScoreConfirmLaunch({channel:'miniapp',package:'token'})
 declare const parkingFee:C.ParkingFeeConfig
 new C.ParkingFeeResponder(parkingFee).respond({headers:{},rawBody:Buffer.alloc(0)},event=>({code:'FAIL',message:event.plaintext.out_serial_number}))
-partner.marketing.productCoupons.stocks.associatedStores
-partner.marketing.productCoupons.media.uploadImage
-partner.marketing.productCoupons.stockBundles
-partner.marketing.productCoupons.users.confirm
-partner.marketing.productCoupons.userBundles.preSendCouponBundle
-partner.marketing.productCoupons.imageTasks.get({brand_id:'123',task_id:'task_01',image_generation_type:'CUT_OUT'})
+partner.marketing.partner.productCoupon.productCoupons.stocks.associatedStores
+partner.marketing.partner.productCoupon.media.uploadImage
+partner.marketing.partner.productCoupon.productCoupons.stockBundles
+partner.marketing.partner.productCoupon.users.coupons.confirm
+partner.marketing.partner.productCoupon.users.preSendCouponBundle
+partner.marketing.partner.productCoupon.imageGenerationTasks.get({brand_id:'123',task_id:'task_01',image_generation_type:'CUT_OUT'})
 SDK.productCouponReceiveLaunch({token:'token_1'})
 SDK.productCouponUseLaunch({couponCode:'CODE',stockId:'1',authState:'verified'})
-partner.brand.applications.get({business_code:'brand_001'})
-partner.brand.authorities.get({brand_id:'123'})
-partner.brand.stores.get({brand_id:'123',store_id:'100'})
-partner.brand.cards.links.get({brand_id:'123',business_code:'link1'})
+partner.brand.applyments.get({business_code:'brand_001'})
+partner.brandBasic.partner.brands.productAuthorities.get({brand_id:'123'})
+partner.brand.partner.store.brandStores.get({brand_id:'123',store_id:'100'})
+partner.brand.card.cardLinks.get({brand_id:'123',business_code:'link1'})
 partner.brand.profitSharing.brandConfigs({brand_mchid:'1001'}).then(r=>r.max_ratio)
-partner.brand.profitSharing.returns.get({sub_mchid:'1002',out_return_no:'R1',order_id:'S1'})
-partner.brand.members.preAuthTokens.create({brand_id:'123',card_id:'C1',openid:'op1'}).then(SDK.brandMemberLaunch)
-partner.brand.members.userCards.list({brand_id:'123',openid:'op1',offset:0,limit:10})
-partner.brand.members.points
-partner.brand.members.cards
-partner.brand.members.feeds
-app.marketing.memberCards.setRights({card_id:'C1',code:'C2',out_request_no:'R01',bonus_value:1})
+partner.brand.profitSharing.returnOrders.get({sub_mchid:'1002',out_return_no:'R1',order_id:'S1'})
+partner.brand.partner.cardMember.preAuthTokens.create({brand_id:'123',card_id:'C1',openid:'op1'}).then(SDK.brandMemberLaunch)
+partner.brand.partner.cardMember.userCards.list({brand_id:'123',openid:'op1',offset:0,limit:10})
+partner.brand.partner.cardMember.userPoints
+partner.brand.partner.cardMember.cards
+partner.brand.partner.cardMember.userFeeds
+app.marketing.memberCardOpen.cards.codes.rights({card_id:'C1',code:'C2',out_request_no:'R01',bonus_value:1})
 SDK.brandMemberAttach({card_id:'C1',cell:'1_400'})
 app.smartGuide.guides.update({ guide_id:'A1',name:'张三' })
 notify.parse({scenario:'partner_favor_use',rawBody:Buffer.alloc(0),headers:{}}).then(ev=>ev.plaintext.stock_id)
 notify.acknowledgeBusinessCircle()
-platform.ecommerce.withdrawals.subMerchants.get({ sub_mchid:'123',out_request_no:'WD1' })
-platform.ecommerce.withdrawals.dayEnd.create({ calculate_amount_type:'ONLY_DAY_END_BALANCE',sub_mchid:'123',out_request_no:'WD2' })
-platform.ecommerce.overseas.create({ out_order_id:'O1',sub_mchid:'123',transaction_id:'TX1',amount:1,foreign_currency:'USD',goods_info:[{goods_name:'茶',goods_category:'饮品',goods_unit_price:1,goods_quantity:1}],seller_info:{oversea_business_name:'品牌',oversea_shop_name:'商店',seller_id:'S1'},payee_info:{payee_id:'P1'},express_info:{courier_number:'123',express_company_name:'物流'} })
-platform.ecommerce.balances.subMerchants.endDayBalance({ date:'2026-11-04',sub_mchid:'123'}).then(r=>r.available_amount)
-platform.ecommerce.withdrawals.get({withdraw_id:'W1'}).then(r=>r.status)
-platform.ecommerce.bills.subMerchantFundFlow({ account_type:'ALL',bill_date:'2026-11-04',algorithm:'AEAD_AES_256_GCM'}).then(b=>platform.ecommerce.bills.download(b))
-platform.ecommerce.overseas.availableAbroadAmounts({sub_mchid:'123',transaction_id:'TX1'}).then(r=>r.available_abroad_amount)
+platform.ecommerce.fund.withdraw.get({ sub_mchid:'123',out_request_no:'WD1' })
+platform.platSolution.ecommerce.withdraw.dayEndBalanceWithdraw.create({ calculate_amount_type:'ONLY_DAY_END_BALANCE',sub_mchid:'123',out_request_no:'WD2' })
+platform.fundsToOversea.orders.create({ out_order_id:'O1',sub_mchid:'123',transaction_id:'TX1',amount:1,foreign_currency:'USD',goods_info:[{goods_name:'茶',goods_category:'饮品',goods_unit_price:1,goods_quantity:1}],seller_info:{oversea_business_name:'品牌',oversea_shop_name:'商店',seller_id:'S1'},payee_info:{payee_id:'P1'},express_info:{courier_number:'123',express_company_name:'物流'} })
+platform.ecommerce.fund.endDayBalance({ date:'2026-11-04',sub_mchid:'123'}).then(r=>r.available_amount)
+platform.merchant.fund.withdraw.get({withdraw_id:'W1'}).then(r=>r.status)
+platform.ecommerce.bill.fundFlowBill({ account_type:'ALL',bill_date:'2026-11-04',algorithm:'AEAD_AES_256_GCM'}).then(b=>platform.ecommerce.bill.download(b))
+platform.fundsToOversea.transactions.availableAbroadAmounts({sub_mchid:'123',transaction_id:'TX1'}).then(r=>r.available_abroad_amount)
 notify.parse({scenario:'partner_ecommerce_withdrawal',rawBody:Buffer.alloc(0),headers:{}}).then(ev=>ev.plaintext.withdraw_id)
-platform.ecommerce.transaction.jsapi({sub_mchid:'123',out_trade_no:'ITEM11',description:'茶',amount:{total:20},notify_url:'https://test.example/notify',payer:{sp_openid:'O'}, settle_info:{profit_sharing:true,subsidy_amount:10}})
-platform.ecommerce.transactions.close({ sub_mchid:'123',out_trade_no:'ITEM11' })
-void platform.ecommerce.combineTransaction.jsapi
-void platform.ecommerce.combineTransactions.close
-platform.ecommerce.combineTransactions({ combine_out_trade_no:'TX0001' }).then(b=>b.sub_orders)
-platform.ecommerce.profitSharing.amounts({ transaction_id:'TX1' }).then(r=>r.unsplit_amount)
+platform.pay.partner.transactions.ecommerce.jsapi({sub_mchid:'123',out_trade_no:'ITEM11',description:'茶',amount:{total:20},notify_url:'https://test.example/notify',payer:{sp_openid:'O'}, settle_info:{profit_sharing:true,subsidy_amount:10}})
+platform.pay.partner.transactions.ecommerce.close({ sub_mchid:'123',out_trade_no:'ITEM11' })
+void platform.combineTransactions.ecommerce.jsapi
+void platform.combineTransactions.ecommerce.close
+platform.combineTransactions.ecommerce({ combine_out_trade_no:'TX0001' }).then(b=>b.sub_orders)
+platform.ecommerce.profitSharing.orders.amounts({ transaction_id:'TX1' }).then(r=>r.unsplit_amount)
 partner.ecommerce.subsidies.create({ sub_mchid:'123',transaction_id:'TX1',amount:20,description:'补差' }).then(r=>r.subsidy_id)
 platform.ecommerce.refunds.get({ sub_mchid:'123',out_refund_no:'R1' }).then(r=>r.amount.advance)
 notify.parse({scenario:'partner_ecommerce_refund',rawBody:Buffer.alloc(0),headers:{}}).then(ev=>ev.plaintext.refund_account)
-platform.ecommerce.applications.get({ out_request_no:'P001' }).then(item=>item.applyment_state)
-platform.ecommerce.applications.revoke({ applyment_id:'9223372036854775807' })
+platform.ecommerce.applyments.get({ out_request_no:'P001' }).then(item=>item.applyment_state)
+platform.ecommerce.applyments.revoke({ applyment_id:'9223372036854775807' })
 const channelClient = new SDK.PartnerClient({...config,partnerType:'channel'})
-channelClient.openingConfirmations.get({ business_code:'REVIEW_1' }).then(opening=>opening.applyment_state)
-channelClient.openingConfirmations.getState({ sub_mchid:'123' }).then(confirmed=>confirmed.authorize_state)
-app.marketing.payGifts.get({ activity_id:'ACT1' })
-partner.marketing.payGifts.list({ offset:0,limit:10 })
-partner.legacyViolationCallbacks.get({}).then(legacyAddress=>legacyAddress.notify_url)
-partner.ecommerce.legacyCancellations.get({ out_apply_no:'C001' })
-platform.ecommerce.legacyCancellations.withdrawals.get({ out_request_no:'W001' })
+channelClient.apply4subject.applyment.get({ business_code:'REVIEW_1' }).then(opening=>opening.applyment_state)
+channelClient.apply4subject.applyment.merchants.state({ sub_mchid:'123' }).then(confirmed=>confirmed.authorize_state)
+app.marketing.payGiftActivity.activities.get({ activity_id:'ACT1' })
+partner.marketing.payGiftActivity.activities.list({ offset:0,limit:10 })
+partner.merchantRiskManage.violationNotifications.get({}).then(legacyAddress=>legacyAddress.notify_url)
+partner.ecommerce.account.cancelApplications.get({ out_apply_no:'C001' })
+platform.mchOperate.risk.withdrawlApply.get({ out_request_no:'W001' })
 notify.forSubMerchant('123').parse({scenario:'partner_legacy_violation',rawBody:Buffer.alloc(0),headers:{}}).then(oldNotice=>oldNotice.plaintext.record_id)
-platform.ecommerce.cancellations.get({ applyment_id:'C001' }).then(item=>item.cancel_state)
-partner.ecommerce.cancellations.validateCancel({ sub_mchid:'123' }).then(item=>item.validate_result)
-platform.ecommerce.subjects.listSubMerchants({ cert_number:'91110101MA00000001',organization_type:'SUBJECT_TYPE_ENTERPRISE' }).then(page=>page.data)
-partner.ecommerce.subjectChanges.get({ merchant_code:'123',out_request_no:'A1' }).then(item=>item.state)
-platform.subMerchants.verifications.get({ sub_mchid:'123',verification_id:'V1' }).then(check=>check.state)
-partner.subMerchants.limitations.get({ sub_mchid:'123' }).then(limits=>limits.limited_functions)
-app.complaints.list({ begin_date:'2026-10-01',end_date:'2026-10-02' }).then(page=>page.data)
-app.complaints.notifications.create({ url:'https://example.test/complaints' }).then(address=>address.mchid)
-app.complaints.images.upload({ filename:'proof.png',file:Buffer.alloc(1) })
-app.complaints.response({ complaint_id:'C1',complainted_mchid:'123',response_content:'已联系' })
-partner.complaints.get({ complaint_id:'C1' }).then(detail=>detail.complainted_mchid)
-partner.complaints.notifications.delete({})
-partner.complaints.images.download({ media_id:'abc' }).then(bytes=>bytes.byteLength)
-partner.complaints.responseImmediateService({ complaint_id:'C1',complainted_mchid:'123',idempotent_id:'key1',message:{ blocks:[{type:'TEXT',text:{text:'回复'}}] } }).then(log=>log.log_id)
+platform.ecommerce.account.applyCancelWithdraw.get({ applyment_id:'C001' }).then(item=>item.cancel_state)
+partner.ecommerce.account.applyCancelWithdraw.validateCancel({ sub_mchid:'123' }).then(item=>item.validate_result)
+platform.ecommerce.subjectSubMerchants({ cert_number:'91110101MA00000001',organization_type:'SUBJECT_TYPE_ENTERPRISE' }).then(page=>page.data)
+partner.mchAlterApply.mchSubjectAlterApplyment.get({ merchant_code:'123',out_request_no:'A1' }).then(item=>item.state)
+platform.compliance.inactiveMerchantIdentityVerification.merchants.verifications.get({ sub_mchid:'123',verification_id:'V1' }).then(check=>check.state)
+partner.mchOperationManage.merchantLimitations.get({ sub_mchid:'123' }).then(limits=>limits.limited_functions)
+app.merchantService.complaintsV2.list({ begin_date:'2026-10-01',end_date:'2026-10-02' }).then(page=>page.data)
+app.merchantService.complaintNotifications.create({ url:'https://example.test/complaints' }).then(address=>address.mchid)
+app.merchantService.images.upload({ filename:'proof.png',file:Buffer.alloc(1) })
+app.merchantService.complaintsV2.response({ complaint_id:'C1',complainted_mchid:'123',response_content:'已联系' })
+partner.merchantService.complaintsV2.get({ complaint_id:'C1' }).then(detail=>detail.complainted_mchid)
+partner.merchantService.complaintNotifications.delete({})
+partner.merchantService.images.download({ media_id:'abc' }).then(bytes=>bytes.byteLength)
+partner.merchantService.complaintsV2.responseImmediateService({ complaint_id:'C1',complainted_mchid:'123',idempotent_id:'key1',message:{ blocks:[{type:'TEXT',text:{text:'回复'}}] } }).then(log=>log.log_id)
 const imageId:string|undefined=SDK.complaintImageId('https://api.mch.weixin.qq.com/v3/merchant-service/images/abc')
 notify.parse({scenario:'complaint',rawBody:Buffer.alloc(0),headers:{}}).then(complaint=>complaint.plaintext.complaint_id)
 notify.parse({scenario:'partner_complaint',rawBody:Buffer.alloc(0),headers:{}}).then(alert=>alert.plaintext.action_type)
@@ -202,6 +203,7 @@ void SDK.V2SandboxClient.xdc.apiV2GetSignKey.sign.getSignKey
 declare const trial: SDK.V2SandboxClient
 void trial.xdc.apiV2Sandbox.pay.microPay
 void trial.xdc.apiV2Sandbox.secapi.pay.reverse
+${Array.from(v3Paths, (path) => `void ${path}`).join('\n')}
 `
   const options = {
     target: ts.ScriptTarget.ES2022,
@@ -261,81 +263,24 @@ void trial.xdc.apiV2Sandbox.secapi.pay.reverse
     completions('developer.preorder(xInput, { ', ['timeout', 'signal'], ['maxRetries'])
     completions('result402=>result402.', ['payment_code'], ['expires_at'])
     hover('developer.', /预下单/)
-    completions(
-      'app.',
-      [
-        'transaction',
-        'transactions',
-        'refunds',
-        'frontend',
-        'combineTransaction',
-        'combineTransactions',
-        'profitSharing',
-        'transferBatches',
-        'transfers',
-        'papay',
-        'complaints',
-        'security',
-        'certificates',
-        'bills',
-      ],
-      [
-        'request',
-        'media',
-        'subMerchants',
-        'banks',
-        'brand',
-        'ecommerce',
-        'invoice',
-        'openingConfirmations',
-        'legacyViolationCallbacks',
-      ],
-    )
-    const channels = ['native', 'jsapi', 'app', 'h5']
-    for (const scope of ['app', 'platform.ecommerce']) {
-      for (const resource of ['transaction', 'combineTransaction']) {
-        completions(scope + '.' + resource + '.', channels, ['get', 'close'])
-        completions(scope + '.' + resource + 's.', ['close'], ['get', ...channels])
-      }
-      completions(scope + '.combineTransactions({ ', ['combine_out_trade_no'], ['out_trade_no'])
+    // 每层都应只补全该身份的路径。可调用资源还会带上 JS 函数的内置属性。
+    for (const [path, expected] of v3Members) {
+      const entries =
+        service.getCompletionsAtPosition(file, position('void ' + path + '.'), {})?.entries ?? []
+      const names = entries
+        .map(({ name }) => name)
+        .filter((name) => !(v3Paths.has(path) && name in Function))
+      assert.deepEqual(new Set(names), expected, path)
+    }
+    for (const scope of ['app.combineTransactions', 'platform.combineTransactions.ecommerce']) {
+      completions(scope + '({ ', ['combine_out_trade_no'], ['out_trade_no'])
     }
     completions('prepared=>prepared.', ['prepay_id'])
     completions('redirect=>redirect.', ['h5_url'])
-    completions('app.transactions({ ', ['out_trade_no', 'transaction_id'], ['mchid'])
+    completions('app.pay.transactions({ ', ['out_trade_no', 'transaction_id'], ['mchid'])
     completions("'X' }, { ", ['timeout', 'maxRetries', 'signal'])
     completions(
-      'app.bills.',
-      ['tradeBill', 'fundFlowBill', 'profitSharing', 'download', 'downloadToFile'],
-      ['subMerchantFundFlowBill', 'trade', 'fundFlow'],
-    )
-    const sharing = ['amounts', 'get', 'create', 'receivers', 'returns']
-    completions(
-      'partner.',
-      [
-        'transaction',
-        'transactions',
-        'combineTransaction',
-        'combineTransactions',
-        'brand',
-        'profitSharing',
-        'bills',
-        'media',
-        'subMerchants',
-        'banks',
-        'complaints',
-        'ecommerce',
-        'openingConfirmations',
-        'legacyViolationCallbacks',
-      ],
-      ['transfers', 'transferBatches', 'papay'],
-    )
-    completions(
-      'channelClient.openingConfirmations.',
-      ['get', 'getState', 'cancel', 'create'],
-      ['upload'],
-    )
-    completions(
-      'channelClient.openingConfirmations.get({ ',
+      'channelClient.apply4subject.applyment.get({ ',
       ['business_code', 'applyment_id'],
       ['channel_id', 'sub_mchid'],
     )
@@ -345,30 +290,19 @@ void trial.xdc.apiV2Sandbox.secapi.pay.reverse
       ['authorize_state'],
     )
     completions('confirmed=>confirmed.', ['authorize_state'], ['applyment_state'])
-    hover('channelClient.openingConfirmations.', /开户意愿/)
-    completions('app.marketing.payGifts.', [
-      'get',
-      'list',
-      'create',
-      'terminate',
-      'goods',
-      'merchants',
-    ])
+    hover('channelClient.apply4subject.applyment.', /开户意愿/)
     completions(
-      'partner.marketing.payGifts.list({ ',
+      'partner.marketing.payGiftActivity.activities.list({ ',
       ['offset', 'activity_status'],
       ['sub_mchid', 'sp_mchid'],
     )
-    completions('partner.marketing.payGifts.list({ offset:0,', ['limit', 'activity_name'])
-    completions('partner.legacyViolationCallbacks.', ['get', 'remove'], ['create', 'update', 'set'])
+    completions('partner.marketing.payGiftActivity.activities.list({ offset:0,', [
+      'limit',
+      'activity_name',
+    ])
     completions('legacyAddress=>legacyAddress.', ['notify_url'])
     completions(
-      'partner.ecommerce.legacyCancellations.',
-      ['get', 'create', 'upload', 'withdrawals'],
-      ['validate'],
-    )
-    completions(
-      'platform.ecommerce.legacyCancellations.withdrawals.get({ ',
+      'platform.mchOperate.risk.withdrawlApply.get({ ',
       ['applyment_id', 'out_request_no'],
       ['out_apply_no'],
     )
@@ -378,245 +312,36 @@ void trial.xdc.apiV2Sandbox.secapi.pay.reverse
       'risk_type',
       'punish_time',
     ])
-    hover('app.marketing.payGifts.', /支付有礼/)
-    hover('partner.legacyViolationCallbacks.', /违规通知/)
-    hover('partner.ecommerce.legacyCancellations.', /注销/)
-    completions('app.marketing.', ['favor', 'partnerships', 'busiFavor', 'media'])
-    completions('app.marketing.media.', ['imageUpload'], ['upload'])
-    completions('partner.marketing.favor.', ['flows', 'stocks', 'coupons', 'callbacks'])
-    completions(
-      'partner.marketing.favor.flows.',
-      ['useFlow', 'refundFlow', 'download', 'downloadToFile'],
-      ['use', 'refund'],
-    )
-    for (const client of ['app', 'partner']) {
-      completions(
-        client + '.marketing.favor.stocks.',
-        ['create', 'get', 'list', 'merchants', 'items', 'start', 'pause', 'restart'],
-        ['listMerchants', 'listItems'],
-      )
-    }
-    completions('app.marketing.busiFavor.coupons.', ['get', 'list'], ['send'])
+    hover('app.marketing.payGiftActivity.activities.', /支付有礼/)
+    hover('partner.merchantRiskManage.violationNotifications.', /违规通知/)
+    hover('partner.ecommerce.account.cancelApplications.', /注销/)
+
     completions('partner.marketing.partnerships.build({ ', ['idempotency_key'])
-    completions('partner.businessCircle.', [
-      'notifyPoints',
-      'getAuthorization',
-      'getPointsStatus',
-      'syncParking',
-    ])
-    completions('app.smartGuide.guides.', ['create', 'list', 'update', 'assign'])
     completions('app.smartGuide.guides.update({ ', ['guide_id', 'mobile'], ['sub_mchid'])
     hover('partner.marketing.partnerships.', /Idempotency-Key/)
     hover('app.marketing.favor.stocks.', /批次/)
-    completions('partner.invoice.', ['merchants', 'titles', 'templates', 'applications', 'files'])
-    completions('partner.invoice.titles.', ['titleUrl'], ['getUrl'])
-    completions(
-      'partner.invoice.merchants.',
-      ['getInviteUrl', 'listInvited', 'checkStatus', 'developmentConfig'],
-      ['configure'],
-    )
-    completions(
-      'partner.invoice.applications.',
-      [
-        'issueGeneral',
-        'realEstateLeasing',
-        'issueRefinedOil',
-        'issuePassengerTransport',
-        'insertCards',
-        'reverse',
-        'get',
-      ],
-      ['issueRealEstateLeasing', 'insert'],
-    )
-    completions('partner.invoice.files.', ['get', 'uploadFapiaoFile', 'download'], ['upload'])
     completions('downloadOptions.', ['timeout', 'signal', 'maxDownloadBytes'], ['maxRetries'])
-    completions('app.medical.', ['orders', 'refunds'])
-    completions('app.medical.orders.', ['create', 'get'])
-    completions('partner.medical.refunds.', ['notify'])
-    completions('app.payScore.orders.', ['create', 'get', 'cancel', 'complete', 'modify', 'sync'])
-    completions('app.mobilePlus.contracts.', ['presign', 'get', 'getByOutContractNo', 'terminate'])
-    completions('app.parking.', ['entries', 'services', 'orders', 'refunds'], ['reminders'])
-    completions(
-      'partner.parking.reminders.',
-      ['applications', 'entry', 'exit', 'payment', 'extPayment', 'parkingLot', 'parkingFee'],
-      ['getLot', 'queryFee'],
-    )
-    completions('partner.marketing.', ['goldPlan', 'deliveryPlans', 'productCoupons'])
-    completions('app.marketing.', ['favor'], ['goldPlan', 'deliveryPlans', 'productCoupons'])
-    completions(
-      'partner.marketing.goldPlan.',
-      [
-        'changeGoldPlanStatus',
-        'changeCustomPageStatus',
-        'openAdvertisingShow',
-        'closeAdvertisingShow',
-        'setAdvertisingIndustryFilter',
-      ],
-      ['change', 'changeReceipt', 'openAds', 'closeAds', 'setIndustryFilters'],
-    )
-    completions('partner.marketing.deliveryPlans.', [
-      'create',
-      'list',
-      'terminate',
-      'update',
-      'callbacks',
-    ])
-    completions('partner.marketing.productCoupons.', [
-      'stocks',
-      'stockBundles',
-      'users',
-      'userBundles',
-      'create',
-      'get',
-      'deactivate',
-      'update',
-      'imageTasks',
-      'callbacks',
-      'media',
-    ])
-    completions('partner.marketing.productCoupons.media.', ['uploadImage'], ['upload'])
-    completions(
-      'partner.marketing.productCoupons.stocks.',
-      ['associatedStores', 'uploadCouponCodes'],
-      ['listStores', 'uploadCodes'],
-    )
-    completions(
-      'partner.marketing.productCoupons.users.',
-      ['send', 'confirm', 'get', 'use', 'return', 'list', 'preSendCoupon', 'deactivate'],
-      ['preSend'],
-    )
-    completions(
-      'partner.marketing.productCoupons.userBundles.',
-      ['preSendCouponBundle'],
-      ['preSend'],
-    )
-    hover('partner.marketing.deliveryPlans.', /投放计划/)
-    hover('partner.marketing.productCoupons.', /商品券/)
-    completions('partner.brand.', [
-      'applications',
-      'stores',
-      'authorities',
-      'cards',
-      'members',
-      'profitSharing',
-    ])
-    completions('partner.brand.applications.', ['cancelApplyment'], ['cancel'])
-    completions(
-      'partner.brand.cards.',
-      ['create', 'cancelApplyment', 'get', 'publish', 'previewUrl', 'links'],
-      ['cancel', 'preview'],
-    )
-    completions(
-      'partner.brand.cards.links.',
-      ['unbindCardLink', 'cancelApplyment'],
-      ['unbind', 'cancel'],
-    )
-    completions('partner.brand.members.', [
-      'userCards',
-      'cards',
-      'preAuthTokens',
-      'feeds',
-      'discountActivities',
-      'points',
-    ])
-    completions('partner.brand.members.userCards.', [
-      'get',
-      'update',
-      'list',
-      'invalidate',
-      'confirm',
-      'importByOpenid',
-    ])
-    completions(
-      'partner.brand.profitSharing.',
-      [...sharing, 'finishOrder', 'brandConfigs'],
-      ['merchantConfigs', 'maxRatio', 'remaining', 'unfreeze'],
-    )
-    completions('app.marketing.memberCards.', ['setRights'])
+    hover('partner.marketing.partner.deliveryPlan.deliveryPlans.', /投放计划/)
+    hover('partner.marketing.partner.productCoupon.productCoupons.', /商品券/)
     hover('partner.brand.profitSharing.', /万分/)
-    hover('partner.brand.members.preAuthTokens.', /预授权/)
-    completions(
-      'platform.ecommerce.balances.',
-      ['get', 'dayEndBalance', 'subMerchants'],
-      ['endDayBalance', 'dayEnd'],
-    )
-    completions(
-      'platform.ecommerce.balances.subMerchants.',
-      ['get', 'endDayBalance'],
-      ['dayEndBalance', 'dayEnd'],
-    )
-    completions('platform.ecommerce.balances.subMerchants.endDayBalance({ ', [
-      'date',
-      'account_type',
-    ])
-    completions(
-      'platform.ecommerce.withdrawals.',
-      ['create', 'get', 'subMerchants', 'dayEnd'],
-      ['dayEndBalance', 'endDayBalance'],
-    )
-    completions("platform.ecommerce.withdrawals.subMerchants.get({ sub_mchid:'123',", [
+    hover('partner.brand.partner.cardMember.preAuthTokens.', /预授权/)
+    completions('platform.ecommerce.fund.endDayBalance({ ', ['date', 'account_type'])
+    completions("platform.ecommerce.fund.withdraw.get({ sub_mchid:'123',", [
       'withdraw_id',
       'out_request_no',
     ])
     completions(
-      'platform.ecommerce.withdrawals.dayEnd.create({ ',
+      'platform.platSolution.ecommerce.withdraw.dayEndBalanceWithdraw.create({ ',
       ['calculate_amount_type', 'reserve_amount'],
       ['amount'],
     )
+    completions('platform.fundsToOversea.orders.create({ ', ['out_order_id', 'presale_info'])
     completions(
-      'platform.ecommerce.overseas.',
-      ['create', 'get', 'availableAbroadAmounts'],
-      ['amounts', 'remaining'],
-    )
-    completions('platform.ecommerce.overseas.create({ ', ['out_order_id', 'presale_info'])
-    completions(
-      'platform.ecommerce.bills.',
-      [
-        'tradeBill',
-        'fundFlow',
-        'profitSharing',
-        'withdrawalExceptions',
-        'subMerchantFundFlow',
-        'overseas',
-        'download',
-        'downloadToFile',
-      ],
-      ['trade'],
-    )
-    completions(
-      'platform.ecommerce.bills.subMerchantFundFlow({ ',
+      'platform.ecommerce.bill.fundFlowBill({ ',
       ['account_type', 'tar_type'],
       ['sub_mchid'],
     )
-    hover('platform.ecommerce.bills.', /二级商户|交易账单/)
-    completions('platform.ecommerce.', [
-      'balances',
-      'withdrawals',
-      'bills',
-      'overseas',
-      'applications',
-      'subjects',
-      'cancellations',
-      'subjectChanges',
-      'transaction',
-      'transactions',
-      'combineTransaction',
-      'combineTransactions',
-      'profitSharing',
-      'subsidies',
-      'refunds',
-    ])
-    completions(
-      'platform.ecommerce.profitSharing.',
-      [...sharing, 'finishOrder'],
-      ['maxRatio', 'merchantConfigs', 'brandConfigs', 'remaining', 'unfreeze'],
-    )
-    completions('partner.ecommerce.subsidies.', ['create', 'return', 'cancel'])
-    completions(
-      'platform.ecommerce.refunds.',
-      ['get', 'apply', 'returnAdvance', 'getReturnAdvance', 'applyAbnormalRefund'],
-      ['create', 'applyAbnormal'],
-    )
+    hover('platform.ecommerce.bill.', /二级商户|交易账单/)
     completions('platform.ecommerce.refunds.get({ ', ['sub_mchid'], ['sp_mchid'])
     completions(
       "platform.ecommerce.refunds.get({ sub_mchid:'123',",
@@ -624,116 +349,97 @@ void trial.xdc.apiV2Sandbox.secapi.pay.reverse
       ['sp_mchid'],
     )
     hover('partner.ecommerce.subsidies.', /补差/)
-    completions('platform.ecommerce.applications.', ['get', 'create', 'revoke'])
     completions(
-      'platform.ecommerce.applications.get({ ',
+      'platform.ecommerce.applyments.get({ ',
       ['out_request_no', 'applyment_id'],
       ['business_code'],
     )
-    completions('platform.ecommerce.applications.revoke({ ', ['out_request_no', 'applyment_id'])
+    completions('platform.ecommerce.applyments.revoke({ ', ['out_request_no', 'applyment_id'])
     completions(
-      'partner.ecommerce.cancellations.',
-      ['validateCancel', 'create', 'get'],
-      ['validate'],
+      'partner.ecommerce.account.applyCancelWithdraw.validateCancel({ ',
+      ['sub_mchid'],
+      ['mchid'],
     )
-    completions('partner.ecommerce.cancellations.validateCancel({ ', ['sub_mchid'], ['mchid'])
-    completions('platform.ecommerce.cancellations.get({ ', ['out_request_no', 'applyment_id'])
-    completions('platform.ecommerce.subjects.listSubMerchants({ ', [
-      'cert_number',
-      'limit',
-      'offset',
+    completions('platform.ecommerce.account.applyCancelWithdraw.get({ ', [
+      'out_request_no',
+      'applyment_id',
     ])
-    completions('partner.ecommerce.subjectChanges.', ['get', 'create', 'revoke'])
-    completions('partner.ecommerce.subjectChanges.get({ ', ['merchant_code', 'apply_id'])
-    hover('platform.ecommerce.applications.', /二级商户/)
-    hover('platform.ecommerce.subjects.', /主体/)
-    completions('partner.media.', ['upload', 'videoUpload'], ['uploadVideo'])
-    completions('partner.media.upload({ ', ['filename'], ['sha256', 'meta'])
-    completions("partner.media.upload({ filename:'proof.jpg',", ['file'])
+    completions('platform.ecommerce.subjectSubMerchants({ ', ['cert_number', 'limit', 'offset'])
+    completions('partner.mchAlterApply.mchSubjectAlterApplyment.get({ ', [
+      'merchant_code',
+      'apply_id',
+    ])
+    hover('platform.ecommerce.applyments.', /二级商户/)
+    hover('platform.ecommerce.subjectSubMerchants', /主体/)
+    completions('partner.merchant.media.upload({ ', ['filename'], ['sha256', 'meta'])
+    completions("partner.merchant.media.upload({ filename:'proof.jpg',", ['file'])
     completions('upload=>upload.', ['media_id'])
-    completions(
-      'partner.banks.',
-      ['personalBanking', 'corporateBanking', 'branches'],
-      ['listPersonal', 'listCorporate', 'listBranches', 'personal', 'corporate'],
-    )
-    completions('partner.banks.branches({ ', ['bank_alias_code', 'offset'])
-    completions("partner.banks.branches({ bank_alias_code:'1000009561',", ['city_code'])
-    completions("partner.banks.branches({ bank_alias_code:'1000009561',city_code:110100,", [
-      'limit',
+    completions('partner.capital.capitalLhh.banks.branches({ ', ['bank_alias_code', 'offset'])
+    completions("partner.capital.capitalLhh.banks.branches({ bank_alias_code:'1000009561',", [
+      'city_code',
     ])
+    completions(
+      "partner.capital.capitalLhh.banks.branches({ bank_alias_code:'1000009561',city_code:110100,",
+      ['limit'],
+    )
     completions('branches=>branches.', ['bank_alias_code', 'count', 'total_count', 'data'])
-    completions('partner.subMerchants.', [
-      'applications',
-      'settlement',
-      'limitations',
-      'verifications',
-    ])
-    completions('partner.subMerchants.applications.', ['create', 'get'])
-    completions('partner.subMerchants.applications.get({ ', ['business_code', 'applyment_id'])
+    completions('partner.applyment4sub.applyment.get({ ', ['business_code', 'applyment_id'])
     completions('sub=>sub.', ['applyment_state', 'applyment_id', 'sub_mchid'])
-    completions(
-      'partner.subMerchants.settlement.',
-      ['get', 'modifySettlement', 'getApplication'],
-      ['modify'],
-    )
-    completions('partner.subMerchants.settlement.get({ ', ['sub_mchid', 'account_number_rule'])
+    completions('partner.apply4sub.subMerchants.settlement.get({ ', [
+      'sub_mchid',
+      'account_number_rule',
+    ])
     completions('account=>account.', ['account_number', 'verify_result', 'verify_fail_reason'])
-    completions('platform.subMerchants.verifications.', ['create', 'get'])
-    completions('platform.subMerchants.verifications.get({ ', ['sub_mchid'])
-    completions("platform.subMerchants.verifications.get({ sub_mchid:'123',", ['verification_id'])
-    completions('check=>check.', ['verification_id', 'state', 'fail_reason'])
-    completions('partner.subMerchants.limitations.', ['get'])
-    completions('partner.subMerchants.limitations.get({ ', ['sub_mchid'], ['mchid', 'sp_mchid'])
-    completions('limits=>limits.', ['mchid', 'limited_functions', 'recovery_specifications'])
-    for (const client of ['app', 'partner']) {
-      completions(
-        client + '.complaints.',
-        [
-          'list',
-          'get',
-          'negotiationHistorys',
-          'notifications',
-          'response',
-          'responseImmediateService',
-          'complete',
-          'updateRefundProgress',
-          'images',
-        ],
-        ['listHistory', 'history', 'respond', 'respondImmediate'],
-      )
-      completions(client + '.complaints.notifications.', ['create', 'get', 'update', 'delete'])
-      completions(client + '.complaints.images.', ['upload', 'download'], ['uploadVideo'])
-    }
     completions(
-      'app.complaints.list({ ',
+      'platform.compliance.inactiveMerchantIdentityVerification.merchants.verifications.get({ ',
+      ['sub_mchid'],
+    )
+    completions(
+      "platform.compliance.inactiveMerchantIdentityVerification.merchants.verifications.get({ sub_mchid:'123',",
+      ['verification_id'],
+    )
+    completions('check=>check.', ['verification_id', 'state', 'fail_reason'])
+    completions(
+      'partner.mchOperationManage.merchantLimitations.get({ ',
+      ['sub_mchid'],
+      ['mchid', 'sp_mchid'],
+    )
+    completions('limits=>limits.', ['mchid', 'limited_functions', 'recovery_specifications'])
+
+    completions(
+      'app.merchantService.complaintsV2.list({ ',
       ['begin_date', 'limit', 'offset', 'complainted_mchid'],
       ['sub_mchid'],
     )
     completions('page=>page.', ['data', 'limit', 'offset', 'total_count'])
-    completions('app.complaints.notifications.create({ ', ['url'], ['mchid'])
+    completions('app.merchantService.complaintNotifications.create({ ', ['url'], ['mchid'])
     completions('address=>address.', ['mchid', 'url'])
-    completions('app.complaints.images.upload({ ', ['filename'], ['sha256'])
-    completions('app.complaints.response({ ', [
+    completions('app.merchantService.images.upload({ ', ['filename'], ['sha256'])
+    completions('app.merchantService.complaintsV2.response({ ', [
       'complaint_id',
       'response_images',
       'jump_url',
       'mini_program_jump_info',
     ])
-    completions('partner.complaints.get({ ', ['complaint_id'], ['complainted_mchid', 'sub_mchid'])
+    completions(
+      'partner.merchantService.complaintsV2.get({ ',
+      ['complaint_id'],
+      ['complainted_mchid', 'sub_mchid'],
+    )
     completions('detail=>detail.', [
       'complaint_id',
       'complainted_mchid',
       'complaint_state',
       'need_immediate_service',
     ])
-    completions('partner.complaints.images.download({ ', ['media_id'], ['url'])
+    completions('partner.merchantService.images.download({ ', ['media_id'], ['url'])
     completions(
-      'partner.complaints.responseImmediateService({ ',
+      'partner.merchantService.complaintsV2.responseImmediateService({ ',
       ['complaint_id'],
       ['response_content'],
     )
     completions(
-      "partner.complaints.responseImmediateService({ complaint_id:'C1',complainted_mchid:'123',",
+      "partner.merchantService.complaintsV2.responseImmediateService({ complaint_id:'C1',complainted_mchid:'123',",
       ['idempotent_id'],
     )
     completions('log=>log.', ['log_id'])
@@ -745,19 +451,9 @@ void trial.xdc.apiV2Sandbox.secapi.pay.reverse
       'business_code',
       'business_state',
     ])
-    completions('app.papay.', ['notify'])
-    completions('app.papay.notify({ ', ['contract_id'], ['mchid', 'appid', 'sub_mchid'])
-    completions("app.papay.notify({ contract_id:'123',", ['estimated_amount'])
-    hover('app.papay.', /预扣费/)
-    completions('app.transferBatches.', ['get', 'getDetail', 'create', 'receipts'])
-    completions('app.transferBatches.receipts.', [
-      'get',
-      'apply',
-      'getDetail',
-      'applyDetail',
-      'download',
-      'downloadToFile',
-    ])
+    completions('app.papay.contracts.notify({ ', ['contract_id'], ['mchid', 'appid', 'sub_mchid'])
+    completions("app.papay.contracts.notify({ contract_id:'123',", ['estimated_amount'])
+    hover('app.papay.contracts.', /预扣费/)
     completions('batch=>batch.', ['transfer_batch', 'transfer_detail_list'])
     completions(
       'jsSdk=>jsSdk.',
@@ -766,31 +462,16 @@ void trial.xdc.apiV2Sandbox.secapi.pay.reverse
     )
     hover('batchFile=>batchFile.', /10 分钟/)
     completions(
-      'app.transfers.',
-      [
-        'create',
-        'get',
-        'cancel',
-        'preTransferWithAuthorization',
-        'transfer',
-        'authorizations',
-        'receipts',
-      ],
-      ['createWithAuthorization', 'createAuthorized'],
-    )
-    completions('app.transfers.authorizations.', ['create', 'get', 'close'])
-    completions('app.transfers.receipts.', ['apply', 'get', 'download', 'downloadToFile'])
-    completions(
-      'app.transfers.get({ ',
+      'app.fundApp.mchTransfer.transferBills.get({ ',
       ['out_bill_no', 'transfer_bill_no'],
       ['mch_id', 'sub_mchid'],
     )
     completions(
-      'app.transfers.authorizations.get({ ',
+      'app.fundApp.mchTransfer.userConfirmAuthorization.get({ ',
       ['out_authorization_no', 'is_display_authorization'],
       ['authorization_id'],
     )
-    completions('app.transfers.receipts.get({ ', ['out_bill_no', 'transfer_bill_no'])
+    completions('app.fundApp.mchTransfer.elecSign.get({ ', ['out_bill_no', 'transfer_bill_no'])
     completions('bill=>bill.', ['mch_id', 'transfer_bill_no', 'state', 'transfer_amount'])
     completions('receipt=>receipt.', ['state', 'hash_type', 'hash_value', 'download_url'])
     completions('app.frontend.', ['payment', 'transfer'])
@@ -825,36 +506,14 @@ void trial.xdc.apiV2Sandbox.secapi.pay.reverse
     completions('sent.plaintext.', ['mch_id', 'state', 'transfer_amount', 'openid'], ['sub_mchid'])
     completions('auth.plaintext.', ['appid', 'state', 'authorization_id', 'close_info'], ['mch_id'])
     completions('auth.plaintext.close_info.', ['close_reason', 'close_time'])
-    completions(
-      'app.profitSharing.',
-      [...sharing, 'unfreeze'],
-      ['remaining', 'maxRatio', 'merchantConfigs', 'brandConfigs', 'finishOrder'],
-    )
-    completions(
-      'partner.profitSharing.',
-      [...sharing, 'unfreeze', 'merchantConfigs'],
-      ['brandConfigs', 'finishOrder', 'maxRatio', 'remaining'],
-    )
     for (const client of ['app', 'partner']) {
-      completions(
-        client + '.refunds.',
-        ['create', 'get', 'applyAbnormalRefund'],
-        ['apply', 'applyAbnormal'],
-      )
-      completions(client + '.profitSharing.receivers.', ['add', 'delete'])
-      completions(client + '.profitSharing.returns.', ['create', 'get'])
-      const query = client + '.profitSharing.returns.get({ '
+      const query = client + '.profitSharing.returnOrders.get({ '
       completions(query, ['out_return_no'], ['order_id'])
       completions(query + "out_return_no:'R1',", ['out_order_no'], ['order_id'])
     }
-    completions(
-      'partner.bills.',
-      ['profitSharing', 'subMerchantFundFlowBill', 'tradeBill', 'fundFlowBill'],
-      ['subMerchantFundFlow', 'trade', 'fundFlow'],
-    )
-    completions('app.bills.profitSharing({ ', ['bill_date', 'tar_type'], ['sub_mchid'])
-    completions('partner.bills.profitSharing({ ', ['bill_date', 'tar_type'])
-    completions("partner.bills.profitSharing({ bill_date:'2026-10-01',", ['sub_mchid'])
+    completions('app.profitSharing.bills({ ', ['bill_date', 'tar_type'], ['sub_mchid'])
+    completions('partner.profitSharing.bills({ ', ['bill_date', 'tar_type'])
+    completions("partner.profitSharing.bills({ bill_date:'2026-10-01',", ['sub_mchid'])
     completions('partner.profitSharing.merchantConfigs({ ', ['sub_mchid'], ['mchid'])
     completions('ratio=>ratio.', ['sub_mchid', 'max_ratio'])
     completions('direct.plaintext.', ['mchid', 'out_order_no', 'receiver'], ['sub_mchid'])
@@ -866,7 +525,7 @@ void trial.xdc.apiV2Sandbox.secapi.pay.reverse
     completions('call.', ['withResponse', 'then'])
     completions('=>data.', ['trade_state', 'amount', 'out_trade_no'])
     completions('e.plaintext.', ['transaction_id', 'amount', 'payer'])
-    completions('partner.transactions({ ', ['sub_mchid'], ['sp_mchid', 'mchid'])
+    completions('partner.pay.partner.transactions({ ', ['sub_mchid'], ['sp_mchid', 'mchid'])
     completions("sub_mchid: '123', ", ['out_trade_no', 'transaction_id'], ['sp_mchid', 'mchid'])
     completions('order=>order.', ['sp_mchid', 'sub_mchid', 'sp_appid', 'sub_appid'], ['mchid'])
     completions('ev.plaintext.', ['sp_mchid', 'sub_mchid', 'payer'])
@@ -1000,15 +659,15 @@ void trial.xdc.apiV2Sandbox.secapi.pay.reverse
       ['sign', 'mch_id'],
     )
     completions('result=>result.', ['out_trade_no', 'trade_state', 'sign'])
-    hover('app.', /查单/)
+    hover('app.pay.', /查单/)
     hover("'X' }, { ", /毫秒/)
     hover('call.', /复用/)
     hover('notify.', /验证/)
-    hover('app.transfers.', /转账/)
+    hover('app.fundApp.mchTransfer.transferBills.', /转账/)
     hover('sent.plaintext.', /分/)
     hover('ratio=>ratio.', /万分/)
     hover('limits=>limits.', /受限能力/)
-    hover('app.complaints.notifications.create({ ', /HTTPS/)
+    hover('app.merchantService.complaintNotifications.create({ ', /HTTPS/)
     hover('complaint.plaintext.', /投诉单号/)
     hover('notice.plaintext.message_content.', /商户号/)
     hover('source.', /出资金额.*分/)

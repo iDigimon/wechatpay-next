@@ -76,7 +76,7 @@ test('图片、进件 PDF 和视频按各自的格式和大小限制上传，拒
         return reply(success)
       },
     },
-  }).media
+  }).merchant.media
   for (const ext of ['jpg', 'JPEG', 'bmp', 'PNG', 'pdf'])
     await upload({ file, filename: 'file.' + ext })
   for (const ext of ['avi', 'wmv', 'mpeg', 'MP4', 'mov', 'mkv', 'flv', 'f4v', 'm4v', 'rmvb'])
@@ -152,6 +152,9 @@ test('带有效签名的上传结果仍须返回媒体标识，拒收文件路�
         },
       },
     })
-    await assert.rejects(partner.media.upload({ filename: 'x.jpg', file }), ResponseValidationError)
+    await assert.rejects(
+      partner.merchant.media.upload({ filename: 'x.jpg', file }),
+      ResponseValidationError,
+    )
   }
 })

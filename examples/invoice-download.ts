@@ -10,7 +10,8 @@ export async function downloadInvoice(
   identity: { sub_mchid: string; fapiao_apply_id: string; fapiao_id: string },
   format?: InvoiceDownloadParams['file_format'],
 ) {
-  const { applications, files } = partner.invoice
+  const { fapiaoApplications: applications } = partner.newTaxControlFapiao
+  const { fapiaoFiles: files } = applications
   const query = { ...identity }
   const application = await applications.get(query)
   const invoice = application.fapiao_information?.find((item) => item.fapiao_id === query.fapiao_id)

@@ -17,8 +17,8 @@ declare const partner: PartnerClient
 declare const receiver: Notifications
 const empty: ComplaintNotificationEmptyParams = {}
 const input: ComplaintNotificationAddressParams = { url: 'https://example.test/complaints' }
-for (const { complaints } of [direct, partner]) {
-  const { create, get, update, delete: remove } = complaints.notifications
+for (const client of [direct, partner]) {
+  const { create, get, update, delete: remove } = client.merchantService.complaintNotifications
   create(input) satisfies APIPromise<ComplaintNotificationAddress>
   get(empty, { maxRetries: 1 }) satisfies APIPromise<ComplaintNotificationAddress>
   const address = await update(input)

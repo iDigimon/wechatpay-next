@@ -23,7 +23,7 @@ export async function createMemberCard(
   const request = structuredClone(params)
   if (!(await reserve(structuredClone(request))))
     throw new Error('该模板已提交，请按品牌和原请求单号查证')
-  return client.brand.members.cards.create(request)
+  return client.brand.partner.cardMember.cards.create(request)
 }
 
 // 结果未知时按品牌分页查找，再用模板 ID 核对原请求单号和绑定应用。查询为空时仍须人工查证。
@@ -31,7 +31,7 @@ export async function findMemberCard(
   client: PartnerClient,
   { brand_id, out_request_no, appid }: BrandMemberCardCreateParams,
 ) {
-  const { cards } = client.brand.members
+  const { cards } = client.brand.partner.cardMember
   for (let offset = 0; ;) {
     const { data = [], total_count } = await cards.list({ brand_id, offset, limit: 20 })
     const found = data.find((card) => card.out_request_no === out_request_no)
@@ -54,7 +54,7 @@ export async function importMember(
 ) {
   const request = structuredClone(params)
   const { brand_id, card_id, openid } = request
-  const { cards, userCards } = client.brand.members
+  const { cards, userCards } = client.brand.partner.cardMember
   const card = await cards.get({ brand_id, card_id })
   if (card.state !== 'CARD_EFFECTIVE') throw new Error('模板已停用')
   for (let offset = 0; ;) {
@@ -78,7 +78,7 @@ export async function confirmMembership(
 ) {
   const request = structuredClone(params)
   if (!(await reserve(structuredClone(request)))) throw new Error('已提交确认或开卡资料不一致')
-  return client.brand.members.userCards.confirm(request)
+  return client.brand.partner.cardMember.userCards.confirm(request)
 }
 
 // 作废用户卡不可撤销，需事先告知并取得同意。若只是停止投放模板，应另行审批后调用 cards.invalidate。
@@ -89,7 +89,7 @@ export async function invalidateMember(
 ) {
   const request = structuredClone(params)
   const { brand_id, card_id, openid, user_card_code } = request
-  const { userCards } = client.brand.members
+  const { userCards } = client.brand.partner.cardMember
   const key = { brand_id, card_id, openid, user_card_code }
   const card = await userCards.get(key)
   if (card.user_card_state !== 'EFFECTIVE' || !(await verifyConsentAndReserve({ ...request })))
@@ -106,7 +106,7 @@ export async function syncMemberFeed(
 ) {
   const request = { ...params }
   if (!(await reserve({ ...request }))) throw new Error('请先检查原动态')
-  return client.brand.members.feeds.create(request)
+  return client.brand.partner.cardMember.userFeeds.create(request)
 }
 
 // 以本地已复核的最新积分余额响应积分同步事件，按卡串行处理。旧事件不能用旧快照覆盖当前余额。
@@ -116,7 +116,7 @@ export async function syncMemberBalance(
 ) {
   const request = await loadCurrentOnce()
   if (!request) return
-  return client.brand.members.points.sync(request)
+  return client.brand.partner.cardMember.userPoints.sync(request)
 }
 
 /**
@@ -135,7 +135,7 @@ export async function settleExchange(
 ) {
   const request = { ...params }
   if (!(await reserve({ ...request }))) throw new Error('兑券记录重复或未通过核对')
-  const result = await client.brand.members.points.confirmExchange(request)
+  const result = await client.brand.partner.cardMember.userPoints.exchangeCoupon.confirm(request)
   if (result.state === 'POINT_EXCHANGE_COUPON_SUCCESS')
     await finishOnce(request, { coupon_code: result.coupon_code })
   else await finishOnce(request, { rollback: request.result === 'POINT_EXCHANGE_COUPON_ALLOW' })
@@ -151,7 +151,7 @@ export async function createMemberActivity(
 ) {
   const request = structuredClone(params)
   if (!(await reserve(structuredClone(request)))) throw new Error('请按原活动单号查证')
-  const activity = await client.brand.members.discountActivities.create(request)
+  const activity = await client.brand.partner.cardMember.memberDiscountActivities.create(request)
   return {
     activity,
     approvedAndRunning:
@@ -161,5 +161,5 @@ export async function createMemberActivity(
 
 export async function pinCard(client: PartnerClient, key: BrandMemberCardParams) {
   const { brand_id, card_id } = key
-  return client.brand.members.cards.update({ brand_id, card_id, need_pinned: true })
+  return client.brand.partner.cardMember.cards.update({ brand_id, card_id, need_pinned: true })
 }

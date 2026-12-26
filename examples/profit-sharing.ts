@@ -12,7 +12,7 @@ import {
  * 查询结果只供预检。提交前须在本地事务内重读预占金额、检查次数、保存单号并预占额度。
  */
 export async function availableForSharing(
-  pay: PartnerClient,
+  client: PartnerClient,
   {
     transaction_id,
     sub_mchid,
@@ -33,8 +33,8 @@ export async function availableForSharing(
   )
     throw new Error('本地金额不合法')
   const [{ unsplit_amount }, { max_ratio }] = await Promise.all([
-    pay.profitSharing.amounts({ transaction_id }),
-    pay.profitSharing.merchantConfigs({ sub_mchid }),
+    client.profitSharing.transactions.amounts({ transaction_id }),
+    client.profitSharing.merchantConfigs({ sub_mchid }),
   ])
   // 万分比，按整数分向下取整。不得把剩余待分金额直接当作本次可分额度。
   const cap = Number((BigInt(paid) * BigInt(max_ratio)) / 10000n)
@@ -46,15 +46,15 @@ export async function availableForSharing(
  * 后续任务和超时补偿按原商户分账单号查单。查单异常或仍在处理中时保留预占，不换号。
  */
 export async function submitOrCheckSharing(
-  pay: PartnerClient,
+  client: PartnerClient,
   saved: PartnerProfitSharingCreateParams,
   firstAttempt: boolean,
 ) {
   const order = structuredClone(saved)
   const { transaction_id, out_order_no, sub_mchid } = order
-  const query = () => pay.profitSharing.get({ transaction_id, out_order_no, sub_mchid })
+  const query = () => client.profitSharing.orders.get({ transaction_id, out_order_no, sub_mchid })
   const result = firstAttempt
-    ? await pay.profitSharing.create(order).catch((error: unknown) => {
+    ? await client.profitSharing.orders.create(order).catch((error: unknown) => {
         if (error instanceof ConnectionError || error instanceof TimeoutError) return query()
         throw error
       })
@@ -77,10 +77,10 @@ export async function submitOrCheckSharing(
 
 /** 分账账单链接只有 30 秒有效。使用申请时的客户端立即开始下载。 */
 export async function downloadSharingBill(
-  pay: PartnerClient,
+  client: PartnerClient,
   sub_mchid: string,
   bill_date: string,
 ) {
-  const bill = await pay.bills.profitSharing({ sub_mchid, bill_date, tar_type: 'GZIP' })
-  return pay.bills.download(bill, { timeout: 60000 })
+  const bill = await client.profitSharing.bills({ sub_mchid, bill_date, tar_type: 'GZIP' })
+  return client.bill.download(bill, { timeout: 60000 })
 }

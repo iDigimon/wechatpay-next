@@ -30,7 +30,7 @@ export async function refundScore(
   const amount = { refund, total, currency: 'CNY' as const }
   let accepted
   try {
-    accepted = await partner.payScore.refunds.create({
+    accepted = await partner.refund.domestic.refunds.payScore.create({
       transaction_id,
       sub_mchid,
       out_refund_no,
@@ -39,7 +39,7 @@ export async function refundScore(
   } catch (error) {
     if (!(error instanceof ConnectionError || error instanceof TimeoutError)) throw error
   }
-  const result = await partner.payScore.refunds.get({ sub_mchid, out_refund_no })
+  const result = await partner.refund.domestic.refunds.payScore.get({ sub_mchid, out_refund_no })
   if (
     (accepted && accepted.refund_id !== result.refund_id) ||
     result.transaction_id !== transaction_id ||
@@ -52,8 +52,8 @@ export async function refundScore(
 
 // 高速与停车可使用支付订单号。调用前须确认已扣款以及本次申请未超过可退金额。
 export function refundHighway(client: WeChatPay, input: RefundCreateParams) {
-  return client.mobilePlus.refunds.create(input)
+  return client.refund.domestic.refunds.mobilePlus.create(input)
 }
 export function refundParking(client: PartnerClient, input: PartnerRefundCreateParams) {
-  return client.parking.refunds.create(input)
+  return client.refund.domestic.refunds.parking.create(input)
 }

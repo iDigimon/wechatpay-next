@@ -56,7 +56,8 @@ test('存量批次和明细回单接受官方受理样例，只有完成状态�
       },
     },
   })
-  const { apply, get, applyDetail, getDetail, download } = pay.transferBatches.receipts
+  const { apply, get, download } = pay.transfer.billReceipt
+  const { apply: applyDetail, get: getDetail } = pay.transferDetail.electronicReceipts
   metadata = { ...batch, signature_no }
   await assert.rejects(download(await apply(batch)), RequestValidationError)
   metadata = { ...batch, ...ready, signature_status: 'ACCEPTED' }
@@ -71,10 +72,13 @@ test('存量批次和明细回单接受官方受理样例，只有完成状态�
   const receipt = await get(batch)
   for (const invalid of [receipt.download_url, metadata, { ...receipt }])
     await assert.rejects(download(invalid as never), RequestValidationError)
-  await assert.rejects(pay.bills.download(receipt as never), RequestValidationError)
-  await assert.rejects(pay.transfers.receipts.download(receipt as never), RequestValidationError)
+  await assert.rejects(pay.bill.download(receipt as never), RequestValidationError)
   await assert.rejects(
-    new WeChatPay(config).transferBatches.receipts.download(receipt),
+    pay.fundApp.mchTransfer.elecSign.download(receipt as never),
+    RequestValidationError,
+  )
+  await assert.rejects(
+    new WeChatPay(config).transfer.billReceipt.download(receipt),
     RequestValidationError,
   )
   assert.equal(sent.length, 5)
@@ -104,14 +108,16 @@ test('存量批次和明细回单接受官方受理样例，只有完成状态�
 
 test('批次、企业付款到零钱和银行卡申请直接返回完成状态时可下载，受理类型不可替换', async () => {
   let metadata: unknown = { ...batch, ...ready }
-  const { apply, applyDetail, download } = new WeChatPay({
+  const client = new WeChatPay({
     ...config,
     transport: {
       async send(req) {
         return req.target === target ? binary() : reply(metadata)
       },
     },
-  }).transferBatches.receipts
+  })
+  const { apply, download } = client.transfer.billReceipt
+  const { apply: applyDetail } = client.transferDetail.electronicReceipts
   assert.deepEqual(await download(await apply(batch)), contents)
   for (const accept_type of ['TRANSFER_TO_POCKET', 'TRANSFER_TO_BANK'] as const) {
     const source = { accept_type, out_detail_no: 'D202612260002' }
@@ -132,7 +138,7 @@ test('旧转账回单仅认可官方两条路径及匹配算法的完整摘要�
         return reply(metadata)
       },
     },
-  }).transferBatches.receipts
+  }).transfer.billReceipt
   for (const invalid of [
     { signature_status: undefined },
     { signature_status: 'ACCEPTED', hash_value: undefined },
@@ -179,7 +185,8 @@ test('旧转账回单自验签时间起 600 秒失效，重新查询后可再下
       { ...fixed, now: () => now },
     ),
   )
-  const { getDetail, download } = resources.transferBatches.receipts
+  const { get: getDetail } = resources.transferDetail.electronicReceipts
+  const { download } = resources.transfer.billReceipt
   const receipt = await getDetail(detail)
   now += 589
   assert.deepEqual(await download(receipt), contents)
@@ -200,7 +207,7 @@ test('存量回单核验原始字节后才发布文件，失败不留文件，�
   const file = join(dir, 'legacy.pdf')
   let response = () => binary()
   let calls = 0
-  const { getDetail, downloadToFile } = new WeChatPay({
+  const client = new WeChatPay({
     ...config,
     maxRetries: 2,
     transport: {
@@ -209,7 +216,9 @@ test('存量回单核验原始字节后才发布文件，失败不留文件，�
         return req.target === target ? response() : reply({ ...detail, ...ready })
       },
     },
-  }).transferBatches.receipts
+  })
+  const { get: getDetail } = client.transferDetail.electronicReceipts
+  const { downloadToFile } = client.transfer.billReceipt
   const receipt = await getDetail(detail)
   await assert.rejects(
     downloadToFile(receipt, file, { maxOutputBytes: 1 }),

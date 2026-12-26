@@ -80,9 +80,9 @@ function clients(...responses: unknown[]) {
   return {
     provider,
     platform,
-    cancellations: platform.ecommerce.cancellations,
-    subjects: platform.ecommerce.subjects,
-    validate: provider.ecommerce.cancellations.validateCancel,
+    cancellations: platform.ecommerce.account.applyCancelWithdraw,
+    subjects: platform.ecommerce,
+    validate: provider.ecommerce.account.applyCancelWithdraw.validateCancel,
     sent,
     events,
   }
@@ -251,7 +251,7 @@ test('注销提现双号查询拒绝错单、矛盾状态、无效时间和不�
 test('主体查询重试时从证件原文重新加密并按密文 URL 签名，观测不暴露证件号码', async () => {
   const { subjects, sent, events } = clients(new Response('', { status: 503 }), page)
   const input = Object.freeze({ ...subject })
-  assert.deepEqual(await subjects.listSubMerchants(input, { maxRetries: 1 }), page)
+  assert.deepEqual(await subjects.subjectSubMerchants(input, { maxRetries: 1 }), page)
   assert.equal(sent.length, 2)
   assert.notEqual(sent[0]!.target, sent[1]!.target)
   for (const req of sent) {
@@ -282,7 +282,7 @@ test('主体查询拒绝证件与主体不匹配、非整数页码、错页与�
     { organization_type: 'SUBJECT_TYPE_OTHERS', cert_number: '字'.repeat(128) },
   ])
     await assert.rejects(
-      subjects.listSubMerchants({ ...subject, ...patch } as never),
+      subjects.subjectSubMerchants({ ...subject, ...patch } as never),
       RequestValidationError,
     )
   assert.equal(sent.length, 0)
@@ -296,11 +296,11 @@ test('主体查询拒绝证件与主体不匹配、非整数页码、错页与�
     { data: [{ ...item, sub_mchid: 'x' }] },
   ])
     await assert.rejects(
-      clients({ ...page, ...patch }).subjects.listSubMerchants(subject),
+      clients({ ...page, ...patch }).subjects.subjectSubMerchants(subject),
       ResponseValidationError,
     )
   await assert.rejects(
-    clients(page).subjects.listSubMerchants({ ...subject, limit: 1 }),
+    clients(page).subjects.subjectSubMerchants({ ...subject, limit: 1 }),
     ResponseValidationError,
   )
   const two = {
@@ -310,7 +310,7 @@ test('主体查询拒绝证件与主体不匹配、非整数页码、错页与�
     data: [item, { ...item, sub_mchid: '1900000108' }],
   }
   await assert.rejects(
-    clients(two).subjects.listSubMerchants({ ...subject, limit: 1 }),
+    clients(two).subjects.subjectSubMerchants({ ...subject, limit: 1 }),
     ResponseValidationError,
   )
 })

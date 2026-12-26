@@ -325,14 +325,20 @@ for (const role of ['merchant', 'partner'] as const) {
         },
       },
     })
-    assert.equal((await pay.profitSharing.amounts({ transaction_id })).unsplit_amount, 0)
+    assert.equal(
+      (await pay.profitSharing.transactions.amounts({ transaction_id })).unsplit_amount,
+      0,
+    )
     for (const patch of [
       { transaction_id: '999' },
       { unsplit_amount: -1 },
       { unsplit_amount: 1.2 },
     ]) {
       response = { transaction_id, unsplit_amount: 1, ...patch }
-      await assert.rejects(pay.profitSharing.amounts({ transaction_id }), ResponseValidationError)
+      await assert.rejects(
+        pay.profitSharing.transactions.amounts({ transaction_id }),
+        ResponseValidationError,
+      )
     }
   })
 
@@ -352,11 +358,11 @@ for (const role of ['merchant', 'partner'] as const) {
         },
       },
     })
-    const bill = await pay.bills.profitSharing({ bill_date, tar_type: 'GZIP' })
-    assert.deepEqual(await pay.bills.download(bill), content)
+    const bill = await pay.profitSharing.bills({ bill_date, tar_type: 'GZIP' })
+    assert.deepEqual(await pay.bill.download(bill), content)
     assert.equal(sent[1]!.target, '/v3/bill/downloadurl?token=sample%2Fpart%3D&k=1&k=2')
     invalid = true
-    await assert.rejects(pay.bills.download(bill), ResponseValidationError)
+    await assert.rejects(pay.bill.download(bill), ResponseValidationError)
     let now = fixed.now(),
       calls = 0
     const merchant = new Merchant(config, role)
@@ -373,8 +379,10 @@ for (const role of ['merchant', 'partner'] as const) {
       merchant,
       { ...fixed, now: () => now },
     )
-    const { bills } = service ? new PartnerResources(exec) : new Resources(exec)
-    const grant = await bills.profitSharing({ bill_date })
+    const { bill: bills, profitSharing } = service
+      ? new PartnerResources(exec)
+      : new Resources(exec)
+    const grant = await profitSharing.bills({ bill_date })
     now += 19
     assert.deepEqual(await bills.download(grant), content)
     now++
@@ -403,9 +411,9 @@ test('子商户应用下的个人分账只依赖 sub_appid', async () => {
     },
   })
   const input = { ...payload, sub_mchid, sub_appid, receivers: [user] }
-  await client.profitSharing.create(input)
+  await client.profitSharing.orders.create(input)
   echoedApp = 'wx0000000000000777'
-  await assert.rejects(client.profitSharing.create(input), ResponseValidationError)
+  await assert.rejects(client.profitSharing.orders.create(input), ResponseValidationError)
 })
 
 test('可分额度示例向下取整，扣除已分和预占金额，受净额与剩余金额共同限制', async () => {
@@ -500,7 +508,10 @@ test('解冻是写操作，即使设置重试次数，超时也只提交一次',
       },
     },
   })
-  await assert.rejects(pay.profitSharing.unfreeze({ ...query, description: '完结' }), TimeoutError)
+  await assert.rejects(
+    pay.profitSharing.orders.unfreeze({ ...query, description: '完结' }),
+    TimeoutError,
+  )
   assert.equal(calls, 1)
 })
 

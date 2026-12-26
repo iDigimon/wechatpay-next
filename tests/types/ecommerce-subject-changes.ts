@@ -15,7 +15,7 @@ declare const partner: PartnerClient
 declare const direct: WeChatPay
 declare const saved: EcommerceSubjectChangeGetParams
 declare const owner: EcommerceSubjectChangeOwner
-const { create, get, revoke } = partner.ecommerce.subjectChanges
+const { create, get, revoke } = partner.mchAlterApply.mchSubjectAlterApplyment
 const merchant_code = '1900000109'
 const out_request_no = 'SHOP1_003'
 const apply_id = '20261226000000000000000007001'
@@ -40,7 +40,7 @@ const agent: EcommerceSubjectChangeLegalPerson = {
 void [maybeId, byMerchant, status, rejection, result, agent]
 
 // @ts-expect-error 仅向合作伙伴提供
-direct.ecommerce.subjectChanges.get({ apply_id })
+direct.mchAlterApply.mchSubjectAlterApplyment.get({ apply_id })
 // @ts-expect-error 业务编号和商户号必须成对出现
 get({ out_request_no })
 // @ts-expect-error 商户号不能单独查单

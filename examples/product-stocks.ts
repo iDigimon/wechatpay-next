@@ -16,7 +16,7 @@ export async function addSingleStock(
 ) {
   const request = structuredClone(input)
   if (!(await reserve(structuredClone(request)))) throw new Error('请核对商品券或原批次申请')
-  return client.marketing.productCoupons.stocks.create(request)
+  return client.marketing.partner.productCoupon.productCoupons.stocks.create(request)
 }
 
 // 首次不传 page_token，后续沿用原筛选条件。按 stock_bundle_id 可查询同组各轮次。
@@ -25,7 +25,7 @@ export async function* listProductStocks(client: PartnerClient, filter: ProductS
   const seen = new Set<string>()
   if (request.page_token) seen.add(request.page_token)
   while (true) {
-    const page = await client.marketing.productCoupons.stocks.list(request)
+    const page = await client.marketing.partner.productCoupon.productCoupons.stocks.list(request)
     yield* page.stock_list ?? []
     if (!page.next_page_token) return
     if (seen.has(page.next_page_token)) throw new Error('重复的批次分页标识')
@@ -42,7 +42,7 @@ export async function changeSingleBudget(
 ) {
   const request = { ...input }
   const { brand_id, product_coupon_id, stock_id } = request
-  const { stocks } = client.marketing.productCoupons
+  const { stocks } = client.marketing.partner.productCoupon.productCoupons
   const row = await stocks.get({ brand_id, product_coupon_id, stock_id })
   if (row.stock_bundle_info || row.state === 'DEACTIVATED' || row.state === 'STOPPED')
     throw new Error('请复核批次状态及使用模式')
@@ -62,7 +62,7 @@ export async function changeSingleBudget(
 export async function associateStockStores(client: PartnerClient, input: ProductStockStoresParams) {
   const request = structuredClone(input)
   const { brand_id, product_coupon_id, stock_id } = request
-  const { stocks } = client.marketing.productCoupons
+  const { stocks } = client.marketing.partner.productCoupon.productCoupons
   const row = await stocks.get({ brand_id, product_coupon_id, stock_id })
   if (
     row.stock_bundle_info ||
@@ -84,7 +84,7 @@ export async function stockCodes(
 ) {
   const request = structuredClone(input)
   const { brand_id, product_coupon_id, stock_id } = request
-  const { stocks } = client.marketing.productCoupons
+  const { stocks } = client.marketing.partner.productCoupon.productCoupons
   const row = await stocks.get({ brand_id, product_coupon_id, stock_id })
   if (row.coupon_code_mode !== 'UPLOAD' || row.state === 'DEACTIVATED' || row.state === 'STOPPED')
     throw new Error('当前批次不可预上传')

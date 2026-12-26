@@ -8,13 +8,13 @@ import type {
   WeChatPay,
 } from 'wechatpay-next'
 
-declare const pay: WeChatPay
+declare const client: WeChatPay
 declare const partner: PartnerClient
 declare const bill: Bill
 declare const key: TransferReceiptParams
 const out_bill_no = 'B202612251'
 const transfer_bill_no = '1330000071100999991182026122500019480001'
-const { apply, get, download, downloadToFile } = pay.transfers.receipts
+const { apply, get, download, downloadToFile } = client.fundApp.mchTransfer.elecSign
 const applications: APIPromise<TransferReceiptApplication>[] = [
   apply({ out_bill_no }),
   apply({ transfer_bill_no }),
@@ -32,7 +32,7 @@ const amount: APIPromise<number> = downloadToFile(receipt, 'receipt.pdf', {
 const bytes: APIPromise<Buffer> = download(receipt, { timeout: 10_000 })
 void [applications, queries, amount, bytes]
 // @ts-expect-error 回单仅支持普通商户
-partner.transfers.receipts.get({ out_bill_no })
+partner.fundApp.mchTransfer.elecSign.get({ out_bill_no })
 // @ts-expect-error 两种单号互斥
 apply({ out_bill_no, transfer_bill_no })
 // @ts-expect-error 查询也只能选一种单号
@@ -48,7 +48,7 @@ download('https://example.test')
 // @ts-expect-error 回单与账单凭证隔离
 download(bill)
 // @ts-expect-error 账单与回单凭证隔离
-pay.bills.download(receipt)
+client.bill.download(receipt)
 // @ts-expect-error 不支持重放下载
 download(receipt, { maxRetries: 2 })
 // @ts-expect-error 文件下载需要目标路径

@@ -4,14 +4,15 @@ import type {
   EcommerceOverseasOrder,
   EcommerceOverseasRemaining,
   PartnerClient,
-  PartnerEcommerceOverseasResource,
+  PartnerFundsToOverseaResource,
   WeChatPay,
 } from 'wechatpay-next'
 
 declare const direct: WeChatPay
 declare const platform: PartnerClient
-const { availableAbroadAmounts, create, get }: PartnerEcommerceOverseasResource =
-  platform.ecommerce.overseas
+const { transactions, orders }: PartnerFundsToOverseaResource = platform.fundsToOversea
+const { availableAbroadAmounts } = transactions
+const { create, get } = orders
 const payment = { sub_mchid: '1900000109', transaction_id: '4201001' }
 const key = { ...payment, out_order_id: 'FX_01' }
 const details = {
@@ -49,7 +50,7 @@ create({
 })
 
 // @ts-expect-error 直连商户无平台收付通接口
-void direct.ecommerce.overseas
+void direct.fundsToOversea
 // @ts-expect-error 剩余额度查询必须指定二级商户
 availableAbroadAmounts({ transaction_id: '4201001' })
 // @ts-expect-error 查询剩余可出境金额不接受出境单号

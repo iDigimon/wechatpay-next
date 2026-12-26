@@ -13,11 +13,11 @@ import {
   type MerchantSubscriptionTopic,
 } from 'wechatpay-next/callbacks'
 
-declare const pay: PartnerClient
+declare const client: PartnerClient
 declare const direct: WeChatPay
 declare const notifications: Notifications
 const params: SubMerchantLimitationsParams = { sub_mchid: '1900000109' }
-const call = pay.subMerchants.limitations.get(params, { maxRetries: 1 })
+const call = client.mchOperationManage.merchantLimitations.get(params, { maxRetries: 1 })
 call satisfies APIPromise<SubMerchantLimitations>
 const { data } = await call.withResponse()
 data.mchid satisfies string
@@ -40,11 +40,11 @@ event.plaintext.message_content.merchant_code satisfies string | undefined
 await notifications.parse({ ...input, subMchId: params.sub_mchid })
 
 // @ts-expect-error 直连不能操作特约商户资源。
-direct.subMerchants.limitations.get(params)
+direct.mchOperationManage.merchantLimitations.get(params)
 // @ts-expect-error 请求使用 sub_mchid，mchid 只在响应出现。
-pay.subMerchants.limitations.get({ mchid: '1900000109' })
+client.mchOperationManage.merchantLimitations.get({ mchid: '1900000109' })
 // @ts-expect-error 签名服务商来自客户端配置。
-pay.subMerchants.limitations.get({ ...params, sp_mchid: '999' })
+client.mchOperationManage.merchantLimitations.get({ ...params, sp_mchid: '999' })
 // @ts-expect-error 固定入口不能通过请求重新绑定。
 await bound.parse({ ...input, subMchId: '999' })
 // @ts-expect-error 无对应的直连订阅场景。

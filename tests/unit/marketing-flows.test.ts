@@ -41,7 +41,7 @@ test('明细 200 可无签名，原查询串参与签名且按明文校验摘要
       },
     },
   })
-  const { flows } = client.marketing.favor
+  const { stocks: flows } = client.marketing.favor
   const flow = await flows.useFlow(stock)
   assert.deepEqual(flow, info)
   assert.deepEqual(await flows.download(flow), content)
@@ -63,7 +63,7 @@ test('有任何平台签名头必须完整验签，明细申请非 200 和非法
         return response
       },
     },
-  }).marketing.favor.flows
+  }).marketing.favor.stocks
   for (const header of ['Serial', 'Nonce', 'Timestamp', 'Signature', 'Signature-Type']) {
     response = Response.json(info, { headers: { ['Wechatpay-' + header]: 'x' } })
     await assert.rejects(refundFlow(stock), SignatureError)
@@ -106,14 +106,14 @@ test('授权只随当前客户端的原始结果使用，不能复制、修改�
     },
   }
   const client = new WeChatPay(options)
-  const { flows } = client.marketing.favor
+  const { stocks: flows } = client.marketing.favor
   const flow = await flows.refundFlow(stock)
   await assert.rejects(flows.download({ ...flow }), RequestValidationError)
   await assert.rejects(
-    new WeChatPay(options).marketing.favor.flows.download(flow),
+    new WeChatPay(options).marketing.favor.stocks.download(flow),
     RequestValidationError,
   )
-  await assert.rejects(client.bills.download(flow as never), RequestValidationError)
+  await assert.rejects(client.bill.download(flow as never), RequestValidationError)
   flow.url += '&again=1'
   await assert.rejects(flows.download(flow), RequestValidationError)
   assert.equal(count, 1)
@@ -122,7 +122,7 @@ test('申请时间或已验签的平台时间起算 30 秒，读取不会续期'
   for (const signed of [false, true]) {
     let now = fixed.now()
     let calls = 0
-    const { flows } = new Resources(
+    const { stocks: flows } = new Resources(
       new Executor(
         {
           ...config,
@@ -164,7 +164,7 @@ test('文件下载不跟随重定向、不重试，长度、摘要或上限校�
       },
     },
   })
-  const { flows } = client.marketing.favor
+  const { stocks: flows } = client.marketing.favor
   const data = await flows.refundFlow(stock)
   download = () => new Response(null, { status: 302, headers: { location: 'https://example.com' } })
   await assert.rejects(flows.download(data), HTTPError)

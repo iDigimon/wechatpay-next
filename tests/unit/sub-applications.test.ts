@@ -106,13 +106,13 @@ test('进件限服务商，按提交路径和原始密文签名，递归加密�
   }
   const partner = new PartnerClient({ ...noApp, transport, onRequest: (e) => logs.push(e) })
   const platform = new PartnerClient({ ...config, transport, partnerType: 'platform' })
-  assert(!('subMerchants' in new WeChatPay({ ...config, transport })))
-  await assert.rejects(platform.subMerchants.applications.create(input), PermissionError)
-  await assert.rejects(platform.subMerchants.applications.get({ business_code }), PermissionError)
-  await assert.rejects(platform.subMerchants.applications.get({ applyment_id }), PermissionError)
+  assert(!('applyment4sub' in new WeChatPay({ ...config, transport })))
+  await assert.rejects(platform.applyment4sub.applyment.create(input), PermissionError)
+  await assert.rejects(platform.applyment4sub.applyment.get({ business_code }), PermissionError)
+  await assert.rejects(platform.applyment4sub.applyment.get({ applyment_id }), PermissionError)
   assert.equal(sent.length, 0)
   const snapshot = structuredClone(full)
-  const { create } = partner.subMerchants.applications
+  const { create } = partner.applyment4sub.applyment
   assert.deepEqual(await create(full), accepted)
   await create(full)
   assert.deepEqual(snapshot, full)
@@ -168,7 +168,7 @@ test('证件、主体、金融机构、场景、活动、账户及媒体标识�
       },
     },
   })
-  const { create, get } = partner.subMerchants.applications
+  const { create, get } = partner.applyment4sub.applyment
   for (const params of [
     {},
     { business_code, applyment_id },
@@ -265,7 +265,7 @@ test('个体户可绑定经营者个人银行卡，政府机关和事业单位�
       },
     },
   })
-  const { create } = partner.subMerchants.applications
+  const { create } = partner.applyment4sub.applyment
   const individual: SubApplicationCreateParams = {
     ...input,
     contact_info: {
@@ -369,7 +369,7 @@ test('进件双单号定位，int64 申请单号无损往返，验签后核对�
       },
     },
   })
-  const { get, create } = partner.subMerchants.applications
+  const { get, create } = partner.applyment4sub.applyment
   assert.deepEqual(await get({ applyment_id: String(applyment_id) }), finished)
   response = rejected
   assert.deepEqual(await get({ business_code }), rejected)
@@ -422,7 +422,7 @@ test('申请状态与特约商户号、驳回详情联动，保留未知状态�
       },
     },
   })
-  const query = () => partner.subMerchants.applications.get({ business_code })
+  const query = () => partner.applyment4sub.applyment.get({ business_code })
   for (const state of [
     'EDITTING',
     'AUDITING',
@@ -460,7 +460,7 @@ test('申请状态与特约商户号、驳回详情联动，保留未知状态�
       },
     },
   })
-  await assert.rejects(unsigned.subMerchants.applications.get({ applyment_id }), SignatureError)
+  await assert.rejects(unsigned.applyment4sub.applyment.get({ applyment_id }), SignatureError)
 })
 
 test('示例按已验签的申请单号补查，只确认已完成，核对本地双号及子商户归属', async () => {

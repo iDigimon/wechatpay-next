@@ -41,7 +41,7 @@ export async function submitOrCheckEcommerceSharing(
   let orderId: string | undefined
   if (reserve) {
     // 余额是快照。首次发送先预检，再由本地事务复核额度并争取唯一提交权。
-    const { unsplit_amount } = await sharing.amounts({ transaction_id })
+    const { unsplit_amount } = await sharing.orders.amounts({ transaction_id })
     if (!unsplit_amount || amount > unsplit_amount) throw new Error('待分余额不足，请核对台账')
     if (
       await reserve({
@@ -52,7 +52,9 @@ export async function submitOrCheckEcommerceSharing(
       })
     ) {
       try {
-        const accepted = split ? await sharing.create(request) : await sharing.finishOrder(request)
+        const accepted = split
+          ? await sharing.orders.create(request)
+          : await sharing.finishOrder(request)
         orderId = accepted.order_id
       } catch (error) {
         if (!(error instanceof ConnectionError || error instanceof TimeoutError)) throw error
@@ -60,7 +62,7 @@ export async function submitOrCheckEcommerceSharing(
     }
   }
   // 生产环境按建议间隔调度查询，未查到或仍在处理时保留预占，不换号重发。
-  const order = await sharing.get(key)
+  const order = await sharing.orders.get(key)
   if (orderId && orderId !== order.order_id)
     throw new ResponseValidationError('ecommerce.profitSharing.get')
   if (split) {
@@ -115,7 +117,7 @@ export async function returnOrCheckEcommerceSharing(
   const sharing = platform.ecommerce.profitSharing
   const lookup = { sub_mchid, order_id, out_return_no }
   if (reserve) {
-    const original = await sharing.get(key)
+    const original = await sharing.orders.get(key)
     const credited = original.receivers.find(
       (row) =>
         row.type === 'MERCHANT_ID' &&
@@ -142,7 +144,7 @@ export async function returnOrCheckEcommerceSharing(
       })
     ) {
       try {
-        const result = await sharing.returns.create({
+        const result = await sharing.returnOrders.create({
           ...lookup,
           transaction_id,
           return_mchid,
@@ -157,7 +159,7 @@ export async function returnOrCheckEcommerceSharing(
       }
     }
   }
-  const result = await sharing.returns.get(lookup)
+  const result = await sharing.returnOrders.get(lookup)
   if (
     result.out_order_no !== out_order_no ||
     result.transaction_id !== transaction_id ||

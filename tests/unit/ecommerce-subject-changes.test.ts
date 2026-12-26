@@ -53,14 +53,14 @@ function sequence(...responses: unknown[]) {
       },
     },
   })
-  return { partner, calls, api: partner.ecommerce.subjectChanges }
+  return { partner, calls, api: partner.mchAlterApply.mchSubjectAlterApplyment }
 }
 
 test('主体变更仅允许普通服务商和平台商户，商户号与业务编号必须成对查询', async () => {
-  assert(!('ecommerce' in new WeChatPay(config)))
+  assert(!('mchAlterApply' in new WeChatPay(config)))
   for (const partnerType of ['clearing', 'channel', 'bank', 'payment_institution'] as const) {
-    const { create, get, revoke } = new PartnerClient({ ...config, partnerType }).ecommerce
-      .subjectChanges
+    const { create, get, revoke } = new PartnerClient({ ...config, partnerType }).mchAlterApply
+      .mchSubjectAlterApplyment
     for (const call of [create(input), get(key), get(receipt), revoke(receipt)])
       await assert.rejects(call, PermissionError)
   }
@@ -102,7 +102,7 @@ test('平台商户提交法人及多名受益人时逐人加密，保留原入�
         return reply(receipt)
       },
     },
-  }).ecommerce.subjectChanges
+  }).mchAlterApply.mchSubjectAlterApplyment
   const original = { ...input, ubo_info_list: [owner, holderAsOwner] }
   const snapshot = structuredClone(original)
   await api.create(original)

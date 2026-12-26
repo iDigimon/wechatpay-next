@@ -33,7 +33,7 @@ function client(...answers: unknown[]) {
 }
 
 test('存量批次仅直连，校验商家号段、实名范围和累计金额笔数，不发出无效申请', async () => {
-  assert(!('transferBatches' in new PartnerClient(config)))
+  assert(!('transfer' in new PartnerClient(config)))
   const pay = client()
   const { user_name: _name, ...unnamed } = first!
   const one = {
@@ -72,7 +72,7 @@ test('存量批次仅直连，校验商家号段、实名范围和累计金额�
       })),
     },
   ])
-    await assert.rejects(pay.transferBatches.create(params), RequestValidationError)
+    await assert.rejects(pay.transfer.batches.create(params), RequestValidationError)
   for (const [transfer_amount, entry] of [
     [10, unnamed],
     [29, unnamed],
@@ -203,7 +203,7 @@ test('验签后还需绑定查询标识、批次归属、分页及明细状态�
     },
   }
   assert.deepEqual(
-    await client(history).transferBatches.get({ out_batch_no, need_query_detail: false }),
+    await client(history).transfer.batches.get({ out_batch_no, need_query_detail: false }),
     history,
   )
 })
@@ -212,7 +212,7 @@ test('回传姓名在验证后解密，原单复查分别处理成功、失败�
   const encrypted = (s: string) =>
     publicEncrypt(v.merchantPublicKey, Buffer.from(s)).toString('base64')
   const name = encrypted(first!.user_name!)
-  const paid = await client({ ...detail.success, user_name: name }).transferBatches.getDetail({
+  const paid = await client({ ...detail.success, user_name: name }).transfer.batches.details.get({
     batch_id: '103000000001',
     detail_id: '104000000001',
   })

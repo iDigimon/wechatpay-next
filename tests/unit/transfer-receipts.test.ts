@@ -59,7 +59,7 @@ test('电子回单两种标识互斥，拒绝越权或无效的申请和查询',
         return reply(metadata)
       },
     },
-  }).transfers.receipts
+  }).fundApp.mchTransfer.elecSign
   for (const input of [
     {},
     { out_bill_no, transfer_bill_no },
@@ -89,7 +89,7 @@ test('只有查询已完成且元数据完整时才接受电子回单下载，�
         return reply(data)
       },
     },
-  }).transfers.receipts
+  }).fundApp.mchTransfer.elecSign
   const application = await apply({ out_bill_no })
   await assert.rejects(download(application as never), RequestValidationError)
   for (const state of ['GENERATING', 'FAILED', 'FUTURE']) {
@@ -152,13 +152,13 @@ test('下载回单保留签名串，隔离账单与回单凭证，日志和响�
       },
     },
   })
-  const { get, download } = pay.transfers.receipts
-  const bill = await pay.bills.tradeBill({ bill_date: '2026-12-24' })
+  const { get, download } = pay.fundApp.mchTransfer.elecSign
+  const bill = await pay.bill.tradeBill({ bill_date: '2026-12-24' })
   const receipt = await get({ transfer_bill_no })
   await assert.rejects(download(bill as never), RequestValidationError)
-  await assert.rejects(pay.bills.download(receipt as never), RequestValidationError)
+  await assert.rejects(pay.bill.download(receipt as never), RequestValidationError)
   await assert.rejects(
-    new WeChatPay(config).transfers.receipts.download(receipt),
+    new WeChatPay(config).fundApp.mchTransfer.elecSign.download(receipt),
     RequestValidationError,
   )
   for (const invalid of [receipt.download_url, metadata, { ...receipt }, null]) {
@@ -199,14 +199,14 @@ test('业务示例中的电子回单地址保留 source 和 token 原文参与�
       },
     },
   })
-  const { get, download } = client.transfers.receipts
+  const { get, download } = client.fundApp.mchTransfer.elecSign
   const receipt = await get({ out_bill_no })
   await assert.rejects(download(download_url as never), RequestValidationError)
   await assert.rejects(
-    new WeChatPay(config).transfers.receipts.download(receipt),
+    new WeChatPay(config).fundApp.mchTransfer.elecSign.download(receipt),
     RequestValidationError,
   )
-  await assert.rejects(client.bills.download(receipt as never), RequestValidationError)
+  await assert.rejects(client.bill.download(receipt as never), RequestValidationError)
   assert.equal(calls, 1)
   assert.deepEqual(await download(receipt), contents)
   await assert.rejects(download(receipt), ResponseValidationError)
@@ -232,7 +232,7 @@ test('电子回单按原文核验 SHA256、SM3 和下载文档中的 SHA1，不�
           return binary(corrupt ? contents.subarray(1) : contents)
         },
       },
-    }).transfers.receipts
+    }).fundApp.mchTransfer.elecSign
     const receipt = await get({ out_bill_no })
     if (!supported) {
       await assert.rejects(download(receipt), ConfigurationError)
@@ -262,7 +262,7 @@ test('回单链接按签名时间起算 600 秒，过期只重新查询并取得
     new Merchant(config),
     { ...fixed, now: () => now },
   )
-  const { get, download } = new Resources(executor).transfers.receipts
+  const { get, download } = new Resources(executor).fundApp.mchTransfer.elecSign
   const old = await get({ out_bill_no })
   now += 589
   assert.deepEqual(await download(old), contents)
@@ -288,7 +288,7 @@ test('回单流式下载仅在摘要核对后发布文件，不覆盖、不跟�
         return response()
       },
     },
-  }).transfers.receipts
+  }).fundApp.mchTransfer.elecSign
   const receipt = await get({ out_bill_no })
   await assert.rejects(
     downloadToFile(receipt, file, { maxOutputBytes: 2 }),

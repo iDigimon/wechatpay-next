@@ -85,8 +85,8 @@ test('平台电商退款只在申请时从配置注入平台应用标识，普�
     provider.apply(input),
     provider.get(key),
     provider.get(byNo),
-    provider.returnAdvance(key),
-    provider.getReturnAdvance(key),
+    provider.returnAdvance.create(key),
+    provider.returnAdvance.get(key),
     provider.applyAbnormalRefund(user),
   ])
     await assert.rejects(operation, PermissionError)
@@ -210,8 +210,8 @@ test('退款及回补查询要求带上二级商户号和相应单号，防止�
     { ...key, refund_id: 'bad/number' },
     { ...key, return_amount: 1 },
   ]) {
-    await assert.rejects(api.getReturnAdvance(item as never), RequestValidationError)
-    await assert.rejects(api.returnAdvance(item as never), RequestValidationError)
+    await assert.rejects(api.returnAdvance.get(item as never), RequestValidationError)
+    await assert.rejects(api.returnAdvance.create(item as never), RequestValidationError)
   }
   assert.equal(calls.length, 0)
 })
@@ -317,14 +317,14 @@ test('回补只能从原二级商户向当前平台付款，结果和金额必�
     { result: 'FAILED' },
   ]) {
     const value = { ...settled, ...patch }
-    await assert.rejects(sequence(value).api.getReturnAdvance(key), ResponseValidationError)
-    await assert.rejects(sequence(value).api.returnAdvance(key), ResponseValidationError)
+    await assert.rejects(sequence(value).api.returnAdvance.get(key), ResponseValidationError)
+    await assert.rejects(sequence(value).api.returnAdvance.create(key), ResponseValidationError)
   }
   assert.equal(
-    (await sequence({ ...settled, success_time: undefined }).api.getReturnAdvance(key)).result,
+    (await sequence({ ...settled, success_time: undefined }).api.returnAdvance.get(key)).result,
     'SUCCESS',
   )
-  assert.deepEqual(await sequence(failed).api.getReturnAdvance(key), failed)
+  assert.deepEqual(await sequence(failed).api.returnAdvance.get(key), failed)
 })
 
 test('异常退款至用户限指定借记卡，商户账户禁止提供用户资料，银行卡与姓名按实际密文签名', async () => {
@@ -379,10 +379,10 @@ test('写操作断线不重放，回补查询可显式重试，拒绝缺少签�
   const error = () => new ConnectionError('refund', true)
   const { api, calls } = sequence(error(), error(), error(), error(), settled)
   await assert.rejects(api.apply(input), ConnectionError)
-  await assert.rejects(api.returnAdvance(key), ConnectionError)
+  await assert.rejects(api.returnAdvance.create(key), ConnectionError)
   await assert.rejects(api.applyAbnormalRefund(user), ConnectionError)
   assert.equal(calls.length, 3)
-  assert.deepEqual(await api.getReturnAdvance(key), settled)
+  assert.deepEqual(await api.returnAdvance.get(key), settled)
   assert.equal(calls.length, 5)
   assert.equal(calls[3]!.target, calls[4]!.target)
   await assert.rejects(sequence(new Response(JSON.stringify(record))).api.get(key), SignatureError)

@@ -32,7 +32,7 @@ function mock(value: unknown) {
       },
     },
   })
-  return { client, requests, coupons: client.marketing.productCoupons }
+  return { client, requests, coupons: client.marketing.partner.productCoupon }
 }
 const single = sample('create').params as ProductCouponCreateParams
 const multi = sample('create', 'bundle').params as ProductCouponCreateParams
@@ -73,7 +73,10 @@ test('商品券范围与次数独立校验，批次组、轮次和满减折扣�
     },
     { stock: { ...stock, stock_send_rule: { max_count: 200000000, max_count_per_user: 1 } } },
   ])
-    await assert.rejects(coupons.create({ ...single, ...attrs } as never), RequestValidationError)
+    await assert.rejects(
+      coupons.productCoupons.create({ ...single, ...attrs } as never),
+      RequestValidationError,
+    )
   for (const attrs of [
     { stock },
     { stock_bundle: undefined },
@@ -84,7 +87,10 @@ test('商品券范围与次数独立校验，批次组、轮次和满减折扣�
       (progressive_bundle_usage_info) => ({ progressive_bundle_usage_info }),
     ),
   ])
-    await assert.rejects(coupons.create({ ...multi, ...attrs } as never), RequestValidationError)
+    await assert.rejects(
+      coupons.productCoupons.create({ ...multi, ...attrs } as never),
+      RequestValidationError,
+    )
   assert.equal(requests.length, 0)
 })
 
@@ -114,7 +120,7 @@ test('指定商品须提供套餐、可用商品编码和跳转参数按约束�
     })),
   ])
     await assert.rejects(
-      coupons.create({ ...item, display_info: { ...display, ...patch } } as never),
+      coupons.productCoupons.create({ ...item, display_info: { ...display, ...patch } } as never),
       RequestValidationError,
     )
   for (const codes of [
@@ -124,24 +130,27 @@ test('指定商品须提供套餐、可用商品编码和跳转参数按约束�
     Array.from({ length: 101 }, (_, i) => String(i)),
   ]) {
     await assert.rejects(
-      coupons.create({ ...item, available_product_no_list: codes } as never),
+      coupons.productCoupons.create({ ...item, available_product_no_list: codes } as never),
       RequestValidationError,
     )
   }
   const base = { ...key, out_request_no: 'UPDATE_1' }
-  await assert.rejects(coupons.update(base as never), RequestValidationError)
+  await assert.rejects(coupons.productCoupons.update(base as never), RequestValidationError)
   await assert.rejects(
-    coupons.update({ ...base, available_product_no_list: [] }),
+    coupons.productCoupons.update({ ...base, available_product_no_list: [] }),
     RequestValidationError,
   )
   await assert.rejects(
-    coupons.update({ ...base, available_product_no_list: ['bad-code'] }),
+    coupons.productCoupons.update({ ...base, available_product_no_list: ['bad-code'] }),
     RequestValidationError,
   )
-  await assert.rejects(coupons.get({ ...key, product_coupon_id: '%/x' }), RequestValidationError)
+  await assert.rejects(
+    coupons.productCoupons.get({ ...key, product_coupon_id: '%/x' }),
+    RequestValidationError,
+  )
   assert.equal(requests.length, 0)
   const changed = mock(sample('update').success)
-  await changed.coupons.update({
+  await changed.coupons.productCoupons.update({
     ...base,
     display_info: { ...single.display_info, image_url: image },
     available_product_no_list: [],
@@ -164,7 +173,7 @@ test('已验签回包仍需核对品牌、商品券、首批规则、使用次�
     { single_usage_info: { normal_coupon: { discount_amount: 1, threshold: 1900 } } },
   ]) {
     await assert.rejects(
-      mock({ ...created, ...patch }).coupons.create(single),
+      mock({ ...created, ...patch }).coupons.productCoupons.create(single),
       ResponseValidationError,
     )
   }
@@ -176,7 +185,7 @@ test('已验签回包仍需核对品牌、商品券、首批规则、使用次�
     { progressive_bundle_usage_info: { count: 3, interval_days: 2 } },
   ]) {
     await assert.rejects(
-      mock({ ...group, ...patch }).coupons.create(multi),
+      mock({ ...group, ...patch }).coupons.productCoupons.create(multi),
       ResponseValidationError,
     )
   }
@@ -187,11 +196,14 @@ test('已验签回包仍需核对品牌、商品券、首批规则、使用次�
     { deactivate_reason: '已停用' },
     { display_info: null },
   ]) {
-    await assert.rejects(mock({ ...current, ...patch }).coupons.get(key), ResponseValidationError)
+    await assert.rejects(
+      mock({ ...current, ...patch }).coupons.productCoupons.get(key),
+      ResponseValidationError,
+    )
   }
   const off = sample('deactivate')
   await assert.rejects(
-    mock({ ...off.success, deactivate_request_no: 'another' }).coupons.deactivate(
+    mock({ ...off.success, deactivate_request_no: 'another' }).coupons.productCoupons.deactivate(
       off.params as ProductCouponDeactivateParams,
     ),
     ResponseValidationError,
@@ -251,12 +263,12 @@ test('拼图与抠图只交一类素材，受理时仅回任务号和品牌，�
     ].map((change) => ({ combine_image: { ...arg.combine_image, ...change } })),
   ]) {
     await assert.rejects(
-      coupons.imageTasks.create({ ...arg, ...item } as never),
+      coupons.imageGenerationTasks.create({ ...arg, ...item } as never),
       RequestValidationError,
     )
   }
   await assert.rejects(
-    coupons.imageTasks.create({
+    coupons.imageGenerationTasks.create({
       ...cut,
       cut_out: { image_url: 'https://wxpaylogo.qpic.cn.other.test/x.png' },
     } as never),
@@ -288,7 +300,9 @@ test('拼图与抠图只交一类素材，受理时仅回任务号和品牌，�
     { combine_image_result: { image_url: 'http://bad.test/logo' } },
   ]) {
     await assert.rejects(
-      mock({ ...sample('imageTasks.get').success, ...patch }).coupons.imageTasks.get(task),
+      mock({ ...sample('imageTasks.get').success, ...patch }).coupons.imageGenerationTasks.get(
+        task,
+      ),
       ResponseValidationError,
     )
   }
@@ -298,11 +312,11 @@ test('商品券共用通知地址须先核对，审批、创建单号和永久�
   const callback = sample('callbacks.get').success!
   const url = callback.notify_url as string
   await assert.rejects(
-    mock(callback).coupons.callbacks.set({ notify_url: 'https://merchant.example/other' }),
+    mock(callback).coupons.notifyConfigs.set({ notify_url: 'https://merchant.example/other' }),
     ResponseValidationError,
   )
   await assert.rejects(
-    mock(callback).coupons.callbacks.set({ notify_url: 'http://merchant.example/unsafe' }),
+    mock(callback).coupons.notifyConfigs.set({ notify_url: 'http://merchant.example/unsafe' }),
     RequestValidationError,
   )
   for (const variant of ['default', 'bundle']) {

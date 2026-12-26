@@ -12,9 +12,9 @@ import type {
 } from 'wechatpay-next'
 import { grantFavorCoupon } from '../../examples/favor.js'
 
-declare const pay: WeChatPay
+declare const client: WeChatPay
 declare const partner: PartnerClient
-const direct = pay.marketing.favor satisfies MarketingFavorResource
+const direct = client.marketing.favor satisfies MarketingFavorResource
 const delegated = partner.marketing.favor satisfies PartnerMarketingFavorResource
 const scope = { stock_id: '90001', stock_creator_mchid: '1900000001' }
 const openid = 'openid1'
@@ -50,8 +50,9 @@ const send = {
   out_request_no: '19000000012026123002',
 } satisfies FavorCouponSendParams
 const notify_url = 'https://example.org/favor/callback'
-for (const { stocks, coupons, callbacks } of [direct, delegated]) {
-  stocks.create(create).then((row) => row.stock_id satisfies string)
+for (const { couponStocks, stocks, users, callbacks } of [direct, delegated]) {
+  const { coupons } = users
+  couponStocks(create).then((row) => row.stock_id satisfies string)
   stocks.start(scope).then((row) => row.start_time satisfies string)
   stocks.pause(scope).then((row) => row.pause_time satisfies string)
   stocks.restart(scope).then((row) => row.restart_time satisfies string)
@@ -76,13 +77,13 @@ for (const { stocks, coupons, callbacks } of [direct, delegated]) {
     .set({ notify_url, appid: '', switch: true })
     .then((row) => row.appid satisfies string | undefined)
   // @ts-expect-error 创建方商户号从配置注入
-  stocks.create({ ...create, belong_merchant: '123' })
+  couponStocks({ ...create, belong_merchant: '123' })
   // @ts-expect-error 只能创建固定面额满减批次
-  stocks.create({ ...create, stock_type: 'DISCOUNT_CUT' })
+  couponStocks({ ...create, stock_type: 'DISCOUNT_CUT' })
   // @ts-expect-error 固定面额规则必填
-  stocks.create({ ...create, coupon_use_rule: { available_merchants: ['123'] } })
+  couponStocks({ ...create, coupon_use_rule: { available_merchants: ['123'] } })
   // @ts-expect-error 不是用于创建批次的已开放字段
-  stocks.create({ ...create, ext_info: '{}' })
+  couponStocks({ ...create, ext_info: '{}' })
   // @ts-expect-error 批次查询必须携带创建方商户号
   stocks.get({ stock_id: '1' })
   // @ts-expect-error 代金券不能使用商家券批次状态

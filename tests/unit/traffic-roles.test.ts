@@ -29,7 +29,7 @@ for (const [title, pattern, merchant, partner] of groups) {
     const selected = contracts.filter((c) => pattern.test(c.id.replace(/^v3\.(?:partner\.)?/, '')))
     assert.equal(selected.filter((c) => c.role === 'merchant').length, merchant)
     assert.equal(selected.filter((c) => c.role === 'partner').length, partner)
-    assert(!('reminders' in new WeChatPay(config).parking))
+    assert(!('parking' in new WeChatPay(config)))
     for (const op of selected) {
       const row = routes.find((s) => s.id === op.id && s.variant === 'default')!
       const direct = op.role === 'merchant'

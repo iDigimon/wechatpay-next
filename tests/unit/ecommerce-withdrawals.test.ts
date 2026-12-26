@@ -68,7 +68,7 @@ test('预约提现以分传入，单笔最高八亿元，平台须指定账户�
     return reply(
       body.calculate_amount_type ? day.success : body.sub_mchid ? sub.success : own.success,
     )
-  }).ecommerce.withdrawals
+  }).merchant.fund.withdraw
   const number = String(own.params.out_request_no)
   for (const account_type of ['BASIC', 'FEES', 'OPERATION'] as const)
     await api.create({
@@ -78,12 +78,24 @@ test('预约提现以分传入，单笔最高八亿元，平台须指定账户�
       bank_memo: 'a9汉'.padEnd(32, '汉'),
     })
   const sub_mchid = String(sub.params.sub_mchid)
-  await api.subMerchants.create({
+  await platform(async (req) => {
+    const body = JSON.parse(req.body!.toString())
+    sent.push(body)
+    return reply(
+      body.calculate_amount_type ? day.success : body.sub_mchid ? sub.success : own.success,
+    )
+  }).ecommerce.fund.withdraw.create({
     sub_mchid,
     out_request_no: String(sub.params.out_request_no),
     amount: 1,
   })
-  await api.dayEnd.create({
+  await platform(async (req) => {
+    const body = JSON.parse(req.body!.toString())
+    sent.push(body)
+    return reply(
+      body.calculate_amount_type ? day.success : body.sub_mchid ? sub.success : own.success,
+    )
+  }).platSolution.ecommerce.withdraw.dayEndBalanceWithdraw.create({
     sub_mchid,
     out_request_no: String(day.params.out_request_no),
     calculate_amount_type: 'ONLY_DAY_END_BALANCE',

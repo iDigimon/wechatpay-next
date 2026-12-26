@@ -2,13 +2,13 @@ import type {
   APIPromise,
   AppPrepayResponse,
   CombineTransaction,
-  CombineTransactionResource,
+  CombineTransactionsResource,
   H5PrepayResponse,
   JsapiPrepayResponse,
   NativePrepayResponse,
   PartnerClient,
   PartnerCombineTransaction,
-  PartnerCombineTransactionResource,
+  PartnerCombineTransactionsResource,
   WeChatPay,
 } from 'wechatpay-next'
 import type {
@@ -20,8 +20,8 @@ import type {
 
 declare const merchant: WeChatPay
 declare const partner: PartnerClient
-const direct: CombineTransactionResource = merchant.combineTransaction
-const service: PartnerCombineTransactionResource = partner.combineTransaction
+const direct: CombineTransactionsResource = merchant.combineTransactions
+const service: PartnerCombineTransactionsResource = partner.combineTransactions
 
 const query = { combine_out_trade_no: 'C123456' }
 const base = { ...query, notify_url: 'https://merchant.example/combine' }

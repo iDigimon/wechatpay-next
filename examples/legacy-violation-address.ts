@@ -3,7 +3,7 @@ import { APIError, type PartnerClient } from 'wechatpay-next'
 /** 仅根据验签后的 GET 响应判断是否有旧配置。不能以权限不足、缺字段或网络错误认定已关闭。 */
 export async function inspectLegacyAddress(client: PartnerClient) {
   try {
-    const { notify_url } = await client.legacyViolationCallbacks.get({})
+    const { notify_url } = await client.merchantRiskManage.violationNotifications.get({})
     return notify_url
       ? ({ state: 'configured', url: notify_url } as const)
       : ({ state: 'unknown' } as const)
@@ -30,7 +30,7 @@ export async function retireLegacyAddress(
   if (before.state !== 'configured' || before.url !== approval.expectedUrl)
     throw new Error('原配置无法确认或已变更，暂停关闭')
   try {
-    await client.legacyViolationCallbacks.remove({})
+    await client.merchantRiskManage.violationNotifications.delete({})
     return { state: 'removed' } as const
   } catch (error) {
     // 结果不明时只读补查一次，读取失败或尚有配置时保留原错误，不要自动再删。

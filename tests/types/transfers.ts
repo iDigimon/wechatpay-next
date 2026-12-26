@@ -10,10 +10,10 @@ import type {
   TransferLaunch,
   TransferAppLaunch,
 } from 'wechatpay-next'
-declare const pay: WeChatPay
+declare const client: WeChatPay
 declare const partner: PartnerClient
 declare const selector: TransferGetParams
-const { get, create, cancel } = pay.transfers
+const { get, create, cancel } = client.fundApp.mchTransfer.transferBills
 const out_bill_no = 'Pay2026122601'
 const transfer_bill_no = 'WX2026122601'
 const payload: TransferCreateParams = {
@@ -33,7 +33,7 @@ const b: Transfer = await get({ transfer_bill_no })
 const c: Transfer = await get(selector)
 const created: TransferCreateResponse = await create(payload)
 const stopped: TransferCancelResponse = await cancel({ out_bill_no })
-const { transfer } = pay.frontend
+const { transfer } = client.frontend
 const web: TransferLaunch = transfer({ channel: 'jsapi', package_info: 'abc' })
 const mini: TransferLaunch = transfer({ channel: 'miniapp', package_info: 'xyz' })
 const app: TransferAppLaunch = transfer({
@@ -44,7 +44,7 @@ const app: TransferAppLaunch = transfer({
 const business: 'requestMerchantTransfer' = app.businessType
 void [a, b, c, created, stopped, web, mini, business]
 // @ts-expect-error 商家转账仅直连
-partner.transfers.create(payload)
+partner.fundApp.mchTransfer.transferBills.create(payload)
 // @ts-expect-error 服务商没有转账调起
 partner.frontend.transfer({ channel: 'miniapp', package_info: 'abc' })
 // @ts-expect-error 查单必须指定一种单号

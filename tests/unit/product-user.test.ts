@@ -60,8 +60,8 @@ function mock(...responses: unknown[]) {
     client,
     requests,
     logs,
-    users: client.marketing.productCoupons.users,
-    userBundles: client.marketing.productCoupons.userBundles,
+    users: client.marketing.partner.productCoupon.users,
+    userBundles: client.marketing.partner.productCoupon.users.couponBundles,
   }
 }
 const yes = async () => true
@@ -116,7 +116,7 @@ test('区分单券券码、预发与发券标签、券组号以及请求单号�
     { send_request_no: 'member!' },
     { stock_bundle_id: 'a' },
   ])
-    await assert.rejects(users.send({ ...send, ...extra } as never), RequestValidationError)
+    await assert.rejects(users.coupons.send({ ...send, ...extra } as never), RequestValidationError)
   await assert.rejects(
     users.preSendCoupon({ ...send, coupon_tag_info: {} } as never),
     RequestValidationError,
@@ -126,7 +126,7 @@ test('区分单券券码、预发与发券标签、券组号以及请求单号�
     RequestValidationError,
   )
   await assert.rejects(
-    userBundles.preSendCouponBundle({
+    users.preSendCouponBundle({
       ...sendBundle,
       coupon_tag_info: undefined,
       send_request_no: 'a'.repeat(41),
@@ -134,7 +134,7 @@ test('区分单券券码、预发与发券标签、券组号以及请求单号�
     RequestValidationError,
   )
   await assert.rejects(
-    users.deactivate({ ...disable, deactivate_reason: ' ' }),
+    users.coupons.deactivate({ ...disable, deactivate_reason: ' ' }),
     RequestValidationError,
   )
   await assert.rejects(
@@ -145,15 +145,21 @@ test('区分单券券码、预发与发券标签、券组号以及请求单号�
     userBundles.deactivate({ ...disableBundle, out_request_no: 'x'.repeat(41) }),
     RequestValidationError,
   )
-  await assert.rejects(users.return({ ...undo, out_request_no: 'bad-.' }), RequestValidationError)
-  await assert.rejects(users.confirm({ ...key, out_request_no: '12345' }), RequestValidationError)
+  await assert.rejects(
+    users.coupons.return({ ...undo, out_request_no: 'bad-.' }),
+    RequestValidationError,
+  )
+  await assert.rejects(
+    users.coupons.confirm({ ...key, out_request_no: '12345' }),
+    RequestValidationError,
+  )
   assert.equal(requests.length, 0)
   const bundle = sample('userBundles.preSend').params as ProductUserBundleSendParams
   await assert.rejects(
-    userBundles.preSendCouponBundle({ ...bundle, send_request_no: 'a'.repeat(41) }),
+    users.preSendCouponBundle({ ...bundle, send_request_no: 'a'.repeat(41) }),
     RequestValidationError,
   )
-  await userBundles.preSendCouponBundle({ ...bundle, send_request_no: 'a'.repeat(40) })
+  await users.preSendCouponBundle({ ...bundle, send_request_no: 'a'.repeat(40) })
   await users.preSendCoupon({
     ...send,
     coupon_code: 'c'.repeat(40),
@@ -198,7 +204,7 @@ test('核销订单和支付分服务单互斥，商户单号必须配套商户�
       { use_product_no_list: Array.from({ length: 101 }, (_, i) => String(i)) },
     ].map((extra) => ({ ...use, ...extra })),
   ])
-    await assert.rejects(users.use(bad as never), RequestValidationError)
+    await assert.rejects(users.coupons.use(bad as never), RequestValidationError)
   assert.equal(requests.length, 0)
 })
 
@@ -236,8 +242,8 @@ test('核销可单独传商户单号，微信和支付分订单都支持服务�
       ...result,
       single_usage_detail: { ...detail, use_product_no_list: ['cake01', 'cake03'] },
     })
-    assert.deepEqual(await users.use(request), result)
-    await assert.rejects(users.use(request), ResponseValidationError)
+    assert.deepEqual(await users.coupons.use(request), result)
+    await assert.rejects(users.coupons.use(request), ResponseValidationError)
   }
 })
 
@@ -271,8 +277,8 @@ test('签名正确的查券仍须核实品牌、用户、批次、券码、券�
   const success = { ...single, extra_business_info: true }
   const { users } = mock(...bad.map((patch) => ({ ...single, ...patch })), success)
   for (const v of bad)
-    await assert.rejects(users.get(key), ResponseValidationError, JSON.stringify(v))
-  assert.deepEqual(await users.get(key), success)
+    await assert.rejects(users.coupons.get(key), ResponseValidationError, JSON.stringify(v))
+  assert.deepEqual(await users.coupons.get(key), success)
   const info = multi.user_product_coupon_bundle_info!
   const wrong = [
     { single_usage_detail: {} },
@@ -285,7 +291,7 @@ test('签名正确的查券仍须核实品牌、用户、批次、券码、券�
   const client = mock(...wrong.map((patch) => ({ ...multi, ...patch })))
   for (const v of wrong)
     await assert.rejects(
-      client.users.get(sample('users.get', 'bundle').params as ProductUserGetParams),
+      client.users.coupons.get(sample('users.get', 'bundle').params as ProductUserGetParams),
       ResponseValidationError,
       JSON.stringify(v),
     )
@@ -303,13 +309,14 @@ test('发券、确认、退券与失效的响应分别核对原单号、预发�
     returned,
     sample('users.deactivate').success,
   )
-  for (let i = 0; i < 4; i++) await assert.rejects(users.send(send), ResponseValidationError)
+  for (let i = 0; i < 4; i++)
+    await assert.rejects(users.coupons.send(send), ResponseValidationError)
   await assert.rejects(users.preSendCoupon(send), ResponseValidationError)
   const changed = { out_request_no: 'another_123' }
-  await assert.rejects(users.confirm({ ...key, ...changed }), ResponseValidationError)
-  await assert.rejects(users.return({ ...undo, ...changed }), ResponseValidationError)
+  await assert.rejects(users.coupons.confirm({ ...key, ...changed }), ResponseValidationError)
+  await assert.rejects(users.coupons.return({ ...undo, ...changed }), ResponseValidationError)
   await assert.rejects(
-    users.deactivate({ ...disable, deactivate_reason: '改动' }),
+    users.coupons.deactivate({ ...disable, deactivate_reason: '改动' }),
     ResponseValidationError,
   )
 })
@@ -361,16 +368,16 @@ test('核销签名回包检查关联订单、原请求、金额、时间及退�
     },
   )
   for (const patch of wrong)
-    await assert.rejects(users.use(use), ResponseValidationError, JSON.stringify(patch))
-  await assert.rejects(users.get(key), ResponseValidationError)
-  await assert.rejects(users.get(key), ResponseValidationError)
-  await assert.rejects(users.return(undo), ResponseValidationError)
-  assert.equal((await users.return(undo)).coupon_state, 'EFFECTIVE')
+    await assert.rejects(users.coupons.use(use), ResponseValidationError, JSON.stringify(patch))
+  await assert.rejects(users.coupons.get(key), ResponseValidationError)
+  await assert.rejects(users.coupons.get(key), ResponseValidationError)
+  await assert.rejects(users.coupons.return(undo), ResponseValidationError)
+  assert.equal((await users.coupons.return(undo)).coupon_state, 'EFFECTIVE')
 })
 
 test('查询仅首页依赖总数，游标不重复编码，跨页保持原筛选并拒绝空转', async () => {
   await assert.rejects(
-    mock({ total_count: 1 }).users.list({ ...filter, page_token: 'later' }),
+    mock({ total_count: 1 }).users.coupons.list({ ...filter, page_token: 'later' }),
     ResponseValidationError,
   )
   const first = sample('users.list').success
@@ -389,7 +396,10 @@ test('查询仅首页依赖总数，游标不重复编码，跨页保持原筛�
     { page_token: 's'.repeat(101) },
     { coupon_state: 'SENDING' },
   ])
-    await assert.rejects(users.list({ ...filter, ...patch } as never), RequestValidationError)
+    await assert.rejects(
+      users.coupons.list({ ...filter, ...patch } as never),
+      RequestValidationError,
+    )
   assert.equal(requests.length, 0)
   async function readAll() {
     const rows: ProductUserCoupon[] = []
@@ -418,18 +428,27 @@ test('列表逐行检查状态、券组、分页大小及重复券', async () =>
   const { users } = mock(...bad, list, list, list, list, { next_page_token: 'old' })
   for (const item of bad)
     await assert.rejects(
-      users.list({ ...filter, page_size: 1 }),
+      users.coupons.list({ ...filter, page_size: 1 }),
       ResponseValidationError,
       JSON.stringify(item),
     )
-  await assert.rejects(users.list({ ...filter, coupon_state: 'EXPIRED' }), ResponseValidationError)
   await assert.rejects(
-    users.list({ ...filter, user_coupon_bundle_id: '10' }),
+    users.coupons.list({ ...filter, coupon_state: 'EXPIRED' }),
     ResponseValidationError,
   )
-  await assert.rejects(users.list({ ...filter, product_coupon_id: '101' }), ResponseValidationError)
-  await assert.rejects(users.list({ ...filter, stock_id: '101' }), ResponseValidationError)
-  await assert.rejects(users.list({ ...filter, page_token: 'old' }), ResponseValidationError)
+  await assert.rejects(
+    users.coupons.list({ ...filter, user_coupon_bundle_id: '10' }),
+    ResponseValidationError,
+  )
+  await assert.rejects(
+    users.coupons.list({ ...filter, product_coupon_id: '101' }),
+    ResponseValidationError,
+  )
+  await assert.rejects(users.coupons.list({ ...filter, stock_id: '101' }), ResponseValidationError)
+  await assert.rejects(
+    users.coupons.list({ ...filter, page_token: 'old' }),
+    ResponseValidationError,
+  )
 })
 
 test('多次优惠首发只有一张，整组失效按用户券组和批次组核对次序', async () => {

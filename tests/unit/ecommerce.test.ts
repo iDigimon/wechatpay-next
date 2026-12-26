@@ -95,11 +95,11 @@ test('二级商户与特约商户进件标识不互通，既有上传、银行�
   await assert.rejects(run(platform, secondary.id, old.params), RequestValidationError)
   await assert.rejects(run(provider, old.id, secondary.params), RequestValidationError)
   await assert.rejects(
-    platform.ecommerce.applications.get({ business_code: 'APP01' } as never),
+    platform.ecommerce.applyments.get({ business_code: 'APP01' } as never),
     RequestValidationError,
   )
   await assert.rejects(
-    provider.subMerchants.applications.get({ out_request_no: 'APP01' } as never),
+    provider.applyment4sub.applyment.get({ out_request_no: 'APP01' } as never),
     RequestValidationError,
   )
   assert.equal(calls.length, 0)
@@ -173,7 +173,7 @@ test('按进件申请单号查询允许回显 128 位历史业务编号，按业
           return reply({ ...row.success, out_request_no: 'B'.repeat(length) })
         },
       },
-    }).ecommerce.applications
+    }).ecommerce.applyments
   const applyment_id = String(row.params.applyment_id)
   assert.equal((await api(128).get({ applyment_id })).out_request_no.length, 128)
   await assert.rejects(api(129).get({ applyment_id }), ResponseValidationError)

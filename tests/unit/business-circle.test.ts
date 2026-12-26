@@ -99,7 +99,7 @@ test('智慧商圈与支付即服务的两种客户端按调用资格和子商�
 
 test('微信支付积分和统收积分条件分开校验，未积分必须说明原因', async () => {
   const { direct, partner, calls } = mock(null, null, null)
-  const notify = direct.businessCircle.notifyPoints
+  const notify = direct.businessCircle.points.notify
   const { appid: _, openid: __, ...base } = points
   const unified = { ...base, point_type: 'UNIFIED_MCH_POINTS', shop_name: '店铺' } as const
   for (const input of [
@@ -124,7 +124,7 @@ test('微信支付积分和统收积分条件分开校验，未积分必须说�
   assert.equal(calls.length, 0)
   await notify({ ...points, point_type: 'WECHATPAY_POINTS' })
   await notify({ ...unified, earn_points: false, increased_points: 0, no_points_remarks: '不积分' })
-  await partner.businessCircle.notifyPoints({ ...unified, sub_mchid, appid, openid })
+  await partner.businessCircle.points.notify({ ...unified, sub_mchid, appid, openid })
   assert.equal(calls.length, 3)
   assert.equal(JSON.parse(calls[1]!.body!.toString()).earn_points, false)
   assert.deepEqual(JSON.parse(calls[2]!.body!.toString()), { ...unified, sub_mchid, appid, openid })
@@ -138,8 +138,8 @@ test('授权查询核对活动 AppID、OpenID、商户身份和时间格式，�
     sub_mchid,
     appid,
   })
-  assert.deepEqual(await direct.businessCircle.getAuthorization(member), value)
-  await partner.businessCircle.getAuthorization({ ...member, sub_mchid })
+  assert.deepEqual(await direct.businessCircle.userAuthorizations(member), value)
+  await partner.businessCircle.userAuthorizations({ ...member, sub_mchid })
   assert.equal(
     calls[0]!.target,
     '/v3/businesscircle/user-authorizations/oMember-001?appid=wxbrand12345678',
@@ -157,7 +157,7 @@ test('授权查询核对活动 AppID、OpenID、商户身份和时间格式，�
     { deauthorize_time: '2025-10-01T00:00:00.123456789+08:00' },
   ]) {
     const c = mock({ ...authorized, ...patch }).partner.businessCircle
-    await assert.rejects(c.getAuthorization({ ...member, sub_mchid }), ResponseValidationError)
+    await assert.rejects(c.userAuthorizations({ ...member, sub_mchid }), ResponseValidationError)
   }
 })
 
@@ -176,7 +176,7 @@ test('待积分状态缺失需保留未知，未授权时不继续请求', async
     assert.equal(await checkMemberPoints(direct, brand), state)
   assert.equal(calls.length, 8)
   await assert.rejects(
-    mock({ brandid: 456 }).direct.businessCircle.getPointsStatus(brand),
+    mock({ brandid: 456 }).direct.businessCircle.users.points.commitStatus(brand),
     ResponseValidationError,
   )
   for (const update of [
@@ -188,7 +188,7 @@ test('待积分状态缺失需保留未知，未授权时不继续请求', async
     { appid: 'x'.repeat(129) },
   ])
     await assert.rejects(
-      direct.businessCircle.getPointsStatus({ ...brand, ...update }),
+      direct.businessCircle.users.points.commitStatus({ ...brand, ...update }),
       RequestValidationError,
     )
   assert.equal(calls.length, 8)
@@ -213,7 +213,7 @@ test('停车仅提交合法车牌和非未来时间，示例先验授权，日�
     { sub_mchid: '1'.repeat(33) },
   ])
     await assert.rejects(
-      partner.businessCircle.syncParking({ ...parking, sub_mchid, ...value } as never),
+      partner.businessCircle.parkings({ ...parking, sub_mchid, ...value } as never),
       RequestValidationError,
     )
   assert.equal(calls.length, 0)
@@ -235,20 +235,20 @@ test('积分示例按商户和原支付单防重，断线后不重传', async ()
     return true
   }
   assert.equal(
-    await reportMemberPoints(direct.businessCircle.notifyPoints, points, reserve),
+    await reportMemberPoints(direct.businessCircle.points.notify, points, reserve),
     'reported',
   )
   assert.equal(
-    await reportMemberPoints(direct.businessCircle.notifyPoints, points, reserve),
+    await reportMemberPoints(direct.businessCircle.points.notify, points, reserve),
     'alreadyReserved',
   )
   const subPoints = { ...points, sub_mchid }
   await assert.rejects(
-    reportMemberPoints(partner.businessCircle.notifyPoints, subPoints, reserve),
+    reportMemberPoints(partner.businessCircle.points.notify, subPoints, reserve),
     ConnectionError,
   )
   assert.equal(
-    await reportMemberPoints(partner.businessCircle.notifyPoints, subPoints, reserve),
+    await reportMemberPoints(partner.businessCircle.points.notify, subPoints, reserve),
     'alreadyReserved',
   )
   assert.equal(calls.length, 2)

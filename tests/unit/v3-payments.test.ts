@@ -228,7 +228,7 @@ for (const partner of [false, true]) {
       [create, { reason: '退'.repeat(26) + 'é' }],
     ] as const) {
       const result = await run(pay, route.id, { ...route.params, ...patch })
-      assert(result && 'extra' in result && result.extra === '🍵')
+      assert(result && typeof result === 'object' && 'extra' in result && result.extra === '🍵')
       assert.deepEqual(sent.at(-1), { ...route.body, ...patch })
     }
   })

@@ -15,6 +15,7 @@ import { tmpdir } from 'node:os'
 import { basename, delimiter, join, posix, resolve } from 'node:path'
 import { strict as assert } from 'node:assert'
 import { verifyEditor } from '../tests/package/editor.mjs'
+import { declarationTests } from '../tests/package/v3-paths.mjs'
 
 const examples = [
   'merchant.ts',
@@ -278,7 +279,7 @@ const legacy: W.PayV2Client = new V2.PayV2Client(v2Options)
 void legacy
 declare const options: W.ClientOptions
 declare const trust: C.NotificationConfig
-const p:Promise<W.Transaction>=new W.WeChatPay(options).transactions({out_trade_no:'ORDER01'})
+const p:Promise<W.Transaction>=new W.WeChatPay(options).pay.transactions({out_trade_no:'ORDER01'})
 const callback=new C.Notifications(trust)
 void callback
 void p
@@ -298,8 +299,10 @@ void p
   ]
   // 单独验证封装库的声明生成。下游只读取生成的声明，不能回退到原始 .mts。
   if (!expected) {
+    const { wrapper, downstream } = declarationTests()
     for (const name of ['v2-only', 'resources']) {
-      copyFileSync('tests/package/' + name + '.mts', join(cwd, name + '.mts'))
+      const source = readFileSync('tests/package/' + name + '.mts', 'utf8')
+      writeFileSync(join(cwd, name + '.mts'), name === 'resources' ? source + wrapper : source)
       run(process.execPath, [
         ...compiler,
         '--declaration',
@@ -311,7 +314,10 @@ void p
       const declaration = readFileSync(join(cwd, 'decl', name + '.d.mts'), 'utf8')
       assert.doesNotMatch(declaration, /node_modules|\/dist\/|__#private/)
     }
-    copyFileSync('tests/package/downstream.mts', join(cwd, 'decl/downstream.mts'))
+    writeFileSync(
+      join(cwd, 'decl/downstream.mts'),
+      readFileSync('tests/package/downstream.mts', 'utf8') + downstream,
+    )
     consumers.push('decl/downstream.mts')
   }
   run(process.execPath, [

@@ -37,9 +37,9 @@ export async function sendProduct(
   )
     throw new Error('请核对批次状态和券码分配方式')
   if (!(await reserve(structuredClone(request)))) throw new Error('发券权限不足或需核对原发券单')
-  const { users, userBundles } = client.marketing.productCoupons
+  const { coupons, couponBundles } = client.marketing.partner.productCoupon.users
   // 组内首次只发第一张。所有发券渠道均在收到通知后逐张确认，参见 product-notifications.ts。
-  return grouped ? userBundles.send(request) : users.send(request)
+  return grouped ? couponBundles.send(request) : coupons.send(request)
 }
 
 // 只在服务端使用原用户的 OpenID 和应用。忽略 UI 返回值，按已验签数据核实原单。
@@ -52,7 +52,7 @@ export async function* listProducts(
   const seen = new Set<string>()
   let token: string | undefined
   for (;;) {
-    const page = await client.marketing.productCoupons.users.list(
+    const page = await client.marketing.partner.productCoupon.users.coupons.list(
       token ? { ...filter, page_token: token } : filter,
     )
     yield* page.user_coupon_list ?? []
@@ -67,7 +67,7 @@ function getOriginal(
   client: PartnerClient,
   { openid, coupon_code, product_coupon_id, stock_id, appid, brand_id }: ProductUserGetParams,
 ) {
-  return client.marketing.productCoupons.users.get({
+  return client.marketing.partner.productCoupon.users.coupons.get({
     openid,
     coupon_code,
     product_coupon_id,
@@ -89,7 +89,7 @@ export async function useProduct(
   const coupon = await getOriginal(client, request)
   if (coupon.coupon_state !== 'EFFECTIVE' || !(await reserve(structuredClone(request), coupon)))
     throw new Error('商品券当前不可核销或原单需复核')
-  return client.marketing.productCoupons.users.use(request)
+  return client.marketing.partner.productCoupon.users.coupons.use(request)
 }
 
 // 仅在有效期内退券才能恢复卡包中的可用券。支付退款单独处理，前一轮退款不会撤回已使用的后续券。
@@ -109,7 +109,7 @@ export async function returnProduct(
     !(await reserve(structuredClone(request)))
   )
     throw new Error('请核对原核销流水或退券记录')
-  return client.marketing.productCoupons.users.return(request)
+  return client.marketing.partner.productCoupon.users.coupons.return(request)
 }
 
 // 超时、断线时用原单查券。只在状态和流水一致时提交本地核对。仍要核对订单与金额，结果未明留待补查。
@@ -136,8 +136,8 @@ export async function deactivateProduct(
 ) {
   const request = structuredClone(input)
   if (!(await approveOnce(structuredClone(request)))) throw new Error('未获失效授权或已处理')
-  const { users, userBundles } = client.marketing.productCoupons
+  const { coupons, couponBundles } = client.marketing.partner.productCoupon.users
   return 'user_coupon_bundle_id' in request
-    ? userBundles.deactivate(request)
-    : users.deactivate(request)
+    ? couponBundles.deactivate(request)
+    : coupons.deactivate(request)
 }

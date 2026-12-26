@@ -12,8 +12,9 @@ import type {
 declare const app: WeChatPay
 declare const partner: PartnerClient
 declare const file: Uint8Array
-const { partnerships, media } = app.marketing
-const { flows } = partner.marketing.favor
+const { partnerships } = app.marketing
+const { media } = app.marketing.favor
+const { stocks: flows } = partner.marketing.favor
 media.imageUpload({ filename: 'poster.png', file }) satisfies APIPromise<MarketingImage>
 const authorized_data = { business_type: 'FAVOR_STOCK', stock_id: '908' } as const
 const request = {
@@ -31,7 +32,7 @@ flows.refundFlow({ stock_id: '908' }).then((flow) => {
   flows.download(flow) satisfies APIPromise<Buffer>
   flows.downloadToFile(flow, 'flow.csv') satisfies APIPromise<number>
   // @ts-expect-error 营销明细凭证不能用于账单
-  app.bills.download(flow)
+  app.bill.download(flow)
 })
 // @ts-expect-error 不允许任意下载地址
 flows.download('https://example.com')

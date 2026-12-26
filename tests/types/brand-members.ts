@@ -18,7 +18,14 @@ import type {
 } from 'wechatpay-next'
 declare const partner: PartnerClient
 declare const direct: WeChatPay
-const { cards, userCards, preAuthTokens, feeds, points, discountActivities } = partner.brand.members
+const {
+  cards,
+  userCards,
+  preAuthTokens,
+  userFeeds: feeds,
+  userPoints: points,
+  memberDiscountActivities: discountActivities,
+} = partner.brand.partner.cardMember
 const key = { brand_id: '1004', card_id: 'C01' }
 const user = { ...key, openid: 'oU01' }
 const holder = { ...user, user_card_code: 'MB01' }
@@ -86,14 +93,16 @@ userCards.confirm({ ...holder, user_card_confirm_state: 'CREATE_CARD_FAIL' })
 userCards.invalidate({ ...holder, invalid_reason: '撤销会员' })
 points.sync({ ...holder, out_request_no: 'R02', point_balance: 0 })
 const exchange = { ...holder, record_id: 'EX', exchange_coupon_template_id: 'ET' }
-points.confirmExchange({
+points.exchangeCoupon.confirm({
   ...exchange,
   result: 'POINT_EXCHANGE_COUPON_REJECT',
   reject_reason: '不足',
 })
-points.confirmExchange({ ...exchange, result: 'POINT_EXCHANGE_COUPON_ALLOW' }).then((receipt) => {
-  if (receipt.state === 'POINT_EXCHANGE_COUPON_SUCCESS') receipt.coupon_code satisfies string
-})
+points.exchangeCoupon
+  .confirm({ ...exchange, result: 'POINT_EXCHANGE_COUPON_ALLOW' })
+  .then((receipt) => {
+    if (receipt.state === 'POINT_EXCHANGE_COUPON_SUCCESS') receipt.coupon_code satisfies string
+  })
 feeds.create({ ...holder, out_request_no: 'F01', cell: '15_1200_1' })
 const activity = {
   ...key,
@@ -145,7 +154,7 @@ discountActivities.create({
 const extraTime: BrandMemberValidityInfo = { type: 'PERMANENT', available_day_after_receive: 30 }
 void extraTime
 // @ts-expect-error 会员卡仅开放给普通服务商
-void direct.brand.members
+void direct.brand.partner.cardMember
 // @ts-expect-error 默认支持主动入会时须给出权益、协议和回调地址
 cards.create(basic)
 // @ts-expect-error 模板创建暂不支持储值卡

@@ -87,7 +87,7 @@ const limitationStates = new Set([
  * “商户新增管控流水通知”英文标识。未知主题或状态留待人工核实，补查失败时保留任务重试。
  */
 export async function reconcileMerchantSubscription(
-  pay: PartnerClient,
+  client: PartnerClient,
   limitationTopic: string,
   job: MerchantNoticeJob,
 ) {
@@ -100,7 +100,9 @@ export async function reconcileMerchantSubscription(
     return { action: 'review' } as const
 
   // 通知可能乱序。即使收到解除流水，仍须查询当前全部受限能力，不能直接恢复业务。
-  const current = await pay.subMerchants.limitations.get({ sub_mchid: job.subMchId })
+  const current = await client.mchOperationManage.merchantLimitations.get({
+    sub_mchid: job.subMchId,
+  })
   const related = job.businessCode
     ? current.recovery_specifications?.find((row) => row.limitation_case_id === job.businessCode)
     : undefined

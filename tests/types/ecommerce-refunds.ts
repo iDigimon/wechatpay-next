@@ -13,13 +13,9 @@ declare const platform: PartnerClient
 declare const direct: WeChatPay
 declare const query: EcommerceRefundGetParams
 
-const {
-  apply,
-  get,
-  getReturnAdvance,
-  returnAdvance,
-  applyAbnormalRefund,
-}: PartnerEcommerceRefundsResource = platform.ecommerce.refunds
+const { apply, get, applyAbnormalRefund }: PartnerEcommerceRefundsResource =
+  platform.ecommerce.refunds
+const { get: getReturnAdvance, create: returnAdvance } = platform.ecommerce.refunds.returnAdvance
 const sub_mchid = '1900000109'
 const business = { sub_mchid, out_refund_no: 'RE0101' }
 const key = { sub_mchid, refund_id: '50001' }

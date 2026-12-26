@@ -16,7 +16,7 @@ declare const partner: PartnerClient
 declare const merchant: WeChatPay
 declare const params: SubApplicationCreateParams
 declare const selector: SubApplicationGetParams
-const { create, get } = partner.subMerchants.applications
+const { create, get } = partner.applyment4sub.applyment
 const business_code = '1900000001_shop_001'
 const applyment_id = 2000002124775691
 const submitted: APIPromise<SubApplicationCreated> = create(params)
@@ -38,7 +38,7 @@ const contact: SubApplicationContact = {
 }
 void [submitted, byCode, byNumber, byString, id, reason, sales, contact]
 // @ts-expect-error 直连商户不支持特约商户进件
-merchant.subMerchants.applications.create(params)
+merchant.applyment4sub.applyment.create(params)
 // @ts-expect-error 服务商号只用于身份签名
 create({ ...params, sp_mchid: '123' })
 // @ts-expect-error 申请前没有子商户号

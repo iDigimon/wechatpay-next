@@ -13,7 +13,8 @@ export async function createBrandStore(
   reserve: (input: BrandStoreCreateParams) => Promise<boolean>,
 ) {
   const request = structuredClone(input)
-  const { authorities, stores } = client.brand
+  const { productAuthorities: authorities } = client.brandBasic.partner.brands
+  const { brandStores: stores } = client.brand.partner.store
   const rights = await authorities.get({ brand_id: request.brand_id })
   if (!rights.authorization_product?.includes('BRAND_PRODUCT_AUTHORITY_BRAND_STORE'))
     throw new Error('请复核品牌门店权限')
@@ -28,7 +29,7 @@ export async function* listBrandStores(client: PartnerClient, filter: BrandStore
   const limit = query.limit ?? 20
   let offset = query.offset ?? 0
   while (true) {
-    const page = await client.brand.stores.list({ ...query, limit, offset })
+    const page = await client.brand.partner.store.brandStores.list({ ...query, limit, offset })
     const rows = page.data ?? []
     yield* rows
     offset += rows.length
@@ -41,7 +42,7 @@ export async function* listBrandStores(client: PartnerClient, filter: BrandStore
 export async function updateBrandStore(client: PartnerClient, input: BrandStoreUpdateParams) {
   const request = structuredClone(input)
   const { brand_id, store_id } = request
-  const { stores } = client.brand
+  const { brandStores: stores } = client.brand.partner.store
   const before = await stores.get({ brand_id, store_id })
   if (before.store_id !== store_id || before.audit_state === 'PROCESSING')
     throw new Error('门店待核实或审核尚未完成')
@@ -55,7 +56,7 @@ export async function setBrandStoreBusiness(
   action: 'close' | 'resume',
 ) {
   const key = structuredClone(input)
-  const { stores } = client.brand
+  const { brandStores: stores } = client.brand.partner.store
   const current = await stores.get(key)
   const required = action === 'close' ? 'OPEN' : 'CLOSED'
   if (current.store_id !== key.store_id || current.store_state !== required)

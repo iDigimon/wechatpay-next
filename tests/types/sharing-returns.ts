@@ -27,16 +27,16 @@ const merchantOrder = { ...request, out_order_no: query.out_order_no }
 const wechatOrder = { ...request, order_id: '200001' }
 const merchant: ProfitSharingReturnCreateParams = merchantOrder
 const child: PartnerProfitSharingReturnCreateParams = { ...wechatOrder, sub_mchid }
-const { create, get } = direct.profitSharing.returns
+const { create, get } = direct.profitSharing.returnOrders
 const a: APIPromise<ProfitSharingReturn> = create(merchant)
 const b: APIPromise<ProfitSharingReturn> = create(wechatOrder)
 const c: APIPromise<ProfitSharingReturn> = get(query, { maxRetries: 1 })
-const d: APIPromise<PartnerProfitSharingReturn> = partner.profitSharing.returns.create(child)
-const e: APIPromise<PartnerProfitSharingReturn> = partner.profitSharing.returns.create({
+const d: APIPromise<PartnerProfitSharingReturn> = partner.profitSharing.returnOrders.create(child)
+const e: APIPromise<PartnerProfitSharingReturn> = partner.profitSharing.returnOrders.create({
   ...merchantOrder,
   sub_mchid,
 })
-const f: APIPromise<PartnerProfitSharingReturn> = partner.profitSharing.returns.get({
+const f: APIPromise<PartnerProfitSharingReturn> = partner.profitSharing.returnOrders.get({
   ...query,
   sub_mchid,
 })
@@ -70,9 +70,9 @@ create({ ...merchantOrder, sub_mchid })
 // @ts-expect-error 直连查询不可指定子商户
 get({ ...query, sub_mchid })
 // @ts-expect-error 服务商申请须指定原出资特约商户号
-partner.profitSharing.returns.create(merchantOrder)
+partner.profitSharing.returnOrders.create(merchantOrder)
 // @ts-expect-error 服务商查询须指定原出资特约商户号
-partner.profitSharing.returns.get(query)
+partner.profitSharing.returnOrders.get(query)
 // @ts-expect-error 商户回退单号必填
 get({ out_order_no: query.out_order_no })
 // @ts-expect-error 查询必须使用商户分账单号

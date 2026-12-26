@@ -267,25 +267,34 @@ for (const row of routes) {
     })
 }
 
-test('V3 普通与合单查询只能直接调用，查询函数只附加 close', () => {
+test('V3 普通与合单查询直接调用，同一资源包含下单和关单方法', () => {
   const merchant = new WeChatPay(config)
   const partner = new PartnerClient(config)
-  for (const client of [merchant, partner, partner.ecommerce]) {
-    for (const [query, order] of [
-      [client.transactions, client.transaction],
-      [client.combineTransactions, client.combineTransaction],
-    ] as const) {
-      assert.equal(typeof query, 'function')
-      assert.deepEqual(Object.keys(query), ['close'])
-      assert(!('get' in query))
-      assert(!('query' in query))
-      assert.equal(typeof query.close, 'function')
-      assert.equal(typeof order.h5, 'function')
-      assert(!('h5' in query))
-      assert(!('get' in order))
-    }
-    assert.equal(client.transactions, client.transactions)
-    assert.equal(client.combineTransactions, client.combineTransactions)
+  for (const query of [
+    merchant.pay.transactions,
+    merchant.combineTransactions,
+    partner.pay.partner.transactions,
+    partner.combineTransactions,
+    partner.pay.partner.transactions.ecommerce,
+    partner.combineTransactions.ecommerce,
+  ]) {
+    assert.equal(typeof query, 'function')
+    assert(!('get' in query))
+    assert(!('query' in query))
+    assert(!('invoke' in query))
+    for (const method of ['app', 'h5', 'native', 'jsapi', 'close'] as const)
+      assert.equal(typeof query[method], 'function')
+  }
+  assert.equal(merchant.pay.transactions, merchant.pay.transactions)
+  assert.equal(
+    partner.pay.partner.transactions.ecommerce,
+    partner.pay.partner.transactions.ecommerce,
+  )
+  assert(!('partner' in merchant.pay))
+  assert(!('transactions' in partner.pay))
+  for (const client of [merchant, partner]) {
+    for (const old of ['transaction', 'transactions', 'combineTransaction', 'refunds', 'bills'])
+      assert(!(old in client), old)
   }
 })
 
@@ -320,11 +329,11 @@ test('解构 V3 资源方法后可直接调用或传作回调，保留客户端�
   }
   const merchant = new WeChatPay(options)
   const partner = new PartnerClient(options)
-  const { transactions } = merchant
+  const { transactions } = merchant.pay
   const { close } = transactions
-  const { transactions: partnerGet } = partner
-  const { native } = merchant.transaction
-  const { jsapi } = partner.transaction
+  const { transactions: partnerGet } = partner.pay.partner
+  const { native } = merchant.pay.transactions
+  const { jsapi } = partner.pay.partner.transactions
   const query = { out_trade_no: 'T2026122501' }
   const sub = { sub_mchid: '1900000109' }
   const order = {

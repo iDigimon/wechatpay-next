@@ -55,22 +55,22 @@ const insured = {
   med_ins_gov_fee: 100,
   med_ins_cash_fee: 0,
 } as const
-const { create, get } = direct.medical.orders
+const { create, get } = direct.medIns.orders
 create(self) satisfies APIPromise<MedicalOrder>
 create({ ...insured, openid: 'payer', pay_for_relatives: true, relative: payer })
 create({ ...mixed, openid: 'payer' })
-partner.medical.orders.create({
+partner.medIns.orders.create({
   ...mixed,
   ...hospital,
   sub_openid: 'user',
 }) satisfies APIPromise<PartnerMedicalOrder>
-partner.medical.orders.create({ ...insured, ...hospital, openid: 'user' })
-partner.medical.orders.create({ ...self, ...hospital, pay_for_relatives: true, relative: payer })
+partner.medIns.orders.create({ ...insured, ...hospital, openid: 'user' })
+partner.medIns.orders.create({ ...self, ...hospital, pay_for_relatives: true, relative: payer })
 const name = { mix_trade_no: 'M' }
 get(name) satisfies APIPromise<MedicalOrder>
 get({ out_trade_no: 'T' })
-partner.medical.orders.get({ ...name, sub_mchid: '1900000111' })
-partner.medical.orders.get({ out_trade_no: 'T', sub_mchid: '1900000111' }).then((r) => {
+partner.medIns.orders.get({ ...name, sub_mchid: '1900000111' })
+partner.medIns.orders.get({ out_trade_no: 'T', sub_mchid: '1900000111' }).then((r) => {
   r.sub_appid satisfies string
   if (r.mix_pay_type === 'CASH_ONLY') r.med_ins_pay_status satisfies 'NO_MED_INS_PAY'
   else r.med_ins_self_fee satisfies number
@@ -86,14 +86,14 @@ const notice = {
   med_refund_gov_fee: 80,
   med_refund_other_fee: 0,
 }
-direct.medical.refunds.notify(notice) satisfies APIPromise<void>
-partner.medical.refunds.notify({ ...notice, sub_mchid: '1900000111' })
+direct.medIns.refunds.notify(notice) satisfies APIPromise<void>
+partner.medIns.refunds.notify({ ...notice, sub_mchid: '1900000111' })
 // @ts-expect-error 混合查单不能同时传两个订单号
 get({ ...name, out_trade_no: 'T' })
 // @ts-expect-error 必须传入查询标识
 get({})
 // @ts-expect-error 伙伴查单必须指定医疗机构
-partner.medical.orders.get(name)
+partner.medIns.orders.get(name)
 // @ts-expect-error 直连不传特约商户
 get({ ...name, sub_mchid: '1900000111' })
 // @ts-expect-error 代亲属时必须提供亲属身份
@@ -119,19 +119,19 @@ create({ ...self, ...hospital })
 // @ts-expect-error 未注入签名方应用
 create({ ...self, appid: 'override' })
 // @ts-expect-error 伙伴不能同时指定两个用户
-partner.medical.orders.create({ ...self, ...hospital, sub_openid: 'other' })
+partner.medIns.orders.create({ ...self, ...hospital, sub_openid: 'other' })
 // @ts-expect-error 伙伴下单须选择一个用户
-partner.medical.orders.create({ ...insured, ...hospital })
+partner.medIns.orders.create({ ...insured, ...hospital })
 // @ts-expect-error 伙伴必须指定医疗机构应用
-partner.medical.orders.create({ ...self, sub_mchid: '1900000111' })
+partner.medIns.orders.create({ ...self, sub_mchid: '1900000111' })
 // @ts-expect-error 不传未识别的证件类型
 medicalIdDigest('UNKNOWN_USER_CARD_TYPE', 'ID')
 // @ts-expect-error 同步医保退款不能用商户订单号代替混合单号
-direct.medical.refunds.notify({ ...notice, mix_trade_no: undefined, out_trade_no: 'T' })
+direct.medIns.refunds.notify({ ...notice, mix_trade_no: undefined, out_trade_no: 'T' })
 // @ts-expect-error 医保退款通知须标明医疗机构
-partner.medical.refunds.notify(notice)
+partner.medIns.refunds.notify(notice)
 // @ts-expect-error 私自添加自费退款参数
-direct.medical.refunds.notify({ ...notice, refund_fee: 50 })
+direct.medIns.refunds.notify({ ...notice, refund_fee: 50 })
 declare const v2: PayV2Client
 const order = {
   out_trade_no: 'ORDER1',

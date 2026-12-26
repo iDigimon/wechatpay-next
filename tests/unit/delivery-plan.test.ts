@@ -33,7 +33,12 @@ function mock(value: unknown, mchId = config.mchId) {
       },
     },
   })
-  return { calls, client, plans: client.marketing.deliveryPlans, gold: client.marketing.goldPlan }
+  return {
+    calls,
+    client,
+    plans: client.marketing.partner.deliveryPlan,
+    gold: client.goldPlan.merchants,
+  }
 }
 const sub = { sub_mchid: '1900000109' }
 const base = sample('create').params as DeliveryPlanCreateParams
@@ -131,7 +136,10 @@ test('投放复用、库存、双模式、自定义时间和推荐文案在签�
     { recommend_word: '1234567890123456789' },
     { recommend_word: '中文推荐文字太长超过九个字' },
   ])
-    await assert.rejects(plans.create({ ...base, ...attrs } as never), RequestValidationError)
+    await assert.rejects(
+      plans.deliveryPlans.create({ ...base, ...attrs } as never),
+      RequestValidationError,
+    )
   for (const attrs of [
     { stock_bundle_id: undefined },
     { stock_id: '123' },
@@ -143,18 +151,24 @@ test('投放复用、库存、双模式、自定义时间和推荐文案在签�
     { delivery_end_time: '2098-01-05T00:00:00+08:00' },
     { delivery_end_time: '2000-01-01T00:00:00Z' },
   ])
-    await assert.rejects(plans.create({ ...bundle, ...attrs } as never), RequestValidationError)
+    await assert.rejects(
+      plans.deliveryPlans.create({ ...bundle, ...attrs } as never),
+      RequestValidationError,
+    )
   await assert.rejects(
-    plans.update({ ...update, modify_content: {} } as never),
+    plans.deliveryPlans.update({ ...update, modify_content: {} } as never),
     RequestValidationError,
   )
-  await assert.rejects(plans.list({ brand_id: '111', page_size: 51 }), RequestValidationError)
   await assert.rejects(
-    plans.callbacks.set({ notify_url: 'https://merchant.example/cb?u=1' }),
+    plans.deliveryPlans.deliveryPlans({ brand_id: '111', page_size: 51 }),
+    RequestValidationError,
+  )
+  await assert.rejects(
+    plans.notifyUrl({ notify_url: 'https://merchant.example/cb?u=1' }),
     RequestValidationError,
   )
   assert.equal(calls.length, 0)
-  const result = await mock({ plan: other }).plans.create({
+  const result = await mock({ plan: other }).plans.deliveryPlans.create({
     ...bundle,
     recommend_word: '精彩推荐语01234567',
   } as DeliveryPlanCreateParams)
@@ -165,15 +179,15 @@ test('投放配置的 sp_mchid 仅取自签名凭据，正文无商户号，且�
   const url = { notify_url: 'https://merchant.example/cb' }
   const { plans, calls } = mock(url, '2000000088')
   await assert.rejects(
-    plans.callbacks.set({ ...url, sp_mchid: '123' } as never),
+    plans.notifyUrl({ ...url, sp_mchid: '123' } as never),
     RequestValidationError,
   )
-  assert.deepEqual(await plans.callbacks.set(url), url)
+  assert.deepEqual(await plans.notifyUrl(url), url)
   assert.equal(calls.length, 1)
   assert.equal(calls[0]!.target, '/v3/marketing/partner/delivery-plan/2000000088/notify-url')
   assert.deepEqual(JSON.parse(calls[0]!.body!.toString()), url)
   await assert.rejects(
-    mock({ notify_url: 'https://merchant.example/other' }).plans.callbacks.set(url),
+    mock({ notify_url: 'https://merchant.example/other' }).plans.notifyUrl(url),
     ResponseValidationError,
   )
 })
@@ -190,12 +204,12 @@ test('投放创建和分页查证拒绝跨品牌、批次组混用、重复计�
     { exclude_expired_coupon_from_limit: true },
   ]) {
     await assert.rejects(
-      mock({ plan: { ...plan, ...patch } }).plans.create(base),
+      mock({ plan: { ...plan, ...patch } }).plans.deliveryPlans.create(base),
       ResponseValidationError,
     )
   }
   await assert.rejects(
-    mock({ plan: { ...other, reuse_coupon_config: true } }).plans.create(bundle),
+    mock({ plan: { ...other, reuse_coupon_config: true } }).plans.deliveryPlans.create(bundle),
     ResponseValidationError,
   )
   for (const data of [
@@ -206,7 +220,11 @@ test('投放创建和分页查证拒绝跨品牌、批次组混用、重复计�
     { total_count: 2, plan_list: [plan, other] },
   ]) {
     await assert.rejects(
-      mock(data).plans.list({ brand_id: plan.brand_id, plan_state: 'CREATED', page_size: 1 }),
+      mock(data).plans.deliveryPlans.deliveryPlans({
+        brand_id: plan.brand_id,
+        plan_state: 'CREATED',
+        page_size: 1,
+      }),
       ResponseValidationError,
     )
   }
@@ -217,7 +235,7 @@ test('投放创建和分页查证拒绝跨品牌、批次组混用、重复计�
   )
   assert.equal(found?.usage_mode, 'SINGLE')
   const change = { ...update, modify_content: { plan_name: '更名' } }
-  await assert.rejects(mock({ plan }).plans.update(change), ResponseValidationError)
+  await assert.rejects(mock({ plan }).plans.deliveryPlans.update(change), ResponseValidationError)
 })
 
 test('投放示例按已核实的首轮批次、库存和时段预占，拒绝线下券、终态和缩减额度', async () => {

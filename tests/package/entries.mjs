@@ -49,7 +49,7 @@ for (const [name, entries] of [
   }
 }
 assert.equal(require('wechatpay-next/v2').APIPromise, require('wechatpay-next').APIPromise)
-// 打包后和发布后均在独立应用中实际执行首次查单，不连接支付服务。
+// 在独立应用中实际执行首次查单，不连接支付服务。
 const v = JSON.parse(readFileSync(new URL('./vectors.json', import.meta.url), 'utf8'))
 const orderNo = 'T2026122501'
 const body = JSON.stringify({
@@ -61,7 +61,7 @@ const body = JSON.stringify({
 })
 for (const { default: WeChatPay } of [await import('wechatpay-next'), require('wechatpay-next')]) {
   let calls = 0
-  const pay = new WeChatPay({
+  const client = new WeChatPay({
     mchId: v.mchId,
     appId: v.appId,
     merchantSerialNo: v.merchantSerialNo,
@@ -86,7 +86,7 @@ for (const { default: WeChatPay } of [await import('wechatpay-next'), require('w
       },
     },
   })
-  const { data, response } = await pay
+  const { data, response } = await client.pay
     .transactions({ out_trade_no: orderNo }, { timeout: 5_000, maxRetries: 1 })
     .withResponse()
   assert.equal(calls, 1)

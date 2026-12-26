@@ -92,19 +92,20 @@ test('平台预支付按每笔检查分账开关、补差上限和订单号，�
   const first = basket.sub_orders[0]!
   const { sub_mchid, payer, ...base } = regular
   assert(sub_mchid && payer)
-  await assert.rejects(merchant.transaction.native(base), RequestValidationError)
+  await assert.rejects(merchant.pay.transactions.native(base), RequestValidationError)
   const provider = new PartnerClient({ ...config, transport })
-  await assert.rejects(platform.transaction.jsapi(regular), PermissionError)
-  await assert.rejects(provider.transaction.jsapi(regular), RequestValidationError)
+  await assert.rejects(platform.pay.partner.transactions.jsapi(regular), PermissionError)
+  await assert.rejects(provider.pay.partner.transactions.jsapi(regular), RequestValidationError)
   await assert.rejects(
-    platform.combineTransaction.jsapi({ ...basket, time_start: undefined } as never),
+    platform.combineTransactions.jsapi({ ...basket, time_start: undefined } as never),
     PermissionError,
   )
   await assert.rejects(
-    provider.combineTransaction.jsapi({ ...basket, time_start: undefined } as never),
+    provider.combineTransactions.jsapi({ ...basket, time_start: undefined } as never),
     RequestValidationError,
   )
-  const { transaction, combineTransaction } = platform.ecommerce
+  const { ecommerce: transaction } = platform.pay.partner.transactions
+  const { ecommerce: combineTransaction } = platform.combineTransactions
   for (const settle_info of [
     { subsidy_amount: 1 },
     { profit_sharing: false, subsidy_amount: 1 },
@@ -185,7 +186,7 @@ test('合单按支付者选择应用，子 OpenID 需要唯一应用，多个商
       },
     },
   })
-  const submit = client.ecommerce.combineTransaction.jsapi
+  const submit = client.combineTransactions.ecommerce.jsapi
   const multi = [first!, { ...second!, sub_appid: 'wx9999999999999999' }]
   await assert.rejects(submit({ ...basket, sub_orders: multi }), RequestValidationError)
   await assert.rejects(submit({ ...basket, sub_orders: [second!] }), RequestValidationError)

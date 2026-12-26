@@ -145,8 +145,10 @@ export async function confirmReceivedCoupon(
   } = event.plaintext
   const id = { brand_id, product_coupon_id, stock_id, coupon_code, openid, appid }
   const { out_request_no, first } = await issueOnce(event)
-  const { users } = partner.marketing.productCoupons
-  const coupon = first ? await users.confirm({ ...id, out_request_no }) : await users.get(id)
+  const { users } = partner.marketing.partner.productCoupon
+  const coupon = first
+    ? await users.coupons.confirm({ ...id, out_request_no })
+    : await users.coupons.get(id)
   if (
     coupon.send_request_no !== send_request_no ||
     coupon.user_product_coupon_bundle_info?.user_coupon_bundle_id !== user_coupon_bundle_id ||

@@ -12,7 +12,7 @@ import type {
 
 declare const partner: PartnerClient
 declare const merchant: WeChatPay
-const { personalBanking, corporateBanking, branches } = partner.banks
+const { personalBanking, corporateBanking, branches } = partner.capital.capitalLhh.banks
 const page: BankListParams = { limit: 100 }
 const params: BankBranchListParams = {
   ...page,
@@ -31,7 +31,7 @@ const id: string | undefined = branch?.bank_branch_id
 void [companies, code, display, id]
 
 // @ts-expect-error 普通商户不提供服务商银行列表
-merchant.banks.personalBanking(page)
+merchant.capital.capitalLhh.banks.personalBanking(page)
 // @ts-expect-error 必须指定每页条数
 personalBanking({ offset: 0 })
 // @ts-expect-error 分页参数使用整数

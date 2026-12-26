@@ -58,10 +58,10 @@ function checkOrder(
 export async function createMedicalOrder(client: WeChatPay, input: MedicalOrderCreateParams) {
   let order: MedicalOrder
   try {
-    order = await client.medical.orders.create(input)
+    order = await client.medIns.orders.create(input)
   } catch (error) {
     if (!shouldQuery(error)) throw error
-    order = await client.medical.orders.get({ out_trade_no: input.out_trade_no })
+    order = await client.medIns.orders.get({ out_trade_no: input.out_trade_no })
   }
   checkOrder(order, input)
   return order
@@ -74,10 +74,10 @@ export async function createPartnerMedicalOrder(
 ) {
   let order: PartnerMedicalOrder
   try {
-    order = await client.medical.orders.create(input)
+    order = await client.medIns.orders.create(input)
   } catch (error) {
     if (!shouldQuery(error)) throw error
-    order = await client.medical.orders.get({
+    order = await client.medIns.orders.get({
       out_trade_no: input.out_trade_no,
       sub_mchid: input.sub_mchid,
     })

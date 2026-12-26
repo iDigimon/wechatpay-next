@@ -18,7 +18,7 @@ export async function beginHighwaySign(
   request: MobilePlusPresignParams,
   from: string,
 ) {
-  const { pre_sign_token } = await client.mobilePlus.contracts.presign(request)
+  const { pre_sign_token } = await client.mobilePlus.contract.presign(request)
   return mobilePlusSignLaunch({ pre_sign_token, from })
 }
 
@@ -28,7 +28,7 @@ export async function beginPartnerHighwaySign(
   request: PartnerMobilePlusPresignParams,
   from: string,
 ) {
-  const { pre_sign_token } = await client.mobilePlus.contracts.presign(request)
+  const { pre_sign_token } = await client.mobilePlus.contract.presign(request)
   return mobilePlusSignLaunch({ pre_sign_token, from })
 }
 
@@ -41,7 +41,7 @@ export async function checkPartnerSign(
 ) {
   const { plan_id, out_contract_code, sub_mchid, plate } = saved
   if (saved.openid && saved.openid !== openid) throw new Error('请核对原签约用户')
-  const result = await client.mobilePlus.contracts.getByOutContractNo({
+  const result = await client.mobilePlus.contract.queryContractByOutContractNo({
     openid,
     plan_id,
     out_contract_no: out_contract_code,
@@ -73,9 +73,9 @@ export async function partnerToll(
   input: PartnerMobilePlusOrderCreateParams,
 ) {
   const bill = structuredClone(input)
-  const { orders, contracts } = client.mobilePlus
+  const { orders, contract: contracts } = client.mobilePlus
   const { contract_no, openid, sub_mchid, out_trade_no } = bill
-  const signed = await contracts.get({ contract_no, openid })
+  const signed = await contracts.queryContractByContractNo({ contract_no, openid })
   const trip = bill.scene_info.mobile_plus_info
   if (
     signed.contract_state !== 'SIGNED' ||
@@ -130,17 +130,17 @@ export async function terminateHighway(
   contract_no: string,
   sub_mchid: string,
 ) {
-  const { contracts } = client.mobilePlus
+  const { contract: contracts } = client.mobilePlus
   const key = { openid, contract_no }
-  const original = await contracts.get(key)
+  const original = await contracts.queryContractByContractNo(key)
   if (original.sub_mchid !== sub_mchid) throw new Error('请核对签约子商户')
   if (original.contract_state !== 'SIGNED') return original.contract_state
   try {
-    await contracts.terminate({ ...key, sub_mchid, terminate_scene: 'MERCHANT_TERMINATE' })
+    await contracts.terminateContract({ ...key, sub_mchid, terminate_scene: 'MERCHANT_TERMINATE' })
   } catch (error) {
     if (!(error instanceof TimeoutError || error instanceof ConnectionError)) throw error
   }
-  const result = await contracts.get(key)
+  const result = await contracts.queryContractByContractNo(key)
   if (result.sub_mchid !== sub_mchid) throw new Error('请核对解约子商户')
   return result.contract_state
 }

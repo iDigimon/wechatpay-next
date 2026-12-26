@@ -17,7 +17,10 @@ import type {
 
 declare const provider: PartnerClient
 declare const merchant: WeChatPay
-const { applications, cards, stores, authorities } = provider.brand satisfies PartnerBrandResource
+const { applyments: applications } = provider.brand satisfies PartnerBrandResource
+const { cardConfigs: cards } = provider.brand.card
+const { brandStores: stores } = provider.brand.partner.store
+const { productAuthorities: authorities } = provider.brandBasic.partner.brands
 const business_code = 'DEMO_001'
 const applyment_id = '9007199254740993'
 const brand_id = '787878'
@@ -46,7 +49,7 @@ applications.get({ business_code }) satisfies APIPromise<BrandApplication>
 applications.get({ applyment_id }) satisfies APIPromise<BrandApplication>
 applications.cancelApplyment({ business_code }) satisfies APIPromise<BrandApplicationReceipt>
 // @ts-expect-error 品牌入驻只在服务商入口
-void merchant.brand.applications
+void merchant.brand.applyments
 // @ts-expect-error 必须传入超管与主体，或复用有收单关系的子商户
 applications.create({ ...basic, trademark })
 applications.create({
@@ -104,21 +107,34 @@ cards.publish({
 cards.get({ brand_id })
 // @ts-expect-error 名片申请不能同时提供业务编号和申请单号
 cards.cancelApplyment({ ...account, applyment_id })
-cards.links.create({
+provider.brand.card.cardLinks.create({
   ...account,
   payment_scene: 'MINI_PROGRAM',
   appid: 'wx1',
   card_link_mchid: '123',
 }) satisfies APIPromise<BrandCardLinkCreated>
-cards.links.get(account) satisfies APIPromise<BrandCardLink>
-cards.links.cancelApplyment(account) satisfies APIPromise<BrandCardLinkCanceled>
-cards.links.unbindCardLink({ brand_id, payment_scene: 'PAYMENT_CODE', card_link_mchid: '123' })
+provider.brand.card.cardLinks.get(account) satisfies APIPromise<BrandCardLink>
+provider.brand.card.cardLinks.cancelApplyment(account) satisfies APIPromise<BrandCardLinkCanceled>
+provider.brand.card.cardLinks.unbindCardLink({
+  brand_id,
+  payment_scene: 'PAYMENT_CODE',
+  card_link_mchid: '123',
+})
 // @ts-expect-error 支付分场景必须指定服务 ID
-cards.links.create({ ...account, payment_scene: 'PAYMENT_SCORE' })
+provider.brand.card.cardLinks.create({ ...account, payment_scene: 'PAYMENT_SCORE' })
 // @ts-expect-error APP 场景不允许指定商户号
-cards.links.unbindCardLink({ brand_id, payment_scene: 'APP', appid: 'wx1', card_link_mchid: '123' })
+provider.brand.card.cardLinks.unbindCardLink({
+  brand_id,
+  payment_scene: 'APP',
+  appid: 'wx1',
+  card_link_mchid: '123',
+})
 // @ts-expect-error 付款码场景不能使用 AppID 解除连接
-cards.links.unbindCardLink({ brand_id, payment_scene: 'PAYMENT_CODE', appid: 'wx1' })
+provider.brand.card.cardLinks.unbindCardLink({
+  brand_id,
+  payment_scene: 'PAYMENT_CODE',
+  appid: 'wx1',
+})
 
 stores.create({ brand_id, store_address: location }) satisfies APIPromise<BrandStore>
 stores.get(store) satisfies APIPromise<BrandStore>

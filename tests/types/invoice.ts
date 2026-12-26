@@ -2,12 +2,12 @@ import type {
   APIPromise,
   PartnerClient,
   WeChatPay,
-  PartnerInvoiceResource,
-  PartnerInvoiceMerchantsResource,
-  PartnerInvoiceTitlesResource,
-  PartnerInvoiceApplicationsResource,
-  PartnerInvoiceTemplatesResource,
-  PartnerInvoiceFilesResource,
+  PartnerNewTaxControlFapiaoResource,
+  PartnerNewTaxControlFapiaoFapiaoMerchantResource,
+  PartnerNewTaxControlFapiaoUserTitleResource,
+  PartnerNewTaxControlFapiaoFapiaoApplicationsResource,
+  PartnerNewTaxControlFapiaoCardTemplateResource,
+  PartnerNewTaxControlFapiaoFapiaoApplicationsFapiaoFilesResource,
   InvoiceInviteUrlParams,
   InvoiceInviteUrl,
   InvoiceInvitedPage,
@@ -19,6 +19,7 @@ import type {
   InvoiceInsertCard,
   InvoiceInsertParams,
   InvoiceFileUpload,
+  InvoiceFiles,
   InvoiceApplication,
 } from 'wechatpay-next'
 import { checkMerchant, readTitle } from '../../examples/invoice-merchants.js'
@@ -27,51 +28,54 @@ import { reverseInvoice } from '../../examples/invoice-cards.js'
 declare const direct: WeChatPay
 declare const partner: PartnerClient
 // @ts-expect-error 发票只提供普通服务商入口
-direct.invoice.merchants.checkStatus({ sub_mchid: '1900000109' })
-const invoice: PartnerInvoiceResource = partner.invoice
-const m: PartnerInvoiceMerchantsResource = invoice.merchants
-const apps: PartnerInvoiceApplicationsResource = invoice.applications
-const titles: PartnerInvoiceTitlesResource = invoice.titles
-const templates: PartnerInvoiceTemplatesResource = invoice.templates
-const files: PartnerInvoiceFilesResource = invoice.files
+direct.newTaxControlFapiao.merchant.checkStatus({ sub_mchid: '1900000109' })
+const invoice: PartnerNewTaxControlFapiaoResource = partner.newTaxControlFapiao
+const m: PartnerNewTaxControlFapiaoFapiaoMerchantResource = invoice.fapiaoMerchant
+const apps: PartnerNewTaxControlFapiaoFapiaoApplicationsResource = invoice.fapiaoApplications
+const titles: PartnerNewTaxControlFapiaoUserTitleResource = invoice.userTitle
+const templates: PartnerNewTaxControlFapiaoCardTemplateResource = invoice.cardTemplate
+const files: PartnerNewTaxControlFapiaoFapiaoApplicationsFapiaoFilesResource = apps.fapiaoFiles
 const sub_mchid = '1900000109',
   fapiao_apply_id = 'APPLY-1'
 const key = { sub_mchid, fapiao_apply_id }
+files.get(key) satisfies APIPromise<InvoiceFiles>
 const target = {
   operation_type: 'AUTH_BINDING',
   fapiao_mode: ['TENCENT_DIGITAL_TAX'],
   fapiao_ability_type_list: ['BASE_ABILITY'],
   invite_code: 'CODE-1',
 } satisfies InvoiceInviteUrlParams
-m.getInviteUrl({ ...target, sub_mchid }) satisfies APIPromise<InvoiceInviteUrl>
-m.getInviteUrl({ ...target, taxpayer_id: 'TAX' }) satisfies APIPromise<InvoiceInviteUrl>
+m.getSpInviteUrl({ ...target, sub_mchid }) satisfies APIPromise<InvoiceInviteUrl>
+m.getSpInviteUrl({ ...target, taxpayer_id: 'TAX' }) satisfies APIPromise<InvoiceInviteUrl>
 // @ts-expect-error 商户号和税号互斥
-m.getInviteUrl({ ...target, sub_mchid, taxpayer_id: 'X' })
+m.getSpInviteUrl({ ...target, sub_mchid, taxpayer_id: 'X' })
 // @ts-expect-error 数电能力按数组传入
-m.getInviteUrl({ ...target, fapiao_ability_type_list: 'BASE_ABILITY' })
+m.getSpInviteUrl({ ...target, fapiao_ability_type_list: 'BASE_ABILITY' })
 const page = {
   query_time_start: '2026-12-22T12:00:00Z',
   query_time_end: '2026-12-23T12:00:00Z',
   offset: 0,
   limit: 10,
 }
-m.listInvited({
+m.listSpInviteMchInfo({
   ...page,
   mch_invite_status: 'MCH_INVITE_FAILED',
 }) satisfies APIPromise<InvoiceInvitedPage>
 // @ts-expect-error 缺少邀请状态
-m.listInvited(page)
-m.checkStatus({ sub_mchid }) satisfies APIPromise<InvoiceMerchantStatus>
+m.listSpInviteMchInfo(page)
+partner.newTaxControlFapiao.merchant.checkStatus({
+  sub_mchid,
+}) satisfies APIPromise<InvoiceMerchantStatus>
 // @ts-expect-error 不接受数字商户号
-m.checkStatus({ sub_mchid: 1 })
-m.developmentConfig({
+partner.newTaxControlFapiao.merchant.checkStatus({ sub_mchid: 1 })
+partner.newTaxControlFapiao.merchant.developmentConfig({
   sub_mch_code: sub_mchid,
   show_fapiao_cell: false,
 }) satisfies APIPromise<InvoiceConfiguration>
 // @ts-expect-error 配置有专用商户号字段
-m.developmentConfig({ sub_mchid, show_fapiao_cell: true })
+partner.newTaxControlFapiao.merchant.developmentConfig({ sub_mchid, show_fapiao_cell: true })
 // @ts-expect-error 至少变更一项
-m.developmentConfig({ sub_mch_code: sub_mchid })
+partner.newTaxControlFapiao.merchant.developmentConfig({ sub_mch_code: sub_mchid })
 const template = { sub_mchid, card_appid: 'wxCard' }
 const cell = { words: '更多', description: '点击', miniprogram_path: '/index' }
 templates.create({
@@ -98,9 +102,11 @@ apps.reverse({ ...key, reverse_reason: 'ISSUE_ERROR' }) satisfies APIPromise<voi
 // @ts-expect-error 部分冲红还要提供原发票号码
 apps.reverse({ ...key, reverse_reason: 'ISSUE_ERROR', fapiao_information: [{ fapiao_id: 'F1' }] })
 const pdf = { sub_mchid, file: new Uint8Array(), filename: 'a.pdf' }
-files.uploadFapiaoFile(pdf) satisfies APIPromise<InvoiceFileUpload>
+partner.newTaxControlFapiao.fapiaoApplications.uploadFapiaoFile(
+  pdf,
+) satisfies APIPromise<InvoiceFileUpload>
 // @ts-expect-error meta 由 SDK 计算
-files.uploadFapiaoFile({ ...pdf, meta: {} })
+partner.newTaxControlFapiao.fapiaoApplications.uploadFapiaoFile({ ...pdf, meta: {} })
 const card = {
   fapiao_media_id: 'file-1',
   fapiao_number: '001',

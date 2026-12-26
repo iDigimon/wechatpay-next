@@ -22,7 +22,7 @@ export async function uploadLegacyForms(
   platformForm: LegacyCancellationUploadParams,
   subMerchantForm: LegacyCancellationUploadParams,
 ): Promise<LegacyCancellationCreateParams['application_info']> {
-  const { upload } = platform.ecommerce.legacyCancellations
+  const { media: upload } = platform.ecommerce.account.cancelApplications
   const sp = await upload(platformForm)
   const sub = await upload(subMerchantForm)
   return [
@@ -45,7 +45,7 @@ function needsQuery(error: unknown) {
 /** 查原单须用普通服务商身份。未查到或无法核对的单据保留为未决，人工查证。 */
 export async function checkLegacyCancellation(provider: PartnerClient, saved: Cancellation) {
   const { out_apply_no, sub_mchid } = saved
-  const result = await provider.ecommerce.legacyCancellations.get({ out_apply_no })
+  const result = await provider.ecommerce.account.cancelApplications.get({ out_apply_no })
   if (
     result.out_apply_no !== out_apply_no ||
     result.sub_mchid !== sub_mchid ||
@@ -68,7 +68,7 @@ export async function submitLegacyCancellation(
   const saved = structuredClone(input)
   if (!(await reserve(structuredClone(saved)))) throw new Error('核实授权并检查已有注销申请')
   try {
-    const receipt = await platform.ecommerce.legacyCancellations.create(saved)
+    const receipt = await platform.ecommerce.account.cancelApplications.create(saved)
     if (receipt.sub_mchid === saved.sub_mchid && receipt.cancel_state) return receipt.cancel_state
   } catch (error) {
     // ALREADY_EXISTS 或通信异常时只核实原申请，不再次提交注销。
@@ -85,7 +85,7 @@ export async function checkLegacyWithdrawal(
 ) {
   const { sub_mchid, amount, out_account_type, out_request_no } = saved
   const key = applyment_id === undefined ? { out_request_no } : { applyment_id }
-  const response = await platform.ecommerce.legacyCancellations.withdrawals.get(key)
+  const response = await platform.mchOperate.risk.withdrawlApply.get(key)
   const order = response.withdrawl_apply
   if (
     order.out_request_no !== out_request_no ||
@@ -123,7 +123,7 @@ export async function submitLegacyWithdrawal(
   if (!(await reserve(structuredClone(saved)))) throw new Error('请核实余额、授权和已有提现单')
   let applyment_id: string | undefined
   try {
-    const receipt = await platform.ecommerce.legacyCancellations.withdrawals.create(saved)
+    const receipt = await platform.mchOperate.risk.withdrawlApply.create(saved)
     applyment_id = receipt.applyment_id
   } catch (error) {
     // SYSTEMERROR、RESOURCE_ALREADY_EXISTS 或超时等均先查询原单。

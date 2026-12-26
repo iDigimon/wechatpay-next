@@ -34,8 +34,8 @@ const groups = [
 
 test('C6 直连商户无投放和商品券入口，六种伙伴身份共获准 50 次、拒绝 220 次', async () => {
   const direct = new WeChatPay(config)
-  for (const name of ['goldPlan', 'deliveryPlans', 'productCoupons'])
-    assert(!(name in direct.marketing), name)
+  assert(!('goldPlan' in direct))
+  assert(!('partner' in direct.marketing))
   assert.deepEqual(
     [...partnerTypes],
     ['service_provider', 'platform', 'channel', 'bank', 'payment_institution', 'clearing'],

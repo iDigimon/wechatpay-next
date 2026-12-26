@@ -65,7 +65,7 @@ for (const partnerType of ['service_provider', 'platform'] as const) {
           },
         },
       })
-      const { modifySettlement } = partner.subMerchants.settlement
+      const { modifySettlement } = partner.apply4sub.subMerchants
       const decrypt = (value: string) =>
         privateDecrypt(
           {
@@ -109,8 +109,10 @@ test('结算账号、其他银行支行二选一、商户号、申请号及查�
       return reply({})
     },
   }
-  const { modifySettlement, get, getApplication } = new PartnerClient({ ...config, transport })
-    .subMerchants.settlement
+  const { subMerchants } = new PartnerClient({ ...config, transport }).apply4sub
+  const { modifySettlement } = subMerchants
+  const { get } = subMerchants.settlement
+  const { get: getApplication } = subMerchants.application
   for (const patch of [
     { account_number: '62**78' },
     { account_number: '1'.repeat(33) },
@@ -141,10 +143,10 @@ test('结算账号、其他银行支行二选一、商户号、申请号及查�
       RequestValidationError,
     )
   for (const partnerType of ['channel', 'payment_institution', 'bank'] as const) {
-    const api = new PartnerClient({ ...config, partnerType, transport }).subMerchants.settlement
+    const api = new PartnerClient({ ...config, partnerType, transport }).apply4sub.subMerchants
     await assert.rejects(api.modifySettlement(request), PermissionError)
-    await assert.rejects(api.get({ sub_mchid }), PermissionError)
-    await assert.rejects(api.getApplication(query), PermissionError)
+    await assert.rejects(api.settlement.get({ sub_mchid }), PermissionError)
+    await assert.rejects(api.application.get(query), PermissionError)
   }
   assert.equal(sends, 0)
 })
@@ -159,7 +161,9 @@ test('区分当前账户验证与修改申请审核，核对掩码和可选归�
       },
     },
   })
-  const { modifySettlement, get, getApplication } = partner.subMerchants.settlement
+  const { modifySettlement } = partner.apply4sub.subMerchants
+  const { get } = partner.apply4sub.subMerchants.settlement
+  const { get: getApplication } = partner.apply4sub.subMerchants.application
   for (const id of ['', '..', '1/2', '1'.repeat(65)]) {
     value = { application_no: id }
     await assert.rejects(modifySettlement(request), ResponseValidationError)

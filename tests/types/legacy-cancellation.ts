@@ -7,8 +7,8 @@ import type {
   LegacyCancellationWithdrawalCreated,
   LegacyCancellationWithdrawalCreateParams,
   PartnerClient,
-  PartnerEcommerceLegacyCancellationsResource,
-  PartnerEcommerceLegacyCancellationsWithdrawalsResource,
+  PartnerEcommerceAccountCancelApplicationsResource,
+  PartnerMchOperateRiskWithdrawlApplyResource,
   WeChatPay,
 } from 'wechatpay-next'
 import {
@@ -21,9 +21,10 @@ import {
 declare const platform: PartnerClient
 declare const provider: PartnerClient
 declare const direct: WeChatPay
-const api = platform.ecommerce
-  .legacyCancellations satisfies PartnerEcommerceLegacyCancellationsResource
-const withdrawals = api.withdrawals satisfies PartnerEcommerceLegacyCancellationsWithdrawalsResource
+const api = platform.ecommerce.account
+  .cancelApplications satisfies PartnerEcommerceAccountCancelApplicationsResource
+const withdrawals = platform.mchOperate.risk
+  .withdrawlApply satisfies PartnerMchOperateRiskWithdrawlApplyResource
 const file = { filename: 'form.png', file: Buffer.from('form') }
 const form = {
   application_type: 'SP_CANCEL_ACCOUNT_APPLICATION',
@@ -42,17 +43,17 @@ const original = {
 } satisfies LegacyCancellationCreateParams
 api.create(original) satisfies APIPromise<LegacyCancellationApplication>
 api.create({ ...original, application_info: [sub, form] })
-api.upload(file) satisfies APIPromise<LegacyCancellationImage>
-provider.ecommerce.legacyCancellations.get({
+api.media(file) satisfies APIPromise<LegacyCancellationImage>
+provider.ecommerce.account.cancelApplications.get({
   out_apply_no,
 }) satisfies APIPromise<LegacyCancellationApplication>
 const uploaded = await uploadLegacyForms(platform, file, file)
 api.create({ ...original, application_info: uploaded })
 submitLegacyCancellation(platform, provider, original, async () => true)
 // @ts-expect-error 普通商户无平台旧注销入口
-void direct.ecommerce.legacyCancellations
+void direct.ecommerce.account.cancelApplications
 // @ts-expect-error 上传由 SDK 生成 meta
-api.upload({ ...file, meta: {} })
+api.media({ ...file, meta: {} })
 // @ts-expect-error 缺少第二份材料
 api.create({ ...original, application_info: [form] })
 // @ts-expect-error 不能重复使用平台表单
@@ -65,7 +66,7 @@ api.create({
 // @ts-expect-error 查询注销不接受提现申请单号
 api.get({ out_request_no: 'W1' })
 // @ts-expect-error 新旧流程请求字段不同
-platform.ecommerce.cancellations.create(original)
+platform.ecommerce.account.applyCancelWithdraw.create(original)
 const account = {
   account_name: '李四',
   account_bank: '其他银行',

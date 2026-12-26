@@ -144,7 +144,7 @@ export async function checkAdvanceReturn(platform: PartnerClient, saved: SavedEc
   if (!refund_id || !saved.advance) throw new Error('请先核实垫付记录')
   return verifyAdvance(
     saved,
-    await platform.ecommerce.refunds.getReturnAdvance({ sub_mchid, refund_id }),
+    await platform.ecommerce.refunds.returnAdvance.get({ sub_mchid, refund_id }),
   )
 }
 
@@ -170,7 +170,7 @@ export async function returnEcommerceAdvance(
   if (!(await reserve('returnAdvance', saved))) return checkAdvanceReturn(platform, saved)
   let result
   try {
-    result = await platform.ecommerce.refunds.returnAdvance({ sub_mchid, refund_id })
+    result = await platform.ecommerce.refunds.returnAdvance.create({ sub_mchid, refund_id })
   } catch (error) {
     if (!uncertain(error)) throw error
     return checkAdvanceReturn(platform, saved)

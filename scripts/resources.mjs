@@ -3,23 +3,72 @@ import assert from 'node:assert/strict'
 export const publicName = (operation) => operation.name.replace(/^partner\./, '')
 
 export const isOrderQuery = (name) =>
-  /^(?:ecommerce\.)?(?:transactions|combineTransactions)$/.test(name)
+  /^(?:pay\.(?:partner\.)?transactions|combineTransactions)(?:\.ecommerce)?$/.test(name)
+
+// 路径参数由 params 提供。标明单号类型的片段用于选路，不拆成多个重载入口。
+const selectors = new Set([
+  'id',
+  'out-trade-no',
+  'mix-trade-no',
+  'out-refund-no',
+  'out-bill-no',
+  'transfer-bill-no',
+  'out-authorization-no',
+  'batch-id',
+  'out-batch-no',
+  'detail-id',
+  'out-detail-no',
+  'applyment-id',
+  'business-code',
+  'sub-mchid',
+  'out-request-no',
+  'withdraw-id',
+  'out-apply-no',
+])
+
+export function checkResourcePath(op) {
+  const segments = op.path.slice('/v3/'.length).split('/')
+  const path = segments
+    .filter((part, i) => {
+      if (!part || part.startsWith('{')) return false
+      if (part === 'merchant' && segments[i + 1] === '{merchant_code}') return false
+      if (!selectors.has(part.replaceAll('_', '-'))) return true
+      return !segments[i + 1]?.startsWith('{') && !op.selector
+    })
+    .map((s) => s.replace(/[-_]/g, ''))
+    .join('.')
+  const name = publicName(op)
+  assert.match(name, /^[a-z][a-zA-Z0-9]*(?:\.[a-z][a-zA-Z0-9]*)*$/, op.id)
+  // 同一路径的增删改查等操作增加方法名。显式动作路径直接保留末段。
+  const actions = {
+    GET: ['get', 'list', 'download'],
+    POST: ['create', 'update', 'apply', 'send', 'set'],
+    PUT: ['update'],
+    PATCH: ['update'],
+    DELETE: ['delete'],
+  }
+  assert(
+    name.toLowerCase() === path ||
+      actions[op.method].some((action) => name.toLowerCase() === path + '.' + action),
+    op.id + ' 的调用名与路径不一致：' + name + ' / ' + path,
+  )
+}
 
 function resourceTrees(operations) {
-  const trees = { merchant: {}, partner: {} }
+  const node = () => ({ children: new Map(), routes: [] })
+  const trees = { merchant: node(), partner: node() }
   for (const operation of operations) {
     assert.equal(
       operation.name.startsWith('partner.'),
       operation.role === 'partner',
       operation.name,
     )
-    const path = publicName(operation)
-    const segments = path.split('.')
-    const method = isOrderQuery(path) ? 'query' : segments.pop()
     let branch = trees[operation.role]
-    for (const segment of segments) branch = branch[segment] ??= {}
-    const overloads = (branch[method] ??= [])
-    overloads.push(operation)
+    for (const segment of publicName(operation).split('.')) {
+      if (!branch.children.has(segment)) branch.children.set(segment, node())
+      branch = branch.children.get(segment)
+    }
+    branch.routes.push(operation)
   }
   return trees
 }
@@ -58,20 +107,20 @@ function renderMethod(method, routes, definitions) {
   }
   const signature = `${method}(params: Types.${first.params}, options?:RequestOptions)`
   const title = routes.map((route) => route.title).join('或')
-  const migration = first.name.startsWith('transferBatches.')
-    ? '仅限保有旧版权限的普通商户。新转账请使用 transfers。'
-    : first.name.includes('marketing.payGifts.')
+  const migration = first.id.startsWith('v3.transferBatches.')
+    ? '仅限保有旧版权限的普通商户。新转账请使用 fundApp.mchTransfer.transferBills。'
+    : first.id.includes('marketing.payGifts.')
       ? '支付有礼旧入口逐步停止新增。新投放请评估投放计划。'
-      : first.name.startsWith('partner.ecommerce.legacyCancellations.')
-        ? '注销旧流程将逐步下线。新接入优先使用 ecommerce.cancellations。'
-        : first.name.startsWith('partner.legacyViolationCallbacks.')
+      : first.id.startsWith('v3.partner.ecommerce.legacyCancellations.')
+        ? '注销旧流程将逐步下线。新接入优先使用 ecommerce.account.applyCancelWithdraw。'
+        : first.id.startsWith('v3.partner.legacyViolationCallbacks.')
           ? '旧通知地址已无法新建或修改。先核对合作伙伴订阅及未覆盖的旧事件。'
           : ''
   const role =
     first.role === 'merchant'
       ? '普通商户'
       : (first.partnerTypes?.map((t) => partnerLabels[t]).join('、') ?? '服务商')
-  members.push(`/** ${title}。${role}，${retryPolicy(first)}。${first.status === 202 ? '\n   * HTTP 202 仅表示请求已受理。等待结果通知或使用 applications.get 按原申请单核实。' : ''}${first.verify === 'imageStream' ? '\n   * 以原始媒体标识下载图片，返回二进制 Buffer。下载流最多 10 MiB，图片响应可不含签名。' : ''}
+  members.push(`/** ${title}。${role}，${retryPolicy(first)}。${first.status === 202 ? '\n   * HTTP 202 仅表示请求已受理。等待结果通知或使用 newTaxControlFapiao.fapiaoApplications.get 按原申请单核实。' : ''}${first.verify === 'imageStream' ? '\n   * 以原始媒体标识下载图片，返回二进制 Buffer。下载流最多 10 MiB，图片响应可不含签名。' : ''}
    ${migration ? '* @deprecated ' + migration + '\n   ' : ''}* @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    ${routes
      .flatMap((route) => [route.url, ...(route.relatedDocs ?? [])])
@@ -99,25 +148,32 @@ import type {RequestOptions} from '../core/operation.js'`,
   function renderClass(tree, name) {
     const bindings = []
     const body = []
-    for (const [key, value] of Object.entries(tree)) {
-      if (Array.isArray(value)) {
-        const { requestType, members } = renderMethod(key, value, definitions)
-        requestMap.push(requestType)
-        // 在构造时绑定方法，解构调用仍保留原始重载及客户端身份。
-        bindings.push(`this.${key}=this.${key}.bind(this)`)
-        body.push(...members)
+    function method(key, routes) {
+      const { requestType, members } = renderMethod(key, routes, definitions)
+      requestMap.push(requestType)
+      // 在构造时绑定方法，解构调用仍保留原始重载及客户端身份。
+      bindings.push(`this.${key}=this.${key}.bind(this)`)
+      body.push(...members)
+    }
+    if (tree.routes.length) method('invoke', tree.routes)
+    for (const [key, value] of tree.children) {
+      if (!value.children.size) {
+        method(key, value.routes)
       } else {
         const child = name.replace(/Resources$/, '') + key[0].toUpperCase() + key.slice(1)
         renderClass(value, child)
-        if (key === 'transactions' || key === 'combineTransactions') {
-          // 查询函数保留全部重载，只公开关单操作作为附加方法。
-          assert(value.query && value.close && Object.keys(value).length === 2, child)
-          api.push(`export type ${child}Resource = ${child}['query'] & Pick<${child}, 'close'>`)
+        if (value.routes.length) {
+          // 资源本身可调用时保留全部重载，并只附加契约声明的子路径。
+          const keys = [...value.children.keys()]
+          api.push(
+            `export type ${child}Resource = ${child}['invoke'] & Pick<${child}, ${keys.map((k) => JSON.stringify(k)).join('|')}>`,
+          )
           body.push(`#${key}?: ${child}Resource
+            /** ${value.routes.map((route) => route.title).join('或')}。 */
             get ${key}(): ${child}Resource {
               if (this.#${key}) return this.#${key}
               const resource = new ${child}(this.#executor)
-              return this.#${key} = Object.assign(resource.query, {close:resource.close})
+              return this.#${key} = Object.assign(resource.invoke, {${keys.map((k) => k + ':resource.' + k).join(',')}})
             }`)
           continue
         }
@@ -127,7 +183,7 @@ import type {RequestOptions} from '../core/operation.js'`,
         api.push(`export interface ${child}Resource extends ${child} {}`)
       }
     }
-    if (name === 'PartnerInvoiceFiles') {
+    if (name === 'PartnerNewTaxControlFapiaoFapiaoApplicationsFapiaoFiles') {
       bindings.push('this.download=this.download.bind(this)')
       body.push(`/** 仅接受同一客户端最近验签的查询结果。下载时不使用普通 API 请求头，返回已核对 SM3 的文件。 */
       download(files:Types.InvoiceFiles,params:InvoiceDownloadParams,options?:InvoiceDownloadOptions):Promise<Buffer>{
@@ -135,9 +191,9 @@ import type {RequestOptions} from '../core/operation.js'`,
       }`)
     }
     // 签名验证后的申请结果决定下载路径；两个入口共享同一资源的账单权限。
-    if (['Bills', 'PartnerBills', 'PartnerEcommerceBills'].includes(name)) {
-      const scope = name === 'PartnerEcommerceBills' ? ", 'ecommerceBill'" : ''
-      const bill = name === 'Bills' ? 'Types.Bill' : 'Types.Bill | Types.SubMerchantBill'
+    if (['Bill', 'PartnerBill', 'PartnerEcommerceBill'].includes(name)) {
+      const scope = name === 'PartnerEcommerceBill' ? ", 'ecommerceBill'" : ''
+      const bill = name === 'Bill' ? 'Types.Bill' : 'Types.Bill | Types.SubMerchantBill'
       bindings.push(
         'this.download=this.download.bind(this)',
         'this.downloadToFile=this.downloadToFile.bind(this)',
@@ -151,7 +207,7 @@ import type {RequestOptions} from '../core/operation.js'`,
           return this.#executor.billDownloader.downloadToFile(bill, path, options${scope})
         }`)
     }
-    if (name === 'MarketingFavorFlows' || name === 'PartnerMarketingFavorFlows') {
+    if (name === 'MarketingFavorStocks' || name === 'PartnerMarketingFavorStocks') {
       bindings.push(
         'this.download=this.download.bind(this)',
         'this.downloadToFile=this.downloadToFile.bind(this)',
@@ -165,7 +221,7 @@ import type {RequestOptions} from '../core/operation.js'`,
         return this.#executor.billDownloader.downloadFlowToFile(flow,path,options)
       }`)
     }
-    if (name === 'TransferBatchesReceipts') {
+    if (name === 'TransferBillReceipt') {
       bindings.push(
         'this.download=this.download.bind(this)',
         'this.downloadToFile=this.downloadToFile.bind(this)',
@@ -179,7 +235,7 @@ import type {RequestOptions} from '../core/operation.js'`,
         return this.#executor.billDownloader.downloadBatchReceiptToFile(receipt,path,options)
       }`)
     }
-    if (name === 'TransfersReceipts') {
+    if (name === 'FundAppMchTransferElecSign') {
       bindings.push(
         'this.download=this.download.bind(this)',
         'this.downloadToFile=this.downloadToFile.bind(this)',

@@ -64,8 +64,8 @@ test('平台分账 8 条接口均拒绝服务商、身份覆盖及普通分账�
       RequestValidationError,
     )
   }
-  await assert.rejects(platform.profitSharing.create(split as never), PermissionError)
-  await assert.rejects(provider.profitSharing.create(split as never), RequestValidationError)
+  await assert.rejects(platform.profitSharing.orders.create(split as never), PermissionError)
+  await assert.rejects(provider.profitSharing.orders.create(split as never), RequestValidationError)
   assert.equal(sends, 0)
 })
 
@@ -95,7 +95,10 @@ test('分账前拒绝重复接收方、无效账号、无姓名商户和溢出�
     [{ ...shop, description: 'a'.repeat(81) }],
     [{ ...shop, receiver_name: '商'.repeat(100) }],
   ]) {
-    await assert.rejects(sharing.create({ ...split, receivers } as never), RequestValidationError)
+    await assert.rejects(
+      sharing.orders.create({ ...split, receivers } as never),
+      RequestValidationError,
+    )
   }
   for (const override of [
     { appid: 'wxA' },
@@ -105,10 +108,13 @@ test('分账前拒绝重复接收方、无效账号、无姓名商户和溢出�
     { out_order_no: 'ERR/1' },
     { transaction_id: 'x'.repeat(33) },
   ])
-    await assert.rejects(sharing.create({ ...split, ...override } as never), RequestValidationError)
+    await assert.rejects(
+      sharing.orders.create({ ...split, ...override } as never),
+      RequestValidationError,
+    )
   await assert.rejects(sharing.finishOrder({ ...key, description: '' }), RequestValidationError)
-  await assert.rejects(sharing.amounts({ transaction_id: '../a' }), RequestValidationError)
-  await assert.rejects(sharing.get({ ...key, sub_mchid: 'INVALID' }), RequestValidationError)
+  await assert.rejects(sharing.orders.amounts({ transaction_id: '../a' }), RequestValidationError)
+  await assert.rejects(sharing.orders.get({ ...key, sub_mchid: 'INVALID' }), RequestValidationError)
   assert.equal(sends, 0)
 })
 
@@ -140,7 +146,7 @@ test('单次允许 50 名接收方，不完结时允许分给出资商户，个�
     },
   })
   assert.deepEqual(
-    await client.ecommerce.profitSharing.create({
+    await client.ecommerce.profitSharing.orders.create({
       ...split,
       receivers: allocations,
     } as EcommerceSharingCreateParams),
@@ -156,8 +162,11 @@ test('finish 为真仅可分给平台商户，拒绝分给出资方、其他商�
     { ...row.params, receivers: [{ ...shop, receiver_account: '1900000017' }] },
     { ...row.params, sub_mchid: config.mchId },
   ])
-    await assert.rejects(sharing.create(params as never), RequestValidationError)
-  assert.deepEqual(await sharing.create(row.params as EcommerceSharingCreateParams), row.success)
+    await assert.rejects(sharing.orders.create(params as never), RequestValidationError)
+  assert.deepEqual(
+    await sharing.orders.create(row.params as EcommerceSharingCreateParams),
+    row.success,
+  )
 })
 
 test('平台接收方增删和个人分账共用平台 AppID，商户不依赖 AppID', async () => {

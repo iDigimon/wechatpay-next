@@ -8,7 +8,7 @@ import type {
 
 declare const partner: PartnerClient
 declare const merchant: WeChatPay
-const { get, download } = partner.invoice.files
+const { get, download } = partner.newTaxControlFapiao.fapiaoApplications.fapiaoFiles
 const files: InvoiceFiles = await get({ sub_mchid: '1900000123', fapiao_apply_id: 'apply-001' })
 const params: InvoiceDownloadParams = {
   fapiao_id: 'invoice-001',
@@ -30,7 +30,7 @@ const other: Promise<Buffer>[] = [
 ]
 void [pdf, other]
 // @ts-expect-error 仅对普通服务商开放
-merchant.invoice.files.download(files, params)
+merchant.newTaxControlFapiao.fapiaoApplications.fapiaoFiles.download(files, params)
 // @ts-expect-error 禁止直接传入 URL
 download('https://pay.wechatpay.cn/', params)
 // @ts-expect-error 调用方不能覆盖短期凭据

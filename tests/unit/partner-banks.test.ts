@@ -33,12 +33,12 @@ test('银行列表仅限普通服务商，分页、城市及银行别名编码�
     },
   }
   for (const partnerType of ['channel', 'bank', 'payment_institution', 'platform'] as const) {
-    const { banks } = new PartnerClient({ ...config, partnerType, transport })
+    const { banks } = new PartnerClient({ ...config, partnerType, transport }).capital.capitalLhh
     await assert.rejects(banks.personalBanking({ limit: 1 }), PermissionError)
     await assert.rejects(banks.corporateBanking({ limit: 1 }), PermissionError)
     await assert.rejects(banks.branches({ ...city, limit: 1 }), PermissionError)
   }
-  const { banks } = new PartnerClient({ ...config, transport })
+  const { banks } = new PartnerClient({ ...config, transport }).capital.capitalLhh
   for (const bad of [
     {},
     { limit: 0 },
@@ -76,7 +76,7 @@ test('拒收分页错位、条数矛盾、无效银行与其他城市或别名�
         return value instanceof Response ? value : reply(value)
       },
     },
-  })
+  }).capital.capitalLhh
   const limit = 1
   for (const patch of [
     { offset: 1 },

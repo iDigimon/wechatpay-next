@@ -46,7 +46,7 @@ const base = {
   identification_info: { ...identification_info, identification_address: '深圳市示例路2号' },
   subject_info: { subject_type: 'SUBJECT_TYPE_ENTERPRISE', business_licence_info },
 } satisfies OpeningApplicationCreateParams
-const { create } = partner.openingConfirmations
+const { create } = partner.apply4subject.applyment
 create(base) satisfies APIPromise<OpeningApplicationCreated>
 create({
   ...base,

@@ -45,7 +45,7 @@ export async function* scanComplaintIds(
   dates: Pick<ComplaintListParams, 'begin_date' | 'end_date'>,
 ) {
   const { begin_date, end_date } = dates
-  const { list } = owner.client.complaints
+  const { list } = owner.client.merchantService.complaintsV2
   const filter = owner.kind === 'partner' ? { complainted_mchid: owner.complainted_mchid } : {}
   const rows = pages<ComplaintSummary>(
     50,
@@ -57,7 +57,7 @@ export async function* scanComplaintIds(
 
 /** 仅处理本地已绑定的投诉单。先查详情并核对子商户，再取协商记录。 */
 export async function loadComplaintThread(owner: Owner, complaint_id: string) {
-  const { get, negotiationHistorys } = owner.client.complaints
+  const { get, negotiationHistorys } = owner.client.merchantService.complaintsV2
   const { kind } = owner
   const expected = kind === 'partner' ? owner.complainted_mchid : undefined
   const detail = await get({ complaint_id })

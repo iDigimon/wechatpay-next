@@ -18,7 +18,7 @@ export async function addStockBundle(
   const rounds = rule.normal_coupon_list ?? rule.discount_coupon_list ?? rule.exchange_coupon_list
   if (rounds.length !== count) throw new Error('轮次数与原商品券不符')
   if (!(await reserve(structuredClone(request)))) throw new Error('请先查证原批次组')
-  return client.marketing.productCoupons.stockBundles.create(request)
+  return client.marketing.partner.productCoupon.productCoupons.stockBundles.create(request)
 }
 
 // 按原券配置的轮次数查齐所有批次，按轮次编号核对，不能依赖平台返回顺序。
@@ -66,5 +66,5 @@ export async function changeBundleBudget(
     !(await reserve({ ...request }))
   )
     throw new Error('批次不全或原变更待查')
-  return client.marketing.productCoupons.stockBundles.updateBudget(request)
+  return client.marketing.partner.productCoupon.productCoupons.stockBundles.updateBudget(request)
 }

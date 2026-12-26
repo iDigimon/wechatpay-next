@@ -27,7 +27,7 @@ export function refreshBanks(
   partner: PartnerClient,
   accountType: SubSettlementModifyParams['account_type'],
 ) {
-  const { personalBanking, corporateBanking } = partner.banks
+  const { personalBanking, corporateBanking } = partner.capital.capitalLhh.banks
   return collect<BankInfo>(
     accountType === 'ACCOUNT_TYPE_PRIVATE' ? personalBanking : corporateBanking,
   )
@@ -41,7 +41,11 @@ export async function refreshBranches(partner: PartnerClient, bank: BankInfo, ci
   if (!bank.need_bank_branch) return []
   const { bank_alias_code, account_bank_code, account_bank } = bank
   return collect<BankBranch>(async (page) => {
-    const result = await partner.banks.branches({ bank_alias_code, city_code, ...page })
+    const result = await partner.capital.capitalLhh.banks.branches({
+      bank_alias_code,
+      city_code,
+      ...page,
+    })
     if (result.account_bank_code !== account_bank_code || result.account_bank !== account_bank)
       throw new Error('开户银行与原银行列表不符，请先刷新银行列表')
     return result

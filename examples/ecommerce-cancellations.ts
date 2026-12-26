@@ -37,7 +37,9 @@ export async function submitCancellation(
   if (!local.approved || sub_mchid !== local.sub_mchid) throw new Error('请核实商户授权与管控状态')
   if (local.proofRequired && !request.proof_medias?.length) throw new Error('缺少提现申请材料')
   // 余额是实时快照，提交前重新查询。只要仍有阻塞原因就先核查。
-  const eligibility = await serviceProvider.ecommerce.cancellations.validateCancel({ sub_mchid })
+  const eligibility = await serviceProvider.ecommerce.account.applyCancelWithdraw.validateCancel({
+    sub_mchid,
+  })
   if (
     eligibility.merchant_state !== 'NORMAL' ||
     eligibility.validate_result !== 'ALLOW_CANCEL_WITHDRAW' ||
@@ -47,7 +49,7 @@ export async function submitCancellation(
   if (!(await local.reserve({ sub_mchid, out_request_no })))
     throw new Error('请先核对授权和已有申请')
   // 断线、超时、ALREADY_EXISTS 时保留预占记录，用原 out_request_no 补查，不换号重发。
-  const { applyment_id } = await platform.ecommerce.cancellations.create(request)
+  const { applyment_id } = await platform.ecommerce.account.applyCancelWithdraw.create(request)
   return { sub_mchid, out_request_no, ...(applyment_id ? { applyment_id } : {}) }
 }
 
@@ -60,7 +62,7 @@ const irreversible = ['CANCELED', 'FUND_PROCESSING', 'FINISH']
  */
 export async function checkCancellation(platform: PartnerClient, saved: SavedRequest) {
   const { applyment_id, out_request_no, sub_mchid, cancel_state: previous } = saved
-  const result = await platform.ecommerce.cancellations.get(
+  const result = await platform.ecommerce.account.applyCancelWithdraw.get(
     applyment_id ? { applyment_id } : { out_request_no },
   )
   if (result.sub_mchid !== sub_mchid || result.out_request_no !== out_request_no)
@@ -105,7 +107,7 @@ export async function* listSubjectMerchants(
   let total: number | undefined
   const seen = new Set<string>()
   for (;;) {
-    const page = await platform.ecommerce.subjects.listSubMerchants({
+    const page = await platform.ecommerce.subjectSubMerchants({
       organization_type,
       cert_number,
       limit: 200,

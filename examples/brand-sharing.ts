@@ -21,7 +21,7 @@ export async function submitBrandSharing(
   if ('receivers' in request) {
     const { transaction_id, brand_mchid } = request
     const [{ unsplit_amount }, { max_ratio }] = await Promise.all([
-      profitSharing.amounts({ transaction_id }),
+      profitSharing.orders.amounts({ transaction_id }),
       profitSharing.brandConfigs({ brand_mchid }),
     ])
     const amount = request.receivers.reduce((sum, row) => sum + row.amount, 0)
@@ -30,7 +30,7 @@ export async function submitBrandSharing(
     // max_ratio 为万分比。还需按原支付总额、累计已分和在途金额复核比例。
     if (!(await reserve(structuredClone(request), max_ratio)))
       throw new Error('分账未获提交权，请查原单')
-    return profitSharing.create(request)
+    return profitSharing.orders.create(request)
   }
   if (!(await reserve(structuredClone(request)))) throw new Error('已发起解冻，请查原单')
   return profitSharing.finishOrder(request)
@@ -40,7 +40,7 @@ export function checkBrandSharing(
   client: PartnerClient,
   { sub_mchid, transaction_id, out_order_no }: BrandSharingGetParams,
 ) {
-  return client.brand.profitSharing.get({ sub_mchid, transaction_id, out_order_no })
+  return client.brand.profitSharing.orders.get({ sub_mchid, transaction_id, out_order_no })
 }
 
 // 仅回退已同意回退的商户号接收方。事务内核对原单、次数（最多 50 次）、累计已退及在途金额。
@@ -68,7 +68,7 @@ export async function returnBrandSharing(
     amount > original.amount
   )
     throw new Error('回退与原分账不一致')
-  const { returns } = client.brand.profitSharing
+  const { returnOrders: returns } = client.brand.profitSharing
   if (await reserve(structuredClone(request), original.amount)) return returns.create(request)
   const key: BrandSharingReturnGetParams =
     request.order_id !== undefined

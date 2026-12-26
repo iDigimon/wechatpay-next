@@ -57,7 +57,7 @@ for (const partner of [false, true]) {
         },
       },
     })
-    const returns = client.profitSharing.returns
+    const returns = client.profitSharing.returnOrders
     const badIdentifier = ['', 'A'.repeat(65), 'A|B', 'A/B', '单号', 'A B', 'A&B', 'A?B']
     for (const patch of [
       { order_id },
@@ -103,7 +103,7 @@ for (const partner of [false, true]) {
         },
       },
     })
-    const { create: apply, get } = client.profitSharing.returns
+    const { create: apply, get } = client.profitSharing.returnOrders
     for (patch of [
       { order_id: undefined },
       { return_id: '' },
@@ -150,7 +150,7 @@ for (const partner of [false, true]) {
         },
       },
     })
-    const returns = pay.profitSharing.returns
+    const returns = pay.profitSharing.returnOrders
     await returns.create({ ...owner, ...intent, order_id } as never)
     await returns.get({ ...query, out_order_no: original } as never)
     assert.equal(requests.length, 2)

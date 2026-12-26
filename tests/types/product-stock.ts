@@ -14,7 +14,7 @@ import type {
 } from 'wechatpay-next'
 declare const direct: WeChatPay
 declare const client: PartnerClient
-const { stocks, stockBundles } = client.marketing.productCoupons
+const { stocks, stockBundles } = client.marketing.partner.productCoupon.productCoupons
 const product = { brand_id: '1234', product_coupon_id: '987' }
 const item = { ...product, stock_id: '23' }
 const bundle = { ...product, stock_bundle_id: '87' }
@@ -53,7 +53,7 @@ stockBundles.disassociateStores({ ...bundle, store_list: [{ store_id: 'A' }] })
 stocks.uploadCouponCodes({ ...base, code_list: ['A'] })
 stocks.associatedStores(item)
 // @ts-expect-error 直连商户无商品券批次入口
-void direct.marketing.productCoupons
+void direct.marketing.partner.productCoupon
 stockBundles.create({
   ...product,
   out_request_no,

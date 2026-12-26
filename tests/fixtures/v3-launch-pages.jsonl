@@ -1,68 +1,68 @@
 {"id":"4012791857","role":"merchant","kind":"launch","entry":"frontend.payment","variant":"普通支付 jsapi","fields":["appId","timeStamp","nonceStr","package","signType","paySign"]}
-{"id":"4012791878","role":"merchant","kind":"launch","entry":"transaction.native","variant":"普通支付 native 生成二维码","fields":["code_url"]}
+{"id":"4012791878","role":"merchant","kind":"launch","entry":"pay.transactions.native","variant":"普通支付 native 生成二维码","fields":["code_url"]}
 {"id":"4012791898","role":"merchant","kind":"launch","entry":"frontend.payment","variant":"普通支付 miniapp","fields":["timeStamp","nonceStr","package","signType","paySign"]}
 {"id":"4012069855","role":"partner","kind":"launch","entry":"frontend.payment","variant":"普通支付 jsapi","fields":["appId","timeStamp","nonceStr","package","signType","paySign"]}
-{"id":"4012085878","role":"partner","kind":"launch","entry":"transaction.native","variant":"普通支付 native 生成二维码","fields":["code_url"]}
+{"id":"4012085878","role":"partner","kind":"launch","entry":"pay.partner.transactions.native","variant":"普通支付 native 生成二维码","fields":["code_url"]}
 {"id":"4012085827","role":"partner","kind":"launch","entry":"frontend.payment","variant":"普通支付 miniapp","fields":["timeStamp","nonceStr","package","signType","paySign"]}
 {"id":"4013070351","role":"merchant","kind":"launch","entry":"frontend.payment","variant":"普通支付 app","fields":["appId","partnerId","prepayId","timeStamp","nonceStr","sign","package","packageValue"]}
-{"id":"4012791835","role":"merchant","kind":"launch","entry":"transaction.h5","variant":"普通支付 h5 跳转","fields":["h5_url"]}
+{"id":"4012791835","role":"merchant","kind":"launch","entry":"pay.transactions.h5","variant":"普通支付 h5 跳转","fields":["h5_url"]}
 {"id":"4013080233","role":"partner","kind":"launch","entry":"frontend.payment","variant":"普通支付 app","fields":["appId","partnerId","prepayId","timeStamp","nonceStr","sign","package","packageValue"]}
-{"id":"4012085683","role":"partner","kind":"launch","entry":"transaction.h5","variant":"普通支付 h5 跳转","fields":["h5_url"]}
-{"id":"4012791868","role":"merchant","kind":"download","entry":"bills.download","variant":"JSAPI支付 交易/资金","fields":["download_url","hash_type","hash_value"],"via":"bills.trade"}
-{"id":"4013070401","role":"merchant","kind":"download","entry":"bills.download","variant":"APP支付 交易/资金","fields":["download_url","hash_type","hash_value"],"via":"bills.trade"}
-{"id":"4012810615","role":"merchant","kind":"download","entry":"bills.download","variant":"H5支付 交易/资金","fields":["download_url","hash_type","hash_value"],"via":"bills.trade"}
-{"id":"4012791889","role":"merchant","kind":"download","entry":"bills.download","variant":"Native支付 交易/资金","fields":["download_url","hash_type","hash_value"],"via":"bills.trade"}
-{"id":"4012791909","role":"merchant","kind":"download","entry":"bills.download","variant":"小程序支付 交易/资金","fields":["download_url","hash_type","hash_value"],"via":"bills.trade"}
-{"id":"4013421294","role":"merchant","kind":"download","entry":"bills.download","variant":"JSAPI合单支付 交易/资金","fields":["download_url","hash_type","hash_value"],"via":"bills.trade"}
-{"id":"4012085923","role":"merchant","kind":"download","entry":"bills.download","variant":"APP合单支付 交易/资金","fields":["download_url","hash_type","hash_value"],"via":"bills.trade"}
-{"id":"4013421189","role":"merchant","kind":"download","entry":"bills.download","variant":"H5合单支付 交易/资金","fields":["download_url","hash_type","hash_value"],"via":"bills.trade"}
-{"id":"4013421368","role":"merchant","kind":"download","entry":"bills.download","variant":"Native合单支付 交易/资金","fields":["download_url","hash_type","hash_value"],"via":"bills.trade"}
-{"id":"4013421461","role":"merchant","kind":"download","entry":"bills.download","variant":"小程序合单支付 交易/资金","fields":["download_url","hash_type","hash_value"],"via":"bills.trade"}
-{"id":"4013071238","role":"merchant","kind":"download","entry":"bills.download","variant":"下载账单 交易/资金","fields":["download_url","hash_type","hash_value"],"via":"bills.trade"}
-{"id":"4012085421","role":"partner","kind":"download","entry":"bills.download","variant":"JSAPI支付 交易/资金","fields":["download_url","hash_type","hash_value"],"via":"bills.trade"}
-{"id":"4013080230","role":"partner","kind":"download","entry":"bills.download","variant":"APP支付 交易/资金","fields":["download_url","hash_type","hash_value"],"via":"bills.trade"}
-{"id":"4012085682","role":"partner","kind":"download","entry":"bills.download","variant":"H5支付 交易/资金","fields":["download_url","hash_type","hash_value"],"via":"bills.trade"}
-{"id":"4012085877","role":"partner","kind":"download","entry":"bills.download","variant":"Native支付 交易/资金","fields":["download_url","hash_type","hash_value"],"via":"bills.trade"}
-{"id":"4012085803","role":"partner","kind":"download","entry":"bills.download","variant":"小程序支付 交易/资金","fields":["download_url","hash_type","hash_value"],"via":"bills.trade"}
-{"id":"4013462207","role":"partner","kind":"download","entry":"bills.download","variant":"JSAPI合单支付 交易/资金","fields":["download_url","hash_type","hash_value"],"via":"bills.trade"}
-{"id":"4012231933","role":"partner","kind":"download","entry":"bills.download","variant":"APP合单支付 交易/资金","fields":["download_url","hash_type","hash_value"],"via":"bills.trade"}
-{"id":"4013462137","role":"partner","kind":"download","entry":"bills.download","variant":"H5合单支付 交易/资金","fields":["download_url","hash_type","hash_value"],"via":"bills.trade"}
-{"id":"4013462389","role":"partner","kind":"download","entry":"bills.download","variant":"Native合单支付 交易/资金","fields":["download_url","hash_type","hash_value"],"via":"bills.trade"}
-{"id":"4013462614","role":"partner","kind":"download","entry":"bills.download","variant":"小程序合单支付 交易/资金","fields":["download_url","hash_type","hash_value"],"via":"bills.trade"}
-{"id":"4013080597","role":"partner","kind":"download","entry":"bills.download","variant":"下载账单 交易/资金","fields":["download_url","hash_type","hash_value"],"via":"bills.trade"}
+{"id":"4012085683","role":"partner","kind":"launch","entry":"pay.partner.transactions.h5","variant":"普通支付 h5 跳转","fields":["h5_url"]}
+{"id":"4012791868","role":"merchant","kind":"download","entry":"bill.download","variant":"JSAPI支付 交易/资金","fields":["download_url","hash_type","hash_value"],"via":"bills.trade"}
+{"id":"4013070401","role":"merchant","kind":"download","entry":"bill.download","variant":"APP支付 交易/资金","fields":["download_url","hash_type","hash_value"],"via":"bills.trade"}
+{"id":"4012810615","role":"merchant","kind":"download","entry":"bill.download","variant":"H5支付 交易/资金","fields":["download_url","hash_type","hash_value"],"via":"bills.trade"}
+{"id":"4012791889","role":"merchant","kind":"download","entry":"bill.download","variant":"Native支付 交易/资金","fields":["download_url","hash_type","hash_value"],"via":"bills.trade"}
+{"id":"4012791909","role":"merchant","kind":"download","entry":"bill.download","variant":"小程序支付 交易/资金","fields":["download_url","hash_type","hash_value"],"via":"bills.trade"}
+{"id":"4013421294","role":"merchant","kind":"download","entry":"bill.download","variant":"JSAPI合单支付 交易/资金","fields":["download_url","hash_type","hash_value"],"via":"bills.trade"}
+{"id":"4012085923","role":"merchant","kind":"download","entry":"bill.download","variant":"APP合单支付 交易/资金","fields":["download_url","hash_type","hash_value"],"via":"bills.trade"}
+{"id":"4013421189","role":"merchant","kind":"download","entry":"bill.download","variant":"H5合单支付 交易/资金","fields":["download_url","hash_type","hash_value"],"via":"bills.trade"}
+{"id":"4013421368","role":"merchant","kind":"download","entry":"bill.download","variant":"Native合单支付 交易/资金","fields":["download_url","hash_type","hash_value"],"via":"bills.trade"}
+{"id":"4013421461","role":"merchant","kind":"download","entry":"bill.download","variant":"小程序合单支付 交易/资金","fields":["download_url","hash_type","hash_value"],"via":"bills.trade"}
+{"id":"4013071238","role":"merchant","kind":"download","entry":"bill.download","variant":"下载账单 交易/资金","fields":["download_url","hash_type","hash_value"],"via":"bills.trade"}
+{"id":"4012085421","role":"partner","kind":"download","entry":"bill.download","variant":"JSAPI支付 交易/资金","fields":["download_url","hash_type","hash_value"],"via":"bills.trade"}
+{"id":"4013080230","role":"partner","kind":"download","entry":"bill.download","variant":"APP支付 交易/资金","fields":["download_url","hash_type","hash_value"],"via":"bills.trade"}
+{"id":"4012085682","role":"partner","kind":"download","entry":"bill.download","variant":"H5支付 交易/资金","fields":["download_url","hash_type","hash_value"],"via":"bills.trade"}
+{"id":"4012085877","role":"partner","kind":"download","entry":"bill.download","variant":"Native支付 交易/资金","fields":["download_url","hash_type","hash_value"],"via":"bills.trade"}
+{"id":"4012085803","role":"partner","kind":"download","entry":"bill.download","variant":"小程序支付 交易/资金","fields":["download_url","hash_type","hash_value"],"via":"bills.trade"}
+{"id":"4013462207","role":"partner","kind":"download","entry":"bill.download","variant":"JSAPI合单支付 交易/资金","fields":["download_url","hash_type","hash_value"],"via":"bills.trade"}
+{"id":"4012231933","role":"partner","kind":"download","entry":"bill.download","variant":"APP合单支付 交易/资金","fields":["download_url","hash_type","hash_value"],"via":"bills.trade"}
+{"id":"4013462137","role":"partner","kind":"download","entry":"bill.download","variant":"H5合单支付 交易/资金","fields":["download_url","hash_type","hash_value"],"via":"bills.trade"}
+{"id":"4013462389","role":"partner","kind":"download","entry":"bill.download","variant":"Native合单支付 交易/资金","fields":["download_url","hash_type","hash_value"],"via":"bills.trade"}
+{"id":"4013462614","role":"partner","kind":"download","entry":"bill.download","variant":"小程序合单支付 交易/资金","fields":["download_url","hash_type","hash_value"],"via":"bills.trade"}
+{"id":"4013080597","role":"partner","kind":"download","entry":"bill.download","variant":"下载账单 交易/资金","fields":["download_url","hash_type","hash_value"],"via":"bills.trade"}
 {"id":"4012266069","role":"merchant","kind":"launch","entry":"frontend.payment","variant":"合单支付 jsapi","fields":["appId","timeStamp","nonceStr","package","signType","paySign"]}
 {"id":"4012266043","role":"merchant","kind":"launch","entry":"frontend.payment","variant":"合单支付 app","fields":["appId","partnerId","prepayId","timeStamp","nonceStr","sign","package","packageValue"]}
-{"id":"4012266131","role":"merchant","kind":"launch","entry":"combineTransaction.h5","variant":"合单支付 h5 跳转","fields":["h5_url"]}
-{"id":"4012266088","role":"merchant","kind":"launch","entry":"combineTransaction.native","variant":"合单支付 native 生成二维码","fields":["code_url"]}
+{"id":"4012266131","role":"merchant","kind":"launch","entry":"combineTransactions.h5","variant":"合单支付 h5 跳转","fields":["h5_url"]}
+{"id":"4012266088","role":"merchant","kind":"launch","entry":"combineTransactions.native","variant":"合单支付 native 生成二维码","fields":["code_url"]}
 {"id":"4012266109","role":"merchant","kind":"launch","entry":"frontend.payment","variant":"合单支付 miniapp","fields":["timeStamp","nonceStr","package","signType","paySign"]}
 {"id":"4012166844","role":"partner","kind":"launch","entry":"frontend.payment","variant":"合单支付 jsapi","fields":["appId","timeStamp","nonceStr","package","signType","paySign"]}
 {"id":"4012166845","role":"partner","kind":"launch","entry":"frontend.payment","variant":"合单支付 app","fields":["appId","partnerId","prepayId","timeStamp","nonceStr","sign","package","packageValue"]}
-{"id":"4012166846","role":"partner","kind":"launch","entry":"combineTransaction.h5","variant":"合单支付 h5 跳转","fields":["h5_url"]}
-{"id":"4012166843","role":"partner","kind":"launch","entry":"combineTransaction.native","variant":"合单支付 native 生成二维码","fields":["code_url"]}
+{"id":"4012166846","role":"partner","kind":"launch","entry":"combineTransactions.h5","variant":"合单支付 h5 跳转","fields":["h5_url"]}
+{"id":"4012166843","role":"partner","kind":"launch","entry":"combineTransactions.native","variant":"合单支付 native 生成二维码","fields":["code_url"]}
 {"id":"4012166847","role":"partner","kind":"launch","entry":"frontend.payment","variant":"合单支付 miniapp","fields":["timeStamp","nonceStr","package","signType","paySign"]}
-{"id":"4012289690","role":"merchant","kind":"download","entry":"bills.download","variant":"分账","fields":["download_url","hash_type","hash_value"],"via":"bills.profitSharing"}
-{"id":"4012075366","role":"partner","kind":"download","entry":"bills.download","variant":"分账","fields":["download_url","hash_type","hash_value"],"via":"bills.profitSharing"}
+{"id":"4012289690","role":"merchant","kind":"download","entry":"bill.download","variant":"分账","fields":["download_url","hash_type","hash_value"],"via":"bills.profitSharing"}
+{"id":"4012075366","role":"partner","kind":"download","entry":"bill.download","variant":"分账","fields":["download_url","hash_type","hash_value"],"via":"bills.profitSharing"}
 {"id":"4012716430","role":"merchant","kind":"launch","entry":"frontend.transfer","variant":"transfer jsapi+miniapp","fields":["mchId","appId","package"]}
 {"id":"4012719576","role":"merchant","kind":"launch","entry":"frontend.transfer","variant":"transfer android","fields":["businessType","query"]}
 {"id":"4012719578","role":"merchant","kind":"launch","entry":"frontend.transfer","variant":"transfer ios","fields":["businessType","query"]}
 {"id":"4019670774","role":"merchant","kind":"launch","entry":"frontend.transfer","variant":"transfer harmony","fields":["businessType","query"]}
-{"id":"4013866774","role":"merchant","kind":"download","entry":"transfers.receipts.download","variant":"电子回单 signfile","fields":["state","download_url","hash_type","hash_value"],"via":"transfers.receipts.getByOutBillNo"}
+{"id":"4013866774","role":"merchant","kind":"download","entry":"fundApp.mchTransfer.elecSign.download","variant":"电子回单 signfile","fields":["state","download_url","hash_type","hash_value"],"via":"transfers.receipts.getByOutBillNo"}
 {"id":"4015930512","role":"merchant","kind":"launch","entry":"frontend.transfer","variant":"authorization jsapi+miniapp","fields":["mchId","appId","package"]}
 {"id":"4020320167","role":"merchant","kind":"launch","entry":"frontend.transfer","variant":"authorization android","fields":["businessType","query"]}
 {"id":"4020320150","role":"merchant","kind":"launch","entry":"frontend.transfer","variant":"authorization ios","fields":["businessType","query"]}
 {"id":"4020320137","role":"merchant","kind":"launch","entry":"frontend.transfer","variant":"authorization harmony","fields":["businessType","query"]}
 {"id":"4012090168","role":"partner","kind":"launch","entry":"frontend.payment","variant":"收付通·普通支付 app","fields":["appId","partnerId","prepayId","timeStamp","nonceStr","sign","package","packageValue"]}
 {"id":"4012090156","role":"partner","kind":"launch","entry":"frontend.payment","variant":"收付通·普通支付 jsapi","fields":["appId","timeStamp","nonceStr","package","signType","paySign"]}
-{"id":"4012090180","role":"partner","kind":"launch","entry":"ecommerce.transaction.native","variant":"收付通·普通支付 native 生成二维码","fields":["code_url"]}
+{"id":"4012090180","role":"partner","kind":"launch","entry":"pay.partner.transactions.ecommerce.native","variant":"收付通·普通支付 native 生成二维码","fields":["code_url"]}
 {"id":"4012090181","role":"partner","kind":"launch","entry":"frontend.payment","variant":"收付通·普通支付 miniapp","fields":["timeStamp","nonceStr","package","signType","paySign"]}
-{"id":"4012090177","role":"partner","kind":"launch","entry":"ecommerce.transaction.h5","variant":"收付通·普通支付 h5 跳转","fields":["h5_url"]}
+{"id":"4012090177","role":"partner","kind":"launch","entry":"pay.partner.transactions.ecommerce.h5","variant":"收付通·普通支付 h5 跳转","fields":["h5_url"]}
 {"id":"4012090843","role":"partner","kind":"launch","entry":"frontend.payment","variant":"收付通·合单支付 jsapi","fields":["appId","timeStamp","nonceStr","package","signType","paySign"]}
 {"id":"4012090949","role":"partner","kind":"launch","entry":"frontend.payment","variant":"收付通·合单支付 app","fields":["appId","partnerId","prepayId","timeStamp","nonceStr","sign","package","packageValue"]}
-{"id":"4012091014","role":"partner","kind":"launch","entry":"ecommerce.combineTransaction.h5","variant":"收付通·合单支付 h5 跳转","fields":["h5_url"]}
-{"id":"4012091224","role":"partner","kind":"launch","entry":"ecommerce.combineTransaction.native","variant":"收付通·合单支付 native 生成二维码","fields":["code_url"]}
+{"id":"4012091014","role":"partner","kind":"launch","entry":"combineTransactions.ecommerce.h5","variant":"收付通·合单支付 h5 跳转","fields":["h5_url"]}
+{"id":"4012091224","role":"partner","kind":"launch","entry":"combineTransactions.ecommerce.native","variant":"收付通·合单支付 native 生成二维码","fields":["code_url"]}
 {"id":"4012091236","role":"partner","kind":"launch","entry":"frontend.payment","variant":"收付通·合单支付 miniapp","fields":["timeStamp","nonceStr","package","signType","paySign"]}
-{"id":"4012124894","role":"partner","kind":"download","entry":"ecommerce.bills.download","variant":"平台收付通 交易/资金/分账","fields":["download_url","hash_type","hash_value"],"via":"ecommerce.bills.trade"}
-{"id":"4014314390","role":"partner","kind":"download","entry":"ecommerce.bills.download","variant":"子商户/二级商户 解密每片后拼接","fields":["download_url","hash_type","hash_value","bill_sequence","nonce","encrypt_key"],"via":"ecommerce.bills.subMerchantFundFlow"}
+{"id":"4012124894","role":"partner","kind":"download","entry":"ecommerce.bill.download","variant":"平台收付通 交易/资金/分账","fields":["download_url","hash_type","hash_value"],"via":"ecommerce.bills.trade"}
+{"id":"4014314390","role":"partner","kind":"download","entry":"ecommerce.bill.download","variant":"子商户/二级商户 解密每片后拼接","fields":["download_url","hash_type","hash_value","bill_sequence","nonce","encrypt_key"],"via":"ecommerce.bills.subMerchantFundFlow"}
 {"id":"4012285674","role":"merchant","kind":"launch","entry":"v2.frontend.couponPlugin","variant":"miniapp HMAC-SHA256","fields":["send_coupon_merchant","send_coupon_params","sign"]}
 {"id":"4012285783","role":"merchant","kind":"launch","entry":"v2.frontend.couponUrl","variant":"h5 HMAC-SHA256","fields":["stock_id","out_request_no","coupon_code","open_id","send_coupon_merchant","sign","customize_send_time0"]}
 {"id":"4012285878","role":"partner","kind":"launch","entry":"v2.frontend.couponPlugin","variant":"miniapp HMAC-SHA256","fields":["send_coupon_merchant","send_coupon_params","sign"]}
@@ -70,7 +70,7 @@
 {"id":"4015273633","role":"partner","kind":"launch","entry":"brandMemberLaunch","variant":"miniapp","fields":["businessType","queryString"]}
 {"id":"4015331476","role":"partner","kind":"launch","entry":"brandMemberLaunch","variant":"h5","fields":["businessType","queryString"]}
 {"id":"4015534755","role":"partner","kind":"launch","entry":"brandMemberAttach","variant":"下单 attach 拼接动态","fields":["cell","card_id","user_card_code"]}
-{"id":"4012076073","role":"partner","kind":"download","entry":"bills.download","variant":"连锁品牌分账","fields":["download_url","hash_type","hash_value"],"via":"bills.profitSharing"}
+{"id":"4012076073","role":"partner","kind":"download","entry":"bill.download","variant":"连锁品牌分账","fields":["download_url","hash_type","hash_value"],"via":"bills.profitSharing"}
 {"id":"4012072514","role":"partner","kind":"launch","entry":"examples.payWithGoldPlan","variant":"小程序支付完成页导航","fields":["payCompletedPageOptions.showNavBackButton"]}
 {"id":"4016434346","role":"partner","kind":"launch","entry":"productCouponReceiveLaunch","variant":"single","fields":["businessType","extraData"]}
 {"id":"4016435568","role":"partner","kind":"launch","entry":"productCouponReceiveLaunch","variant":"bundle","fields":["businessType","extraData"]}
@@ -116,7 +116,7 @@
 {"id":"4012809233","role":"partner","kind":"launch","entry":"medicalPaymentLaunch","variant":"医保支付（服务商模式） jsapi","fields":["mixTradeNo","appid","timeStamp","nonceStr","package","signType","paySign"]}
 {"id":"4018300079","role":"partner","kind":"launch","entry":"medicalPaymentLaunch","variant":"医保支付（间连模式） miniapp","fields":["mixTradeNo","timeStamp","nonceStr","package","signType","paySign"]}
 {"id":"4018300083","role":"partner","kind":"launch","entry":"medicalPaymentLaunch","variant":"医保支付（间连模式） jsapi","fields":["mixTradeNo","appid","timeStamp","nonceStr","package","signType","paySign"]}
-{"id":"4015792569","role":"partner","kind":"download","entry":"invoice.files.download","variant":"已开具发票 动态地址","fields":["fapiao_id","download_url","status"],"via":"invoice.files.get"}
+{"id":"4015792569","role":"partner","kind":"download","entry":"newTaxControlFapiao.fapiaoApplications.fapiaoFiles.download","variant":"已开具发票 动态地址","fields":["fapiao_id","download_url","status"],"via":"invoice.files.get"}
 {"id":"4054250943","role":"merchant","kind":"launch","entry":"frontend.chooseWXPay","variant":"wx.ready 后 wx.chooseWXPay","fields":["timestamp","nonceStr","package","signType","paySign"],"supplement":true}
 {"id":"4054250946","role":"partner","kind":"launch","entry":"frontend.chooseWXPay","variant":"wx.ready 后 wx.chooseWXPay","fields":["timestamp","nonceStr","package","signType","paySign"],"supplement":true}
 {"id":"4061594148","role":"merchant","kind":"launch","entry":"frontend.chooseWXPay","variant":"wx.ready 后 wx.chooseWXPay","fields":["timestamp","nonceStr","package","signType","paySign"],"supplement":true}
@@ -129,70 +129,70 @@
 {"id":"4012365869","role":"partner","kind":"launch","entry":"frontend.payment","variant":"本地调起签名 miniapp","fields":["timeStamp","nonceStr","package","signType","paySign"],"supplement":true}
 {"id":"4015941495","role":"partner","kind":"launch","entry":"examples.invoiceMiniapp","variant":"邀请 wx.navigateToMiniProgram","fields":["appId","path"],"supplement":true}
 {"id":"4015770776","role":"partner","kind":"launch","entry":"examples.prepareInvoiceTitle","variant":"抬头 wx.navigateToMiniProgram / wx-open-launch-weapp","fields":["appId","path","username"],"supplement":true}
-{"id":"4018940876","role":"merchant","kind":"download","entry":"transfers.receipts.download","variant":"电子回单 elecvoucherfile","fields":["state","download_url","hash_type","hash_value"],"via":"transfers.receipts.getByOutBillNo","supplement":true}
-{"id":"4012716436","role":"merchant","kind":"download","entry":"transfers.receipts.download","variant":"商户单号 transferbilldownload","fields":["state","download_url","hash_type","hash_value"],"via":"transfers.receipts.getByOutBillNo","supplement":true}
-{"id":"4012716455","role":"merchant","kind":"download","entry":"transfers.receipts.download","variant":"微信单号 transferbilldownload","fields":["state","download_url","hash_type","hash_value"],"via":"transfers.receipts.getByTransferBillNo","supplement":true}
-{"id":"4012269010","role":"merchant","kind":"download","entry":"transferBatches.receipts.download","variant":"存量转账 回单下载","fields":["signature_status","download_url","hash_type","hash_value"],"via":"transferBatches.receipts.get","supplement":true}
-{"id":"4012458946","role":"merchant","kind":"download","entry":"transferBatches.receipts.download","variant":"批次 申请","fields":["signature_status","download_url","hash_type","hash_value"],"via":"transferBatches.receipts.apply","supplement":true}
-{"id":"4012458950","role":"merchant","kind":"download","entry":"transferBatches.receipts.download","variant":"批次 查询","fields":["signature_status","download_url","hash_type","hash_value"],"via":"transferBatches.receipts.get","supplement":true}
-{"id":"4012458967","role":"merchant","kind":"download","entry":"transferBatches.receipts.download","variant":"明细 申请","fields":["signature_status","download_url","hash_type","hash_value"],"via":"transferBatches.receipts.applyDetail","supplement":true}
-{"id":"4012458972","role":"merchant","kind":"download","entry":"transferBatches.receipts.download","variant":"明细 查询","fields":["signature_status","download_url","hash_type","hash_value"],"via":"transferBatches.receipts.getDetail","supplement":true}
-{"id":"4012463523","role":"merchant","kind":"download","entry":"marketing.favor.flows.download","variant":"下载批次退款明细","fields":["url","hash_type","hash_value"],"via":"marketing.favor.flows.refund","supplement":true}
-{"id":"4012463585","role":"merchant","kind":"download","entry":"marketing.favor.flows.download","variant":"下载批次核销明细","fields":["url","hash_type","hash_value"],"via":"marketing.favor.flows.use","supplement":true}
-{"id":"4012463548","role":"partner","kind":"download","entry":"marketing.favor.flows.download","variant":"下载批次退款明细","fields":["url","hash_type","hash_value"],"via":"marketing.favor.flows.refund","supplement":true}
-{"id":"4012463698","role":"partner","kind":"download","entry":"marketing.favor.flows.download","variant":"下载批次核销明细","fields":["url","hash_type","hash_value"],"via":"marketing.favor.flows.use","supplement":true}
-{"id":"4015792576","role":"partner","kind":"download","entry":"invoice.files.download","variant":"发票 下载凭据","fields":["fapiao_id","download_url","status"],"via":"invoice.files.get","supplement":true}
-{"id":"4012791866","role":"merchant","kind":"download","entry":"bills.download","variant":"JSAPI支付 申请交易账单","fields":["download_url","hash_type","hash_value"],"via":"bills.trade","supplement":true}
-{"id":"4012791867","role":"merchant","kind":"download","entry":"bills.download","variant":"JSAPI支付 申请资金账单","fields":["download_url","hash_type","hash_value"],"via":"bills.fundFlow","supplement":true}
-{"id":"4013070395","role":"merchant","kind":"download","entry":"bills.download","variant":"APP支付 申请交易账单","fields":["download_url","hash_type","hash_value"],"via":"bills.trade","supplement":true}
-{"id":"4013070400","role":"merchant","kind":"download","entry":"bills.download","variant":"APP支付 申请资金账单","fields":["download_url","hash_type","hash_value"],"via":"bills.fundFlow","supplement":true}
-{"id":"4012810606","role":"merchant","kind":"download","entry":"bills.download","variant":"H5支付 申请交易账单","fields":["download_url","hash_type","hash_value"],"via":"bills.trade","supplement":true}
-{"id":"4012810609","role":"merchant","kind":"download","entry":"bills.download","variant":"H5支付 申请资金账单","fields":["download_url","hash_type","hash_value"],"via":"bills.fundFlow","supplement":true}
-{"id":"4012791887","role":"merchant","kind":"download","entry":"bills.download","variant":"Native支付 申请交易账单","fields":["download_url","hash_type","hash_value"],"via":"bills.trade","supplement":true}
-{"id":"4012791888","role":"merchant","kind":"download","entry":"bills.download","variant":"Native支付 申请资金账单","fields":["download_url","hash_type","hash_value"],"via":"bills.fundFlow","supplement":true}
-{"id":"4012791907","role":"merchant","kind":"download","entry":"bills.download","variant":"小程序支付 申请交易账单","fields":["download_url","hash_type","hash_value"],"via":"bills.trade","supplement":true}
-{"id":"4012791908","role":"merchant","kind":"download","entry":"bills.download","variant":"小程序支付 申请资金账单","fields":["download_url","hash_type","hash_value"],"via":"bills.fundFlow","supplement":true}
-{"id":"4013421277","role":"merchant","kind":"download","entry":"bills.download","variant":"JSAPI合单支付 申请交易账单","fields":["download_url","hash_type","hash_value"],"via":"bills.trade","supplement":true}
-{"id":"4013421284","role":"merchant","kind":"download","entry":"bills.download","variant":"JSAPI合单支付 申请资金账单","fields":["download_url","hash_type","hash_value"],"via":"bills.fundFlow","supplement":true}
-{"id":"4012556692","role":"merchant","kind":"download","entry":"bills.download","variant":"APP合单支付 申请交易账单","fields":["download_url","hash_type","hash_value"],"via":"bills.trade","supplement":true}
-{"id":"4012556748","role":"merchant","kind":"download","entry":"bills.download","variant":"APP合单支付 申请资金账单","fields":["download_url","hash_type","hash_value"],"via":"bills.fundFlow","supplement":true}
-{"id":"4013421176","role":"merchant","kind":"download","entry":"bills.download","variant":"H5合单支付 申请交易账单","fields":["download_url","hash_type","hash_value"],"via":"bills.trade","supplement":true}
-{"id":"4013421185","role":"merchant","kind":"download","entry":"bills.download","variant":"H5合单支付 申请资金账单","fields":["download_url","hash_type","hash_value"],"via":"bills.fundFlow","supplement":true}
-{"id":"4013421361","role":"merchant","kind":"download","entry":"bills.download","variant":"Native合单支付 申请交易账单","fields":["download_url","hash_type","hash_value"],"via":"bills.trade","supplement":true}
-{"id":"4013421365","role":"merchant","kind":"download","entry":"bills.download","variant":"Native合单支付 申请资金账单","fields":["download_url","hash_type","hash_value"],"via":"bills.fundFlow","supplement":true}
-{"id":"4013421450","role":"merchant","kind":"download","entry":"bills.download","variant":"小程序合单支付 申请交易账单","fields":["download_url","hash_type","hash_value"],"via":"bills.trade","supplement":true}
-{"id":"4013421456","role":"merchant","kind":"download","entry":"bills.download","variant":"小程序合单支付 申请资金账单","fields":["download_url","hash_type","hash_value"],"via":"bills.fundFlow","supplement":true}
-{"id":"4013071227","role":"merchant","kind":"download","entry":"bills.download","variant":"下载账单 申请交易账单","fields":["download_url","hash_type","hash_value"],"via":"bills.trade","supplement":true}
-{"id":"4013071235","role":"merchant","kind":"download","entry":"bills.download","variant":"下载账单 申请资金账单","fields":["download_url","hash_type","hash_value"],"via":"bills.fundFlow","supplement":true}
-{"id":"4012529628","role":"merchant","kind":"download","entry":"bills.download","variant":"分账 申请分账账单","fields":["download_url","hash_type","hash_value"],"via":"bills.profitSharing","supplement":true}
-{"id":"4012739068","role":"partner","kind":"download","entry":"bills.download","variant":"JSAPI支付 申请所有/单个子商户交易账单","fields":["download_url","hash_type","hash_value"],"via":"bills.trade","supplement":true}
-{"id":"4012739125","role":"partner","kind":"download","entry":"bills.download","variant":"JSAPI支付 申请服务商资金账单","fields":["download_url","hash_type","hash_value"],"via":"bills.fundFlow","supplement":true}
-{"id":"4013080242","role":"partner","kind":"download","entry":"bills.download","variant":"APP支付 申请所有/单个子商户交易账单","fields":["download_url","hash_type","hash_value"],"via":"bills.trade","supplement":true}
-{"id":"4013080243","role":"partner","kind":"download","entry":"bills.download","variant":"APP支付 申请服务商资金账单","fields":["download_url","hash_type","hash_value"],"via":"bills.fundFlow","supplement":true}
-{"id":"4012759683","role":"partner","kind":"download","entry":"bills.download","variant":"H5支付 申请所有/单个子商户交易账单","fields":["download_url","hash_type","hash_value"],"via":"bills.trade","supplement":true}
-{"id":"4012759690","role":"partner","kind":"download","entry":"bills.download","variant":"H5支付 申请服务商资金账单","fields":["download_url","hash_type","hash_value"],"via":"bills.fundFlow","supplement":true}
-{"id":"4012759737","role":"partner","kind":"download","entry":"bills.download","variant":"Native支付 申请所有/单个子商户交易账单","fields":["download_url","hash_type","hash_value"],"via":"bills.trade","supplement":true}
-{"id":"4012759741","role":"partner","kind":"download","entry":"bills.download","variant":"Native支付 申请服务商资金账单","fields":["download_url","hash_type","hash_value"],"via":"bills.fundFlow","supplement":true}
-{"id":"4012760132","role":"partner","kind":"download","entry":"bills.download","variant":"小程序支付 申请所有/单个子商户交易账单","fields":["download_url","hash_type","hash_value"],"via":"bills.trade","supplement":true}
-{"id":"4012760136","role":"partner","kind":"download","entry":"bills.download","variant":"小程序支付 申请服务商资金账单","fields":["download_url","hash_type","hash_value"],"via":"bills.fundFlow","supplement":true}
-{"id":"4013462197","role":"partner","kind":"download","entry":"bills.download","variant":"JSAPI合单支付 申请所有/单个子商户交易账单","fields":["download_url","hash_type","hash_value"],"via":"bills.trade","supplement":true}
-{"id":"4013462202","role":"partner","kind":"download","entry":"bills.download","variant":"JSAPI合单支付 申请服务商资金账单","fields":["download_url","hash_type","hash_value"],"via":"bills.fundFlow","supplement":true}
-{"id":"4012760228","role":"partner","kind":"download","entry":"bills.download","variant":"APP合单支付 申请所有/单个子商户交易账单","fields":["download_url","hash_type","hash_value"],"via":"bills.trade","supplement":true}
-{"id":"4012760229","role":"partner","kind":"download","entry":"bills.download","variant":"APP合单支付 申请服务商资金账单","fields":["download_url","hash_type","hash_value"],"via":"bills.fundFlow","supplement":true}
-{"id":"4013462129","role":"partner","kind":"download","entry":"bills.download","variant":"H5合单支付 申请所有/单个子商户交易账单","fields":["download_url","hash_type","hash_value"],"via":"bills.trade","supplement":true}
-{"id":"4013462134","role":"partner","kind":"download","entry":"bills.download","variant":"H5合单支付 申请服务商资金账单","fields":["download_url","hash_type","hash_value"],"via":"bills.fundFlow","supplement":true}
-{"id":"4013462343","role":"partner","kind":"download","entry":"bills.download","variant":"Native合单支付 申请所有/单个子商户交易账单","fields":["download_url","hash_type","hash_value"],"via":"bills.trade","supplement":true}
-{"id":"4013462358","role":"partner","kind":"download","entry":"bills.download","variant":"Native合单支付 申请服务商资金账单","fields":["download_url","hash_type","hash_value"],"via":"bills.fundFlow","supplement":true}
-{"id":"4013462604","role":"partner","kind":"download","entry":"bills.download","variant":"小程序合单支付 申请所有/单个子商户交易账单","fields":["download_url","hash_type","hash_value"],"via":"bills.trade","supplement":true}
-{"id":"4013462607","role":"partner","kind":"download","entry":"bills.download","variant":"小程序合单支付 申请服务商资金账单","fields":["download_url","hash_type","hash_value"],"via":"bills.fundFlow","supplement":true}
-{"id":"4013080595","role":"partner","kind":"download","entry":"bills.download","variant":"下载账单 申请所有/单个特约商户交易账单","fields":["download_url","hash_type","hash_value"],"via":"bills.trade","supplement":true}
-{"id":"4013080596","role":"partner","kind":"download","entry":"bills.download","variant":"下载账单 申请服务商资金账单","fields":["download_url","hash_type","hash_value"],"via":"bills.fundFlow","supplement":true}
-{"id":"4012760249","role":"partner","kind":"download","entry":"bills.download","variant":"下载账单 申请单个子商户资金账单","fields":["download_url","hash_type","hash_value","bill_sequence","nonce","encrypt_key"],"via":"bills.subMerchantFundFlow","supplement":true}
-{"id":"4012761140","role":"partner","kind":"download","entry":"bills.download","variant":"分账 申请分账账单","fields":["download_url","hash_type","hash_value"],"via":"bills.profitSharing","supplement":true}
-{"id":"4012715572","role":"partner","kind":"download","entry":"bills.download","variant":"连锁品牌分账 申请分账账单","fields":["download_url","hash_type","hash_value"],"via":"bills.profitSharing","supplement":true}
-{"id":"4012476678","role":"partner","kind":"download","entry":"ecommerce.bills.download","variant":"平台收付通 按日下载提现异常文件","fields":["download_url","hash_type","hash_value"],"via":"ecommerce.bills.withdrawalExceptions","supplement":true}
-{"id":"4012760667","role":"partner","kind":"download","entry":"ecommerce.bills.download","variant":"平台收付通 申请交易账单","fields":["download_url","hash_type","hash_value"],"via":"ecommerce.bills.trade","supplement":true}
-{"id":"4012760672","role":"partner","kind":"download","entry":"ecommerce.bills.download","variant":"平台收付通 申请资金账单","fields":["download_url","hash_type","hash_value"],"via":"ecommerce.bills.fundFlow","supplement":true}
-{"id":"4012761131","role":"partner","kind":"download","entry":"ecommerce.bills.download","variant":"平台收付通 申请分账账单","fields":["download_url","hash_type","hash_value"],"via":"ecommerce.bills.profitSharing","supplement":true}
-{"id":"4012760697","role":"partner","kind":"download","entry":"ecommerce.bills.download","variant":"平台收付通 申请二级商户资金账单","fields":["download_url","hash_type","hash_value","bill_sequence","nonce","encrypt_key"],"via":"ecommerce.bills.subMerchantFundFlow","supplement":true}
-{"id":"4012476132","role":"partner","kind":"download","entry":"ecommerce.bills.download","variant":"平台收付通 获取购付汇账单文件下载链接","fields":["download_url","hash_type","hash_value"],"via":"ecommerce.bills.overseas","supplement":true}
+{"id":"4018940876","role":"merchant","kind":"download","entry":"fundApp.mchTransfer.elecSign.download","variant":"电子回单 elecvoucherfile","fields":["state","download_url","hash_type","hash_value"],"via":"transfers.receipts.getByOutBillNo","supplement":true}
+{"id":"4012716436","role":"merchant","kind":"download","entry":"fundApp.mchTransfer.elecSign.download","variant":"商户单号 transferbilldownload","fields":["state","download_url","hash_type","hash_value"],"via":"transfers.receipts.getByOutBillNo","supplement":true}
+{"id":"4012716455","role":"merchant","kind":"download","entry":"fundApp.mchTransfer.elecSign.download","variant":"微信单号 transferbilldownload","fields":["state","download_url","hash_type","hash_value"],"via":"transfers.receipts.getByTransferBillNo","supplement":true}
+{"id":"4012269010","role":"merchant","kind":"download","entry":"transfer.billReceipt.download","variant":"存量转账 回单下载","fields":["signature_status","download_url","hash_type","hash_value"],"via":"transferBatches.receipts.get","supplement":true}
+{"id":"4012458946","role":"merchant","kind":"download","entry":"transfer.billReceipt.download","variant":"批次 申请","fields":["signature_status","download_url","hash_type","hash_value"],"via":"transferBatches.receipts.apply","supplement":true}
+{"id":"4012458950","role":"merchant","kind":"download","entry":"transfer.billReceipt.download","variant":"批次 查询","fields":["signature_status","download_url","hash_type","hash_value"],"via":"transferBatches.receipts.get","supplement":true}
+{"id":"4012458967","role":"merchant","kind":"download","entry":"transfer.billReceipt.download","variant":"明细 申请","fields":["signature_status","download_url","hash_type","hash_value"],"via":"transferBatches.receipts.applyDetail","supplement":true}
+{"id":"4012458972","role":"merchant","kind":"download","entry":"transfer.billReceipt.download","variant":"明细 查询","fields":["signature_status","download_url","hash_type","hash_value"],"via":"transferBatches.receipts.getDetail","supplement":true}
+{"id":"4012463523","role":"merchant","kind":"download","entry":"marketing.favor.stocks.download","variant":"下载批次退款明细","fields":["url","hash_type","hash_value"],"via":"marketing.favor.flows.refund","supplement":true}
+{"id":"4012463585","role":"merchant","kind":"download","entry":"marketing.favor.stocks.download","variant":"下载批次核销明细","fields":["url","hash_type","hash_value"],"via":"marketing.favor.flows.use","supplement":true}
+{"id":"4012463548","role":"partner","kind":"download","entry":"marketing.favor.stocks.download","variant":"下载批次退款明细","fields":["url","hash_type","hash_value"],"via":"marketing.favor.flows.refund","supplement":true}
+{"id":"4012463698","role":"partner","kind":"download","entry":"marketing.favor.stocks.download","variant":"下载批次核销明细","fields":["url","hash_type","hash_value"],"via":"marketing.favor.flows.use","supplement":true}
+{"id":"4015792576","role":"partner","kind":"download","entry":"newTaxControlFapiao.fapiaoApplications.fapiaoFiles.download","variant":"发票 下载凭据","fields":["fapiao_id","download_url","status"],"via":"invoice.files.get","supplement":true}
+{"id":"4012791866","role":"merchant","kind":"download","entry":"bill.download","variant":"JSAPI支付 申请交易账单","fields":["download_url","hash_type","hash_value"],"via":"bills.trade","supplement":true}
+{"id":"4012791867","role":"merchant","kind":"download","entry":"bill.download","variant":"JSAPI支付 申请资金账单","fields":["download_url","hash_type","hash_value"],"via":"bills.fundFlow","supplement":true}
+{"id":"4013070395","role":"merchant","kind":"download","entry":"bill.download","variant":"APP支付 申请交易账单","fields":["download_url","hash_type","hash_value"],"via":"bills.trade","supplement":true}
+{"id":"4013070400","role":"merchant","kind":"download","entry":"bill.download","variant":"APP支付 申请资金账单","fields":["download_url","hash_type","hash_value"],"via":"bills.fundFlow","supplement":true}
+{"id":"4012810606","role":"merchant","kind":"download","entry":"bill.download","variant":"H5支付 申请交易账单","fields":["download_url","hash_type","hash_value"],"via":"bills.trade","supplement":true}
+{"id":"4012810609","role":"merchant","kind":"download","entry":"bill.download","variant":"H5支付 申请资金账单","fields":["download_url","hash_type","hash_value"],"via":"bills.fundFlow","supplement":true}
+{"id":"4012791887","role":"merchant","kind":"download","entry":"bill.download","variant":"Native支付 申请交易账单","fields":["download_url","hash_type","hash_value"],"via":"bills.trade","supplement":true}
+{"id":"4012791888","role":"merchant","kind":"download","entry":"bill.download","variant":"Native支付 申请资金账单","fields":["download_url","hash_type","hash_value"],"via":"bills.fundFlow","supplement":true}
+{"id":"4012791907","role":"merchant","kind":"download","entry":"bill.download","variant":"小程序支付 申请交易账单","fields":["download_url","hash_type","hash_value"],"via":"bills.trade","supplement":true}
+{"id":"4012791908","role":"merchant","kind":"download","entry":"bill.download","variant":"小程序支付 申请资金账单","fields":["download_url","hash_type","hash_value"],"via":"bills.fundFlow","supplement":true}
+{"id":"4013421277","role":"merchant","kind":"download","entry":"bill.download","variant":"JSAPI合单支付 申请交易账单","fields":["download_url","hash_type","hash_value"],"via":"bills.trade","supplement":true}
+{"id":"4013421284","role":"merchant","kind":"download","entry":"bill.download","variant":"JSAPI合单支付 申请资金账单","fields":["download_url","hash_type","hash_value"],"via":"bills.fundFlow","supplement":true}
+{"id":"4012556692","role":"merchant","kind":"download","entry":"bill.download","variant":"APP合单支付 申请交易账单","fields":["download_url","hash_type","hash_value"],"via":"bills.trade","supplement":true}
+{"id":"4012556748","role":"merchant","kind":"download","entry":"bill.download","variant":"APP合单支付 申请资金账单","fields":["download_url","hash_type","hash_value"],"via":"bills.fundFlow","supplement":true}
+{"id":"4013421176","role":"merchant","kind":"download","entry":"bill.download","variant":"H5合单支付 申请交易账单","fields":["download_url","hash_type","hash_value"],"via":"bills.trade","supplement":true}
+{"id":"4013421185","role":"merchant","kind":"download","entry":"bill.download","variant":"H5合单支付 申请资金账单","fields":["download_url","hash_type","hash_value"],"via":"bills.fundFlow","supplement":true}
+{"id":"4013421361","role":"merchant","kind":"download","entry":"bill.download","variant":"Native合单支付 申请交易账单","fields":["download_url","hash_type","hash_value"],"via":"bills.trade","supplement":true}
+{"id":"4013421365","role":"merchant","kind":"download","entry":"bill.download","variant":"Native合单支付 申请资金账单","fields":["download_url","hash_type","hash_value"],"via":"bills.fundFlow","supplement":true}
+{"id":"4013421450","role":"merchant","kind":"download","entry":"bill.download","variant":"小程序合单支付 申请交易账单","fields":["download_url","hash_type","hash_value"],"via":"bills.trade","supplement":true}
+{"id":"4013421456","role":"merchant","kind":"download","entry":"bill.download","variant":"小程序合单支付 申请资金账单","fields":["download_url","hash_type","hash_value"],"via":"bills.fundFlow","supplement":true}
+{"id":"4013071227","role":"merchant","kind":"download","entry":"bill.download","variant":"下载账单 申请交易账单","fields":["download_url","hash_type","hash_value"],"via":"bills.trade","supplement":true}
+{"id":"4013071235","role":"merchant","kind":"download","entry":"bill.download","variant":"下载账单 申请资金账单","fields":["download_url","hash_type","hash_value"],"via":"bills.fundFlow","supplement":true}
+{"id":"4012529628","role":"merchant","kind":"download","entry":"bill.download","variant":"分账 申请分账账单","fields":["download_url","hash_type","hash_value"],"via":"bills.profitSharing","supplement":true}
+{"id":"4012739068","role":"partner","kind":"download","entry":"bill.download","variant":"JSAPI支付 申请所有/单个子商户交易账单","fields":["download_url","hash_type","hash_value"],"via":"bills.trade","supplement":true}
+{"id":"4012739125","role":"partner","kind":"download","entry":"bill.download","variant":"JSAPI支付 申请服务商资金账单","fields":["download_url","hash_type","hash_value"],"via":"bills.fundFlow","supplement":true}
+{"id":"4013080242","role":"partner","kind":"download","entry":"bill.download","variant":"APP支付 申请所有/单个子商户交易账单","fields":["download_url","hash_type","hash_value"],"via":"bills.trade","supplement":true}
+{"id":"4013080243","role":"partner","kind":"download","entry":"bill.download","variant":"APP支付 申请服务商资金账单","fields":["download_url","hash_type","hash_value"],"via":"bills.fundFlow","supplement":true}
+{"id":"4012759683","role":"partner","kind":"download","entry":"bill.download","variant":"H5支付 申请所有/单个子商户交易账单","fields":["download_url","hash_type","hash_value"],"via":"bills.trade","supplement":true}
+{"id":"4012759690","role":"partner","kind":"download","entry":"bill.download","variant":"H5支付 申请服务商资金账单","fields":["download_url","hash_type","hash_value"],"via":"bills.fundFlow","supplement":true}
+{"id":"4012759737","role":"partner","kind":"download","entry":"bill.download","variant":"Native支付 申请所有/单个子商户交易账单","fields":["download_url","hash_type","hash_value"],"via":"bills.trade","supplement":true}
+{"id":"4012759741","role":"partner","kind":"download","entry":"bill.download","variant":"Native支付 申请服务商资金账单","fields":["download_url","hash_type","hash_value"],"via":"bills.fundFlow","supplement":true}
+{"id":"4012760132","role":"partner","kind":"download","entry":"bill.download","variant":"小程序支付 申请所有/单个子商户交易账单","fields":["download_url","hash_type","hash_value"],"via":"bills.trade","supplement":true}
+{"id":"4012760136","role":"partner","kind":"download","entry":"bill.download","variant":"小程序支付 申请服务商资金账单","fields":["download_url","hash_type","hash_value"],"via":"bills.fundFlow","supplement":true}
+{"id":"4013462197","role":"partner","kind":"download","entry":"bill.download","variant":"JSAPI合单支付 申请所有/单个子商户交易账单","fields":["download_url","hash_type","hash_value"],"via":"bills.trade","supplement":true}
+{"id":"4013462202","role":"partner","kind":"download","entry":"bill.download","variant":"JSAPI合单支付 申请服务商资金账单","fields":["download_url","hash_type","hash_value"],"via":"bills.fundFlow","supplement":true}
+{"id":"4012760228","role":"partner","kind":"download","entry":"bill.download","variant":"APP合单支付 申请所有/单个子商户交易账单","fields":["download_url","hash_type","hash_value"],"via":"bills.trade","supplement":true}
+{"id":"4012760229","role":"partner","kind":"download","entry":"bill.download","variant":"APP合单支付 申请服务商资金账单","fields":["download_url","hash_type","hash_value"],"via":"bills.fundFlow","supplement":true}
+{"id":"4013462129","role":"partner","kind":"download","entry":"bill.download","variant":"H5合单支付 申请所有/单个子商户交易账单","fields":["download_url","hash_type","hash_value"],"via":"bills.trade","supplement":true}
+{"id":"4013462134","role":"partner","kind":"download","entry":"bill.download","variant":"H5合单支付 申请服务商资金账单","fields":["download_url","hash_type","hash_value"],"via":"bills.fundFlow","supplement":true}
+{"id":"4013462343","role":"partner","kind":"download","entry":"bill.download","variant":"Native合单支付 申请所有/单个子商户交易账单","fields":["download_url","hash_type","hash_value"],"via":"bills.trade","supplement":true}
+{"id":"4013462358","role":"partner","kind":"download","entry":"bill.download","variant":"Native合单支付 申请服务商资金账单","fields":["download_url","hash_type","hash_value"],"via":"bills.fundFlow","supplement":true}
+{"id":"4013462604","role":"partner","kind":"download","entry":"bill.download","variant":"小程序合单支付 申请所有/单个子商户交易账单","fields":["download_url","hash_type","hash_value"],"via":"bills.trade","supplement":true}
+{"id":"4013462607","role":"partner","kind":"download","entry":"bill.download","variant":"小程序合单支付 申请服务商资金账单","fields":["download_url","hash_type","hash_value"],"via":"bills.fundFlow","supplement":true}
+{"id":"4013080595","role":"partner","kind":"download","entry":"bill.download","variant":"下载账单 申请所有/单个特约商户交易账单","fields":["download_url","hash_type","hash_value"],"via":"bills.trade","supplement":true}
+{"id":"4013080596","role":"partner","kind":"download","entry":"bill.download","variant":"下载账单 申请服务商资金账单","fields":["download_url","hash_type","hash_value"],"via":"bills.fundFlow","supplement":true}
+{"id":"4012760249","role":"partner","kind":"download","entry":"bill.download","variant":"下载账单 申请单个子商户资金账单","fields":["download_url","hash_type","hash_value","bill_sequence","nonce","encrypt_key"],"via":"bills.subMerchantFundFlow","supplement":true}
+{"id":"4012761140","role":"partner","kind":"download","entry":"bill.download","variant":"分账 申请分账账单","fields":["download_url","hash_type","hash_value"],"via":"bills.profitSharing","supplement":true}
+{"id":"4012715572","role":"partner","kind":"download","entry":"bill.download","variant":"连锁品牌分账 申请分账账单","fields":["download_url","hash_type","hash_value"],"via":"bills.profitSharing","supplement":true}
+{"id":"4012476678","role":"partner","kind":"download","entry":"ecommerce.bill.download","variant":"平台收付通 按日下载提现异常文件","fields":["download_url","hash_type","hash_value"],"via":"ecommerce.bills.withdrawalExceptions","supplement":true}
+{"id":"4012760667","role":"partner","kind":"download","entry":"ecommerce.bill.download","variant":"平台收付通 申请交易账单","fields":["download_url","hash_type","hash_value"],"via":"ecommerce.bills.trade","supplement":true}
+{"id":"4012760672","role":"partner","kind":"download","entry":"ecommerce.bill.download","variant":"平台收付通 申请资金账单","fields":["download_url","hash_type","hash_value"],"via":"ecommerce.bills.fundFlow","supplement":true}
+{"id":"4012761131","role":"partner","kind":"download","entry":"ecommerce.bill.download","variant":"平台收付通 申请分账账单","fields":["download_url","hash_type","hash_value"],"via":"ecommerce.bills.profitSharing","supplement":true}
+{"id":"4012760697","role":"partner","kind":"download","entry":"ecommerce.bill.download","variant":"平台收付通 申请二级商户资金账单","fields":["download_url","hash_type","hash_value","bill_sequence","nonce","encrypt_key"],"via":"ecommerce.bills.subMerchantFundFlow","supplement":true}
+{"id":"4012476132","role":"partner","kind":"download","entry":"ecommerce.bill.download","variant":"平台收付通 获取购付汇账单文件下载链接","fields":["download_url","hash_type","hash_value"],"via":"ecommerce.bills.overseas","supplement":true}

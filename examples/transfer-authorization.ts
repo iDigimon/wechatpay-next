@@ -44,12 +44,12 @@ function uncertain(error: unknown) {
  * 通过 preTransferWithAuthorization 同时申请时，收款成功也可能未授权，查授权可能返回 NOT_FOUND。
  */
 export async function requestAuthorization(
-  pay: WeChatPay,
+  client: WeChatPay,
   saved: TransferAuthorizationCreateParams,
   firstAttempt: boolean,
 ) {
   const account = structuredClone(saved)
-  const { authorizations } = pay.transfers
+  const { userConfirmAuthorization: authorizations } = client.fundApp.mchTransfer
   let launchPackage: string | undefined
   if (firstAttempt) {
     try {
@@ -64,7 +64,7 @@ export async function requestAuthorization(
   const row = await authorizations.get({ out_authorization_no: account.out_authorization_no })
   checkAccount(row, account)
   if (row.state === 'WAIT_USER_CONFIRM' && launchPackage) {
-    const launch = pay.frontend.transfer({ channel: 'miniapp', package_info: launchPackage })
+    const launch = client.frontend.transfer({ channel: 'miniapp', package_info: launchPackage })
     return { row, launch }
   }
   // 查询生效中授权得到的 package_info 只能展示授权信息，不能代替授权申请时的参数。
@@ -76,11 +76,13 @@ export async function requestAuthorization(
  * 用户拒绝授权时仍可收款，授权查询可能返回 NOT_FOUND。只有查到 TAKING_EFFECT 才能免确认转账。
  */
 export async function checkTransferWithAuthorization(
-  pay: WeChatPay,
+  client: WeChatPay,
   saved: TransferCreateWithAuthorizationParams,
 ) {
   const order = structuredClone(saved)
-  const bill = await pay.transfers.get({ out_bill_no: order.out_bill_no })
+  const bill = await client.fundApp.mchTransfer.transferBills.get({
+    out_bill_no: order.out_bill_no,
+  })
   if (
     bill.openid !== order.openid ||
     bill.transfer_amount !== order.transfer_amount ||
@@ -90,7 +92,7 @@ export async function checkTransferWithAuthorization(
     throw new ResponseValidationError('transfers.get')
   const info = order.authorization_info
   if (bill.state !== 'SUCCESS' || !info) return { bill }
-  const authorization = await pay.transfers.authorizations
+  const authorization = await client.fundApp.mchTransfer.userConfirmAuthorization
     .get({
       out_authorization_no: info.out_authorization_no,
     })
@@ -113,7 +115,7 @@ export async function checkTransferWithAuthorization(
  * 同一个 out_bill_no 只提交一次。补查时即使授权已解除，也按原转账单号查询处理结果。
  */
 export async function transferToAuthorizedUser(
-  pay: WeChatPay,
+  client: WeChatPay,
   saved: {
     account: Account & { authorization_id: string }
     payment: TransferCreateAuthorizedParams
@@ -130,7 +132,7 @@ export async function transferToAuthorizedUser(
   )
     throw new Error('转账申请与本地授权不一致')
   if (firstAttempt) {
-    const row = await pay.transfers.authorizations.get({
+    const row = await client.fundApp.mchTransfer.userConfirmAuthorization.get({
       out_authorization_no: account.out_authorization_no,
     })
     checkAccount(row, account)
@@ -138,14 +140,16 @@ export async function transferToAuthorizedUser(
       throw new Error('用户尚未授权或授权已失效')
     try {
       // HTTP 成功但状态不是 SUCCESS 时，保留原单，联系微信支付核实，禁止换号重发。
-      return await pay.transfers.transfer(payment)
+      return await client.fundApp.mchTransfer.transferBills.transfer(payment)
     } catch (error) {
       const existing =
         error instanceof APIError && ['ALREADY_EXISTS', 'ORDER_CLOSED'].includes(error.code)
       if (!existing && !uncertain(error)) throw error
     }
   }
-  const result = await pay.transfers.get({ out_bill_no: payment.out_bill_no })
+  const result = await client.fundApp.mchTransfer.transferBills.get({
+    out_bill_no: payment.out_bill_no,
+  })
   // 发起时使用授权单号，查单响应可以不含 openid。若有则仍须核对。
   if (
     result.transfer_amount !== payment.transfer_amount ||
@@ -159,13 +163,13 @@ export async function transferToAuthorizedUser(
 
 /** 接到用户解约请求后，先锁定本地授权并停止新的转账。解除超时只能先按原单号查询。 */
 export async function closeAuthorization(
-  pay: WeChatPay,
+  client: WeChatPay,
   saved: Account & { authorization_id?: string },
   firstAttempt: boolean,
 ) {
   const account = structuredClone(saved)
   const key = { out_authorization_no: account.out_authorization_no }
-  const { authorizations } = pay.transfers
+  const { userConfirmAuthorization: authorizations } = client.fundApp.mchTransfer
   const current = await authorizations.get(key)
   checkAccount(current, account)
   if (

@@ -7,7 +7,7 @@ import {
   type PartnerClient,
 } from 'wechatpay-next'
 declare const client: PartnerClient
-const { users, userBundles } = client.marketing.productCoupons
+const { users } = client.marketing.partner.productCoupon
 const common = {
   brand_id: '1004',
   openid: 'user',
@@ -18,7 +18,7 @@ const common = {
 users
   .preSendCoupon({ ...common, stock_id: '1' })
   .then((token) => productCouponReceiveLaunch(token) satisfies ProductCouponReceiveLaunch)
-userBundles
+users
   .preSendCouponBundle({ ...common, stock_bundle_id: '2' })
   .then((token) => productCouponReceiveLaunch(token) satisfies ProductCouponReceiveLaunch)
 const receive = productCouponReceiveLaunch({ token: 't' })

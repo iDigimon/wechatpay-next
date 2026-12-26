@@ -41,10 +41,10 @@ test('转账只限普通商户，发起前核对身份、双单号、金额、�
   }
   const pay = new WeChatPay({ ...config, transport })
   const partner = new PartnerClient({ ...config, transport })
-  assert(!('transfers' in partner))
+  assert(!('fundApp' in partner))
   assert(!('transfer' in partner.frontend))
   await assert.rejects(
-    new WeChatPay({ ...noApp, transport }).transfers.create(payload),
+    new WeChatPay({ ...noApp, transport }).fundApp.mchTransfer.transferBills.create(payload),
     ConfigurationError,
   )
   for (const patch of [
@@ -85,7 +85,7 @@ test('转账只限普通商户，发起前核对身份、双单号、金额、�
     { user_recv_style: { type: 'UNKNOWN' } },
   ])
     await assert.rejects(
-      pay.transfers.create({ ...payload, ...patch } as never),
+      pay.fundApp.mchTransfer.transferBills.create({ ...payload, ...patch } as never),
       RequestValidationError,
     )
   for (const input of [
@@ -102,7 +102,10 @@ test('转账只限普通商户，发起前核对身份、双单号、金额、�
     await assert.rejects(run(pay, 'v3.transfers.getByOutBillNo', input), RequestValidationError)
     await assert.rejects(run(pay, 'v3.transfers.cancel', input), RequestValidationError)
   }
-  await assert.rejects(pay.transfers.cancel({ transfer_bill_no } as never), RequestValidationError)
+  await assert.rejects(
+    pay.fundApp.mchTransfer.transferBills.cancel({ transfer_bill_no } as never),
+    RequestValidationError,
+  )
   assert.equal(calls, 0)
 })
 
@@ -123,7 +126,7 @@ test('转账实名阈值按分计算，姓名独立加密后签名，原参数�
   })
   const user_name = '测试姓名'
   const input = { ...payload, user_name, transfer_amount: 200000 }
-  const { create } = pay.transfers
+  const { create } = pay.fundApp.mchTransfer.transferBills
   await create(input)
   await create({
     ...payload,
@@ -174,7 +177,7 @@ test('按两种单号查转账均校验商户号、应用、原标识和签名�
   })
   for (const key of [{ out_bill_no }, { transfer_bill_no }]) {
     response = { ...pending, user_name }
-    assert.equal((await client.transfers.get(key)).user_name, '收款人')
+    assert.equal((await client.fundApp.mchTransfer.transferBills.get(key)).user_name, '收款人')
     for (const patch of [
       { mch_id: '123' },
       { appid: 'wxOther' },
@@ -193,7 +196,10 @@ test('按两种单号查转账均校验商户号、应用、原标识和签名�
       },
     ]) {
       response = { ...pending, user_name, ...patch }
-      await assert.rejects(client.transfers.get(key), ResponseValidationError)
+      await assert.rejects(
+        client.fundApp.mchTransfer.transferBills.get(key),
+        ResponseValidationError,
+      )
     }
   }
   const byWechat = new WeChatPay({
@@ -206,7 +212,10 @@ test('按两种单号查转账均校验商户号、应用、原标识和签名�
       },
     },
   })
-  assert.equal((await byWechat.transfers.get({ transfer_bill_no: 'WX+123?#' })).state, 'FUTURE')
+  assert.equal(
+    (await byWechat.fundApp.mchTransfer.transferBills.get({ transfer_bill_no: 'WX+123?#' })).state,
+    'FUTURE',
+  )
 })
 
 test('只有待确认响应可以给出调起参数，撤销请求无正文并核对原单', async () => {
@@ -232,7 +241,10 @@ test('只有待确认响应可以给出调起参数，撤销请求无正文并�
     { transfer_bill_no: '' },
   ]) {
     response = { ...accepted, ...patch }
-    await assert.rejects(pay.transfers.create(payload), ResponseValidationError)
+    await assert.rejects(
+      pay.fundApp.mchTransfer.transferBills.create(payload),
+      ResponseValidationError,
+    )
   }
   for (const patch of [
     { state: 'SUCCESS' },
@@ -240,7 +252,10 @@ test('只有待确认响应可以给出调起参数，撤销请求无正文并�
     { update_time: 'invalid' },
   ]) {
     response = { ...canceling, ...patch }
-    await assert.rejects(pay.transfers.cancel({ out_bill_no }), ResponseValidationError)
+    await assert.rejects(
+      pay.fundApp.mchTransfer.transferBills.cancel({ out_bill_no }),
+      ResponseValidationError,
+    )
   }
 })
 

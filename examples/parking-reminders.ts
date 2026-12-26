@@ -9,15 +9,15 @@ import type {
 
 // 每个车场单独进件并完成验收。需要识别消息来源时，在 payment_path 配置 from 占位符。
 export async function applyLot(partner: PartnerClient, parking_lot: ParkingReminderLot) {
-  const { applications } = partner.parking.reminders
-  const { parking_lot_audit_no } = await applications.create({ parking_lot })
+  const { application } = partner.parking.reminders
+  const { parking_lot_audit_no } = await application.create({ parking_lot })
   return { parking_lot_audit_no, out_parking_lot_id: parking_lot.out_parking_lot_id }
 }
 export async function reviewLot(partner: PartnerClient, key: ParkingReminderGetParams) {
-  const { applications, parkingLot } = partner.parking.reminders
-  const { application, wx_parking_lot_id } = await applications.get(key)
+  const { reminders } = partner.parking
+  const { application, wx_parking_lot_id } = await reminders.application.query(key)
   if (application.audit_status !== 'AUDIT_STATUS_APPROVED' || !wx_parking_lot_id) return
-  const lot = await parkingLot({ wx_parking_lot_id })
+  const lot = await reminders.parkingLot({ wx_parking_lot_id })
   if (
     lot.enabled_state !== 'ENABLED_STATE_ENABLED' ||
     lot.out_parking_lot_id !== key.out_parking_lot_id

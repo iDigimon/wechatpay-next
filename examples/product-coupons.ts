@@ -13,17 +13,17 @@ export async function createProductCoupon(
   reserve: (request: ProductCouponCreateParams) => Promise<boolean>,
 ) {
   const request = structuredClone(input)
-  const { productCoupons } = client.marketing
+  const { productCoupon } = client.marketing.partner
   const [rights, callback] = await Promise.all([
-    client.brand.authorities.get({ brand_id: request.brand_id }),
-    productCoupons.callbacks.get({}),
+    client.brandBasic.partner.brands.productAuthorities.get({ brand_id: request.brand_id }),
+    productCoupon.notifyConfigs.get({}),
   ])
   const required = 'BRAND_PRODUCT_AUTHORITY_PRODUCT_COUPON'
   if (callback.notify_url !== expectedURL || !rights.authorization_product?.includes(required))
     throw new Error('请复核当前品牌授权和服务商通知地址')
   // 按品牌和请求号保存完整快照，拦截重复写入。若结果不明，人工核查后再处理。
   if (!(await reserve(structuredClone(request)))) throw new Error('已有相同创建请求')
-  const created = await productCoupons.create(request)
+  const created = await productCoupon.productCoupons.create(request)
   return {
     created,
     stockIds:
@@ -41,10 +41,10 @@ export async function disableProductCoupon(
 ) {
   const request = { ...input }
   const { brand_id, product_coupon_id } = request
-  const coupons = client.marketing.productCoupons
-  const original = await coupons.get({ brand_id, product_coupon_id })
+  const { productCoupons } = client.marketing.partner.productCoupon
+  const original = await productCoupons.get({ brand_id, product_coupon_id })
   if (original.state === 'DEACTIVATED') return original
   if (original.state !== 'EFFECTIVE' || !(await approveOnce({ ...request })))
     throw new Error('券状态或审批不允许失效')
-  return coupons.deactivate(request)
+  return productCoupons.deactivate(request)
 }

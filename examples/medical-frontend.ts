@@ -2,7 +2,7 @@ import {
   medicalPaymentLaunch,
   type MedicalOrder,
   type MedicalPaymentLaunchResult,
-  type PartnerClient,
+  PartnerClient,
   type PartnerMedicalOrder,
   type WeChatPay,
 } from 'wechatpay-next'
@@ -48,7 +48,7 @@ export async function prepareMedicalPayment(
   )
     throw new Error('请先查证原单支付状态')
   const useSub = 'sub_openid' in order && Boolean(order.sub_openid)
-  const partner = 'subMerchants' in client
+  const partner = client instanceof PartnerClient
   if ('sub_appid' in order !== partner || useSub === Boolean(order.openid))
     throw new Error('请核对原单的应用及用户归属')
   // 服务商和从业机构均按用户标识选择应用。仅存在 sub_appid 不能推断用户归属。

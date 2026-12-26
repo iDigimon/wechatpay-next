@@ -1,7 +1,7 @@
 import type {
   APIPromise,
   PartnerClient,
-  PartnerOpeningConfirmationsResource,
+  PartnerApply4subjectApplymentResource,
   WeChatPay,
   OpeningApplication,
   OpeningApplicationCancelParams,
@@ -12,8 +12,9 @@ import type {
 
 declare const merchant: WeChatPay
 declare const partner: PartnerClient
-const { get, getState, cancel } =
-  partner.openingConfirmations satisfies PartnerOpeningConfirmationsResource
+const { get, cancel } = partner.apply4subject
+  .applyment satisfies PartnerApply4subjectApplymentResource
+const { state: getState } = partner.apply4subject.applyment.merchants
 const byCode = { business_code: 'OPEN_A' } satisfies OpeningApplicationGetParams
 const byId = { applyment_id: '18446744073709551615' } satisfies OpeningApplicationCancelParams
 const state = { sub_mchid: '1900000002' } satisfies OpeningConfirmationStateParams
@@ -23,7 +24,7 @@ for (const key of [byCode, byId, { applyment_id: 123 }, { ...byId, ...byCode }])
   cancel(key) satisfies APIPromise<void>
 }
 // @ts-expect-error 普通商户不提供此入口
-merchant.openingConfirmations.get(byCode)
+merchant.apply4subject.applyment.get(byCode)
 // @ts-expect-error 申请单审核结果不等同于门店授权
 get(byCode) satisfies APIPromise<OpeningConfirmationState>
 // @ts-expect-error 至少一个申请标识
@@ -39,4 +40,4 @@ getState(byCode)
 // @ts-expect-error 商户号是字符串
 getState({ sub_mchid: 123 })
 // @ts-expect-error 上传由单独的产品权限控制
-partner.openingConfirmations.upload({})
+partner.apply4subject.applyment.upload({})

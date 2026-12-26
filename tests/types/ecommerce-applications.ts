@@ -9,7 +9,7 @@ import type {
   EcommerceApplicationContact,
   EcommerceApplicationSales,
   PartnerClient,
-  PartnerEcommerceApplicationsResource,
+  PartnerEcommerceApplymentsResource,
   WeChatPay,
 } from 'wechatpay-next'
 
@@ -18,7 +18,7 @@ declare const merchant: WeChatPay
 declare const params: EcommerceApplicationCreateParams
 declare const byQuery: EcommerceApplicationGetParams
 declare const byRevoke: EcommerceApplicationRevokeParams
-const { create, get, revoke }: PartnerEcommerceApplicationsResource = partner.ecommerce.applications
+const { create, get, revoke }: PartnerEcommerceApplymentsResource = partner.ecommerce.applyments
 const out_request_no = 'EC_123'
 const applyment_id = '9223372036854775807'
 const created: APIPromise<EcommerceApplicationCreated> = create(params)
@@ -39,11 +39,11 @@ const legal: EcommerceApplicationContact = {
 const sales: EcommerceApplicationSales = { store_name: '示例商家', store_qr_code: 'mediaQr' }
 void [created, byNo, id, amount, number, sales]
 // @ts-expect-error 直连客户端不支持平台二级商户进件
-merchant.ecommerce.applications.get({ applyment_id })
+merchant.ecommerce.applyments.get({ applyment_id })
 // @ts-expect-error 平台申请使用 out_request_no
 get({ business_code: 'B3' })
 // @ts-expect-error 普通特约商户查询不能混用平台申请参数
-partner.subMerchants.applications.get({ out_request_no })
+partner.applyment4sub.applyment.get({ out_request_no })
 // @ts-expect-error 两种查询编号互斥
 get({ out_request_no, applyment_id })
 // @ts-expect-error 撤销必须指定原单

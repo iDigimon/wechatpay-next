@@ -35,7 +35,7 @@ const limitations = routes.find(
 )!.success!
 
 test('管控查询限具备资格的服务商身份，路径使用子商户号，签名使用服务商号', async () => {
-  assert.equal('subMerchants' in new WeChatPay(config), false)
+  assert.equal('mchOperationManage' in new WeChatPay(config), false)
   for (const partnerType of [
     'service_provider',
     'channel',
@@ -61,7 +61,7 @@ test('管控查询限具备资格的服务商身份，路径使用子商户号�
         },
       },
     })
-    const call = pay.subMerchants.limitations.get({ sub_mchid })
+    const call = pay.mchOperationManage.merchantLimitations.get({ sub_mchid })
     if (partnerType === 'platform') {
       await assert.rejects(call, PermissionError)
       assert.equal(calls, 0)
@@ -84,7 +84,7 @@ test('管控查询在发送前校验子商户号，业务拒绝不重试也不�
       },
     },
   })
-  const { get } = pay.subMerchants.limitations
+  const { get } = pay.mchOperationManage.merchantLimitations
   for (const params of [
     {},
     { sub_mchid, sp_mchid: v.mchId },
@@ -113,7 +113,7 @@ test('管控查询核对子商户、服务商和嵌套字段，兼容立即管�
       },
     },
   })
-  const { get } = pay.subMerchants.limitations
+  const { get } = pay.mchOperationManage.merchantLimitations
   const at = '2026-12-26T09:00:00+08:00'
   for (const patch of [
     { mchid: undefined },

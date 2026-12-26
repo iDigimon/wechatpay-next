@@ -29,7 +29,7 @@ test('营销图片限定 JPG/PNG/BMP 和 2 MiB，响应须为验签通过的 HTT
       },
     },
   })
-  const { imageUpload } = client.marketing.media
+  const { imageUpload } = client.marketing.favor.media
   for (const filename of [
     'a.jpeg',
     'a.pdf',

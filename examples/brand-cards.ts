@@ -15,13 +15,13 @@ export async function draftBrandCard(
 ) {
   const request = structuredClone(input)
   if (!(await reserve(structuredClone(request)))) throw new Error('请按原业务编号核实名片配置')
-  return client.brand.cards.create(request)
+  return client.brand.card.cardConfigs.create(request)
 }
 
 /** 预览链接到期后、提交发布前，可按原申请标识重新获取。 */
 export async function refreshBrandCardPreview(client: PartnerClient, key: BrandCardLookupParams) {
   const request = structuredClone(key)
-  const { cards } = client.brand
+  const { cardConfigs: cards } = client.brand.card
   const draft = await cards.get(request)
   if (draft.applyment_state !== 'DRAFTING') throw new Error('当前名片已不处于配置阶段')
   return cards.previewUrl({ brand_id: draft.brand_id, applyment_id: draft.applyment_id })
@@ -41,7 +41,7 @@ export async function publishBrandCard(
   }
   if (!(await claim(structuredClone(request)))) throw new Error('名片版本未确认或已提交')
   // 请求超时按 business_code 或 applyment_id 查询审核进度，PUBLISHED 才是已生效。
-  return client.brand.cards.publish(request)
+  return client.brand.card.cardConfigs.publish(request)
 }
 
 function sameAccount(
@@ -64,7 +64,7 @@ export async function unbindBrandCard(
 ) {
   const { business_code, ...account } = structuredClone(saved)
   const key = { business_code, brand_id: account.brand_id }
-  const { links } = client.brand.cards
+  const { cardLinks: links } = client.brand.card
   const current = await links.get(key)
   if (
     current.configuration_state !== 'IN_EFFECT' ||

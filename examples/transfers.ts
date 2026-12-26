@@ -33,8 +33,13 @@ function uncertain(error: unknown) {
   )
 }
 
-async function check(pay: WeChatPay, { params, confirmation }: SavedTransfer): Promise<Transfer> {
-  const row = await pay.transfers.get({ out_bill_no: params.out_bill_no })
+async function check(
+  client: WeChatPay,
+  { params, confirmation }: SavedTransfer,
+): Promise<Transfer> {
+  const row = await client.fundApp.mchTransfer.transferBills.get({
+    out_bill_no: params.out_bill_no,
+  })
   if (
     (confirmation &&
       (confirmation.out_bill_no !== row.out_bill_no ||
@@ -54,43 +59,45 @@ async function check(pay: WeChatPay, { params, confirmation }: SavedTransfer): P
  * persist 负责按商户单号持久化微信单号和调起参数，不得记录到日志或交给其他用户。
  */
 export async function submitOrCheckTransfer(
-  pay: WeChatPay,
+  client: WeChatPay,
   saved: SavedTransfer,
   firstAttempt: boolean,
   persist: (received: Readonly<Confirmation>) => Promise<void>,
 ) {
   const snapshot = structuredClone(saved)
   if (firstAttempt && !snapshot.confirmation) {
-    const accepted = await pay.transfers.create(snapshot.params).catch((error: unknown) => {
-      if (!uncertain(error) && !(error instanceof APIError && error.code === 'ALREADY_EXISTS'))
-        throw error
-      return undefined
-    })
+    const accepted = await client.fundApp.mchTransfer.transferBills
+      .create(snapshot.params)
+      .catch((error: unknown) => {
+        if (!uncertain(error) && !(error instanceof APIError && error.code === 'ALREADY_EXISTS'))
+          throw error
+        return undefined
+      })
     if (accepted) {
       snapshot.confirmation = accepted
       await persist({ ...accepted })
     }
   }
-  const row = await check(pay, snapshot)
+  const row = await check(client, snapshot)
   const token = snapshot.confirmation?.package_info
   if (row.state === 'WAIT_USER_CONFIRM' && token)
-    return { row, launch: pay.frontend.transfer({ channel: 'miniapp', package_info: token }) }
+    return { row, launch: client.frontend.transfer({ channel: 'miniapp', package_info: token }) }
   // 已确认 SUCCESS 才可记为付款成功，其他状态按原单继续核实。
   return { row }
 }
 
 /** 已持久化撤销意图并取得首次撤销权后再提交。撤销受理或超时均按原单号查终态。 */
 export async function cancelOrCheckTransfer(
-  pay: WeChatPay,
+  client: WeChatPay,
   saved: SavedTransfer,
   firstAttempt: boolean,
 ) {
   const snapshot = structuredClone(saved)
-  const current = await check(pay, snapshot)
+  const current = await check(client, snapshot)
   // 用户确认前的三个状态都可申请撤销。进入转账中或撤销中后只查询最终结果。
   if (!firstAttempt || !['ACCEPTED', 'PROCESSING', 'WAIT_USER_CONFIRM'].includes(current.state))
     return current
-  const result = await pay.transfers
+  const result = await client.fundApp.mchTransfer.transferBills
     .cancel({ out_bill_no: current.out_bill_no })
     .catch((error: unknown) => {
       if (!uncertain(error)) throw error
@@ -98,5 +105,5 @@ export async function cancelOrCheckTransfer(
     })
   if (result && result.transfer_bill_no !== current.transfer_bill_no)
     throw new ResponseValidationError('transfers.cancel')
-  return check(pay, { ...snapshot, confirmation: current })
+  return check(client, { ...snapshot, confirmation: current })
 }

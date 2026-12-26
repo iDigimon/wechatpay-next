@@ -17,7 +17,7 @@ type Issue =
 
 // 先按子商户、申请单和发票单号保存原请求并串行处理。手机、邮箱和证件号传明文，勿记录日志。
 function issue(client: PartnerClient, job: Issue) {
-  const applications = client.invoice.applications
+  const applications = client.newTaxControlFapiao.fapiaoApplications
   switch (job.industry) {
     case 'general':
       return applications.issueGeneral(job.input)
@@ -46,7 +46,7 @@ export async function submitInvoice(client: PartnerClient, job: Issue) {
         ['RESOURCE_ALREADY_EXISTS', 'INVALID_REQUEST', 'SYSTEM_ERROR'].includes(error.code))
     ))
       throw error
-    const original = await client.invoice.applications.get({
+    const original = await client.newTaxControlFapiao.fapiaoApplications.get({
       sub_mchid,
       fapiao_apply_id,
       fapiao_id,

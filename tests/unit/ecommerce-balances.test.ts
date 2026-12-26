@@ -35,18 +35,18 @@ function mock(...responses: unknown[]) {
   return {
     calls,
     platform,
-    api: platform.ecommerce.balances,
-    provider: provider.ecommerce.balances,
+    api: platform,
+    provider,
   }
 }
 
 test('平台和二级商户余额仅限平台商户，GET 不需要应用标识或请求体', async () => {
   const { calls, provider, platform } = mock(balance, balance, subBalance, subBalance)
   for (const request of [
-    provider.get(basic),
-    provider.dayEndBalance(basic),
-    provider.subMerchants.get(seller),
-    provider.subMerchants.endDayBalance({ ...seller, date }),
+    provider.merchant.fund.balance.get(basic),
+    provider.merchant.fund.dayEndBalance(basic),
+    provider.ecommerce.fund.balance.get(seller),
+    provider.ecommerce.fund.endDayBalance({ ...seller, date }),
   ])
     await assert.rejects(request, PermissionError)
   assert.equal(calls.length, 0)
@@ -85,16 +85,16 @@ test('日终使用真实日历日期，二级商户必填日期且只接受 BASI
     null,
   ]) {
     await assert.rejects(
-      api.dayEndBalance({ ...basic, date: bad } as never),
+      api.merchant.fund.dayEndBalance({ ...basic, date: bad } as never),
       RequestValidationError,
     )
     await assert.rejects(
-      api.subMerchants.endDayBalance({ ...seller, date: bad } as never),
+      api.ecommerce.fund.endDayBalance({ ...seller, date: bad } as never),
       RequestValidationError,
     )
   }
   for (const bad of [{}, { account_type: 'DEPOSIT' }, { ...basic, sub_mchid }, { ...basic, date }])
-    await assert.rejects(api.get(bad as never), RequestValidationError)
+    await assert.rejects(api.merchant.fund.balance.get(bad as never), RequestValidationError)
   for (const bad of [
     seller,
     { ...seller, date, account_type: 'FEES' },
@@ -102,19 +102,19 @@ test('日终使用真实日历日期，二级商户必填日期且只接受 BASI
     { date },
     { sub_mchid: '../x', date },
   ])
-    await assert.rejects(api.subMerchants.endDayBalance(bad as never), RequestValidationError)
+    await assert.rejects(api.ecommerce.fund.endDayBalance(bad as never), RequestValidationError)
   for (const bad of [
     {},
     { ...seller, sp_mchid: '123' },
     { ...seller, date },
     { ...seller, account_type: 'UNKNOWN' },
   ])
-    await assert.rejects(api.subMerchants.get(bad as never), RequestValidationError)
+    await assert.rejects(api.ecommerce.fund.balance.get(bad as never), RequestValidationError)
   assert.equal(calls.length, 0)
-  await api.dayEndBalance({ account_type: 'OPERATION', date: '2024-02-29' })
-  await api.dayEndBalance({ account_type: 'FEES' })
-  await api.subMerchants.get({ ...seller, account_type: 'FEES' })
-  await api.subMerchants.endDayBalance({ ...deposit, date })
+  await api.merchant.fund.dayEndBalance({ account_type: 'OPERATION', date: '2024-02-29' })
+  await api.merchant.fund.dayEndBalance({ account_type: 'FEES' })
+  await api.ecommerce.fund.balance.get({ ...seller, account_type: 'FEES' })
+  await api.ecommerce.fund.endDayBalance({ ...deposit, date })
   assert.equal(calls[1]!.target, '/v3/merchant/fund/dayendbalance/FEES')
   assert.equal(calls.length, 4)
 })
@@ -134,7 +134,10 @@ test('签名正确也要核对余额、二级商户、账户类型和回显日�
     { ...balance, date: 'bad' },
     { ...balance, date: '2026-12-23' },
   ])
-    await assert.rejects(mock(bad).api.dayEndBalance({ ...basic, date }), ResponseValidationError)
+    await assert.rejects(
+      mock(bad).api.merchant.fund.dayEndBalance({ ...basic, date }),
+      ResponseValidationError,
+    )
   for (const bad of [
     balance,
     { ...subBalance, sub_mchid: '191' },
@@ -142,17 +145,17 @@ test('签名正确也要核对余额、二级商户、账户类型和回显日�
     { ...subBalance, account_type: 'BASIC' },
     { ...subBalance, mchid: sub_mchid },
   ])
-    await assert.rejects(mock(bad).api.subMerchants.get(deposit), ResponseValidationError)
+    await assert.rejects(mock(bad).api.ecommerce.fund.balance.get(deposit), ResponseValidationError)
   for (const account_type of ['DEPOSIT', 'OPERATION', 'FEES'])
     await assert.rejects(
-      mock({ ...subBalance, account_type }).api.subMerchants.endDayBalance({ ...seller, date }),
+      mock({ ...subBalance, account_type }).api.ecommerce.fund.endDayBalance({ ...seller, date }),
       ResponseValidationError,
     )
   const extra = { ...subBalance, account_type: 'DEPOSIT', extension: true }
-  assert.deepEqual(await mock(extra).api.subMerchants.get(seller), extra)
+  assert.deepEqual(await mock(extra).api.ecommerce.fund.balance.get(seller), extra)
   const tampered = reply(balance)
   tampered.headers.set('Wechatpay-Signature', 'bad')
-  await assert.rejects(mock(tampered).api.get(basic), SignatureError)
+  await assert.rejects(mock(tampered).api.merchant.fund.balance.get(basic), SignatureError)
 })
 
 test('对账示例按北京时间截取过去 90 个账务日，未返回不可用余额时不推算总额', async () => {

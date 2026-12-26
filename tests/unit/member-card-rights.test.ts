@@ -71,7 +71,7 @@ test('拒绝空操作、混入名片字段、不一致的积分、无效头像�
     },
   ])
     await assert.rejects(
-      client.marketing.memberCards.setRights({ ...card, ...bad } as never),
+      client.marketing.memberCardOpen.cards.codes.rights({ ...card, ...bad } as never),
       RequestValidationError,
     )
   assert.equal(sent, 0)
@@ -89,7 +89,7 @@ test('权益 PATCH 断线后不自动重放', async () => {
     },
   })
   await assert.rejects(
-    client.marketing.memberCards.setRights({ ...card, member_price_word: '会员价' }),
+    client.marketing.memberCardOpen.cards.codes.rights({ ...card, member_price_word: '会员价' }),
     ConnectionError,
   )
   assert.equal(calls, 1)

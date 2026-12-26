@@ -67,16 +67,20 @@ test('核实需绑定子商户和核实单号，拒绝错误路径、缺项及�
       return reply({})
     },
   }
-  const { verifications } = new PartnerClient({ ...options, transport }).subMerchants
+  const { merchants: verifications } = new PartnerClient({ ...options, transport }).compliance
+    .inactiveMerchantIdentityVerification
   await assert.rejects(
-    new PartnerClient({ ...config, transport }).subMerchants.verifications.create({ sub_mchid }),
+    new PartnerClient({
+      ...config,
+      transport,
+    }).compliance.inactiveMerchantIdentityVerification.merchants.create({ sub_mchid }),
     PermissionError,
   )
   for (const request of [{}, { sub_mchid: 'a' }, { sub_mchid, sp_mchid: '1' }, saved])
     await assert.rejects(verifications.create(request as never), RequestValidationError)
   for (const bad of [0, '', null, undefined, 'x'.repeat(33), '.', '..', 'a/b', 'x\\y', 'a\r\nb'])
     await assert.rejects(
-      verifications.get({ ...saved, verification_id: bad } as never),
+      verifications.verifications.get({ ...saved, verification_id: bad } as never),
       RequestValidationError,
     )
   assert.equal(sends, 0)
@@ -115,7 +119,7 @@ test('发起只保存受理单号，按两个编号补查，失败和未知状�
   for (const bad of ['.', 'x/y', 'x'.repeat(33), '📂']) {
     answer = { verification_id: bad }
     await assert.rejects(
-      client.subMerchants.verifications.create({ sub_mchid }),
+      client.compliance.inactiveMerchantIdentityVerification.merchants.create({ sub_mchid }),
       ResponseValidationError,
     )
   }

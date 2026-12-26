@@ -95,7 +95,7 @@ for (const row of orders.filter((x) => x.variant === 'default')) {
         return new Promise<Response>(() => {})
       },
     }
-    const pay = new Client({ ...identity, transport, maxRetries: 2 })
+    const client = new Client({ ...identity, transport, maxRetries: 2 })
     const { appId: _id, ...without } = identity
     await assert.rejects(
       run(new Client({ ...without, transport }), row.id, row.params),
@@ -121,9 +121,9 @@ for (const row of orders.filter((x) => x.variant === 'default')) {
         invalid.push({ scene_info })
     }
     for (const patch of invalid)
-      await assert.rejects(run(pay, row.id, { ...row.params, ...patch }), RequestValidationError)
+      await assert.rejects(run(client, row.id, { ...row.params, ...patch }), RequestValidationError)
     assert.equal(count, 0)
-    await assert.rejects(run(pay, row.id, row.params, { timeout: 200 }), TimeoutError)
+    await assert.rejects(run(client, row.id, row.params, { timeout: 200 }), TimeoutError)
     assert.equal(count, 1)
   })
   test(row.id + ' 下单后以原单号查单，未支付再关单', async () => {
@@ -135,7 +135,7 @@ for (const row of orders.filter((x) => x.variant === 'default')) {
       reply(null, 204),
     ]
     const requests: string[] = []
-    const pay = new Client({
+    const client = new Client({
       ...identity,
       transport: {
         async send(req) {
@@ -146,20 +146,22 @@ for (const row of orders.filter((x) => x.variant === 'default')) {
     })
     const params = { out_trade_no, ...(sub_mchid ? { sub_mchid } : {}) }
     const transactions =
-      pay instanceof PartnerClient && row.id.includes('.ecommerce.')
-        ? pay.ecommerce.transactions
-        : pay.transactions
-    if (isH5 && pay instanceof WeChatPay) {
-      const url = await h5(pay, row.params as H5PrepayParams)
+      client instanceof PartnerClient
+        ? row.id.includes('.ecommerce.')
+          ? client.pay.partner.transactions.ecommerce
+          : client.pay.partner.transactions
+        : client.pay.transactions
+    if (isH5 && client instanceof WeChatPay) {
+      const url = await h5(client, row.params as H5PrepayParams)
       assert.equal(
         url,
         row.success!.h5_url +
           '&redirect_url=' +
           encodeURIComponent('https://merchant.example/orders/result'),
       )
-      assert.equal((await checkAfterRedirect(pay, String(out_trade_no))).trade_state, 'NOTPAY')
+      assert.equal((await checkAfterRedirect(client, String(out_trade_no))).trade_state, 'NOTPAY')
     } else {
-      assert.deepEqual(await run(pay, row.id, row.params), row.success)
+      assert.deepEqual(await run(client, row.id, row.params), row.success)
       const order = await transactions(params as never)
       assert.equal(order.trade_state, 'NOTPAY')
     }
@@ -180,7 +182,7 @@ test('H5 收银台链接保留原始转义，拒绝无效或带凭据的地址',
     'https://',
     'https://wx.tenpay.com/ foo',
   ]) {
-    const pay = new WeChatPay({
+    const client = new WeChatPay({
       ...config,
       transport: {
         async send() {
@@ -189,7 +191,7 @@ test('H5 收银台链接保留原始转义，拒绝无效或带凭据的地址',
       },
     })
     await assert.rejects(
-      pay.transaction.h5(order.params as H5PrepayParams),
+      client.pay.transactions.h5(order.params as H5PrepayParams),
       ResponseValidationError,
     )
   }

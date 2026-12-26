@@ -424,18 +424,22 @@ test('示例先按用户券码在品牌侧发放一次，再确认发放，断�
   let disconnected = true
   const partner = {
     marketing: {
-      productCoupons: {
-        users: {
-          async confirm(params: object) {
-            steps.push('confirm')
-            assert.deepEqual(params, { ...lookup, out_request_no })
-            if (disconnected) throw new Error('连接中断')
-            return state
-          },
-          async get(params: object) {
-            steps.push('get')
-            assert.deepEqual(params, lookup)
-            return state
+      partner: {
+        productCoupon: {
+          users: {
+            coupons: {
+              async confirm(params: object) {
+                steps.push('confirm')
+                assert.deepEqual(params, { ...lookup, out_request_no })
+                if (disconnected) throw new Error('连接中断')
+                return state
+              },
+              async get(params: object) {
+                steps.push('get')
+                assert.deepEqual(params, lookup)
+                return state
+              },
+            },
           },
         },
       },

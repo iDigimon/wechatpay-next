@@ -26,11 +26,14 @@ export async function checkWithdrawal(
   order: WithdrawalOrder,
   withdraw_id?: string,
 ) {
-  const api = platform.ecommerce.withdrawals
+  const api = platform.merchant.fund.withdraw
   const { out_request_no } = order.request
   const key = withdraw_id === undefined ? { out_request_no } : { withdraw_id }
   if (order.kind === 'dayEnd') {
-    const row = await api.dayEnd.get({ sub_mchid: order.request.sub_mchid, out_request_no })
+    const row = await platform.platSolution.ecommerce.withdraw.dayEndBalanceWithdraw.get({
+      sub_mchid: order.request.sub_mchid,
+      out_request_no,
+    })
     if (withdraw_id !== undefined && withdraw_id !== row.withdraw_id)
       throw new ResponseValidationError('partner.ecommerce.withdrawals.dayEnd.get')
     return row
@@ -38,7 +41,7 @@ export async function checkWithdrawal(
   const row =
     order.kind === 'platform'
       ? await api.get(key)
-      : await api.subMerchants.get({ ...key, sub_mchid: order.request.sub_mchid })
+      : await platform.ecommerce.fund.withdraw.get({ ...key, sub_mchid: order.request.sub_mchid })
   if (
     row.out_request_no !== out_request_no ||
     row.amount !== order.request.amount ||
@@ -60,14 +63,17 @@ export async function submitWithdrawal(
 ) {
   const order = structuredClone(input)
   if (!(await reserve(structuredClone(order)))) throw new Error('已有预约，先按原单号查询')
-  const api = platform.ecommerce.withdrawals
+  const api = platform.merchant.fund.withdraw
   let id: string
   try {
-    if (order.kind === 'dayEnd') return await api.dayEnd.create(order.request)
+    if (order.kind === 'dayEnd')
+      return await platform.platSolution.ecommerce.withdraw.dayEndBalanceWithdraw.create(
+        order.request,
+      )
     const receipt =
       order.kind === 'platform'
         ? await api.create(order.request)
-        : await api.subMerchants.create(order.request)
+        : await platform.ecommerce.fund.withdraw.create(order.request)
     id = receipt.withdraw_id
   } catch (error) {
     if (

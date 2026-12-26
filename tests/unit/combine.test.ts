@@ -72,7 +72,7 @@ test('合单下单和关单在发送前校验商品单数量、唯一性、身�
     { scene_info: { device_id: 'device' } },
   ])
     await assert.rejects(
-      merchant.combineTransaction.native({ ...direct, ...patch } as never),
+      merchant.combineTransactions.native({ ...direct, ...patch } as never),
       RequestValidationError,
     )
   for (const sub_orders of [
@@ -85,7 +85,7 @@ test('合单下单和关单在发送前校验商品单数量、唯一性、身�
     [{ ...child, sub_mchid: 'invalid' }],
   ])
     await assert.rejects(
-      service.combineTransaction.app({ ...partner, sub_orders } as never),
+      service.combineTransactions.app({ ...partner, sub_orders } as never),
       RequestValidationError,
     )
   for (const patch of [
@@ -95,7 +95,7 @@ test('合单下单和关单在发送前校验商品单数量、唯一性、身�
     { sub_orders: repeat(child, 2) },
   ])
     await assert.rejects(
-      service.combineTransaction.jsapi({ ...miniapp, ...patch } as never),
+      service.combineTransactions.jsapi({ ...miniapp, ...patch } as never),
       RequestValidationError,
     )
   for (const scene_info of [
@@ -103,7 +103,7 @@ test('合单下单和关单在发送前校验商品单数量、唯一性、身�
     { device_id: 'sn', payer_client_ip: 'not-ip' },
   ])
     await assert.rejects(
-      merchant.combineTransaction.h5({ ...direct, scene_info } as never),
+      merchant.combineTransactions.h5({ ...direct, scene_info } as never),
       RequestValidationError,
     )
   const a = { mchid: first.mchid, out_trade_no: first.out_trade_no }
@@ -138,7 +138,7 @@ test('支持商户商品单数 2–10、服务商 1–50，按签名配置注入
   }
   for (const count of [2, 10]) {
     const sub_orders = repeat(direct.sub_orders[0]!, count)
-    await new WeChatPay(options).combineTransaction.native({ ...direct, sub_orders })
+    await new WeChatPay(options).combineTransactions.native({ ...direct, sub_orders })
     const body = JSON.parse(sent.at(-1)!.body!.toString())
     assert.deepEqual(body.sub_orders, sub_orders)
   }
@@ -147,7 +147,7 @@ test('支持商户商品单数 2–10、服务商 1–50，按签名配置注入
     const sub_orders = repeat(partner.sub_orders[1]!, count)
     sub_orders.forEach((item) => Object.freeze(item))
     Object.freeze(sub_orders)
-    await client.combineTransaction.native({ ...partner, sub_orders })
+    await client.combineTransactions.native({ ...partner, sub_orders })
     const body = JSON.parse(sent.at(-1)!.body!.toString())
     assert.equal(body.combine_mchid, v.mchId)
     assert.equal(body.combine_appid, v.appId)
@@ -473,12 +473,12 @@ test('按合单商品单的交易号申请退款，按原退款单号查询，�
     const sub = { sub_mchid: child.sub_mchid }
     const created =
       role === 'merchant'
-        ? await merchant.refunds.create(params)
-        : await service.refunds.create({ ...params, ...sub })
+        ? await merchant.refund.domestic.refunds.create(params)
+        : await service.refund.domestic.refunds.create({ ...params, ...sub })
     const latest =
       role === 'merchant'
-        ? await merchant.refunds.get({ out_refund_no })
-        : await service.refunds.get({ out_refund_no, ...sub })
+        ? await merchant.refund.domestic.refunds.get({ out_refund_no })
+        : await service.refund.domestic.refunds.get({ out_refund_no, ...sub })
     assert.equal(created.transaction_id, item.transaction_id)
     assert.equal(latest.refund_id, created.refund_id)
     assert.equal(latest.out_trade_no, item.out_trade_no)

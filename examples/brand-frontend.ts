@@ -8,7 +8,7 @@ import {
 
 // 服务端核实当前用户的 OpenID、已授权的品牌和模板，返回短期调起参数。不要把商户密钥发给前端。
 export async function prepareJoin(client: PartnerClient, input: BrandMemberPreAuthTokenParams) {
-  const authorization = await client.brand.members.preAuthTokens.create(input)
+  const authorization = await client.brand.partner.cardMember.preAuthTokens.create(input)
   return brandMemberLaunch(authorization)
 }
 
@@ -38,7 +38,7 @@ export async function checkMembership(
   client: PartnerClient,
   { brand_id, card_id, openid }: BrandMemberPreAuthTokenParams,
 ) {
-  const { userCards } = client.brand.members
+  const { userCards } = client.brand.partner.cardMember
   for (let offset = 0; ;) {
     const { data = [], total_count } = await userCards.list({
       brand_id,
@@ -55,7 +55,7 @@ export async function checkMembership(
 }
 
 // 开通名片，确认交易商户已绑定该品牌并获得用户授权后，将返回值放在原下单请求的 attach。
-// 非 0 模板可能触发自动开卡。非微信支付订单的动态用 brand.members.feeds.create。
+// 非 0 模板可能触发自动开卡。非微信支付订单的动态用 brand.partner.cardMember.userFeeds.create。
 export function attachPoints(attach: string, card_id: string, points: number) {
   if (!Number.isSafeInteger(points) || points <= 0) throw new Error('积分数量不合法')
   return brandMemberAttach({ attach, cell: '1_' + points, card_id })

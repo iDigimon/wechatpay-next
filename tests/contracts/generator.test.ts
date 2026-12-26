@@ -5,6 +5,36 @@ import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { spawnSync } from 'node:child_process'
 
+test('V3 保留 URL 的资源层级，单号选择器和路径参数由 SDK 处理', async () => {
+  const script = 'scripts/resources.mjs'
+  const { checkResourcePath } = await import(new URL('../../' + script, import.meta.url).href)
+  for (const [method, path, name, invalid] of [
+    ['GET', '/v3/pay/transactions/id/{transaction_id}', 'pay.transactions', 'transactions'],
+    ['POST', '/v3/pay/transactions/jsapi', 'pay.transactions.jsapi', 'pay.transaction.jsapi'],
+    [
+      'POST',
+      '/v3/pay/partner/transactions/native',
+      'partner.pay.partner.transactions.native',
+      'partner.pay.transactions.native',
+    ],
+    [
+      'POST',
+      '/v3/refund/domestic/refunds',
+      'refund.domestic.refunds.create',
+      'refund.refunds.create',
+    ],
+    [
+      'GET',
+      '/v3/merchant-service/complaints-v2/{complaint_id}',
+      'merchantService.complaintsV2.get',
+      'complaints.get',
+    ],
+  ]) {
+    checkResourcePath({ method, path, name })
+    assert.throws(() => checkResourcePath({ method, path, name: invalid }), /调用名与路径不一致/)
+  }
+})
+
 test('契约检查拒绝缺失操作、错误路由、重试策略、缺失变体和过期代码', (t) => {
   const cwd = mkdtempSync(join(tmpdir(), 'wechatpay-contract-'))
   t.after(() => rmSync(cwd, { recursive: true, force: true }))

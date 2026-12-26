@@ -24,7 +24,7 @@ function original({ business_code, applyment_id }: SavedOpening) {
 
 async function review(client: PartnerClient, order: SavedOpening) {
   const { business_code } = order
-  const row = await client.openingConfirmations.get(original(order))
+  const row = await client.apply4subject.applyment.get(original(order))
   // 按微信支付单号查询时，如另有业务申请编号回显，也须与本地原单一致。
   if (row.business_code !== undefined && row.business_code !== business_code)
     throw new Error('申请编号与原单不符')
@@ -56,8 +56,8 @@ export async function startOpeningConfirmation(
   const targets = request.addition_info?.confirm_mchid_list
   if (targets && (targets.length !== 1 || targets[0] !== sub_mchid))
     throw new Error('此示例仅受理同一门店的开户申请')
-  const api = client.openingConfirmations
-  const { authorize_state } = await api.getState({ sub_mchid })
+  const api = client.apply4subject.applyment
+  const { authorize_state } = await api.merchants.state({ sub_mchid })
   if (authorize_state === 'AUTHORIZE_STATE_AUTHORIZED')
     return { state: 'already-authorized' } as const
 
@@ -84,7 +84,7 @@ export async function startOpeningConfirmation(
  */
 export async function checkOpeningConfirmation(client: PartnerClient, saved: SavedOpening) {
   const { sub_mchid, submittedAt } = saved
-  const api = client.openingConfirmations
+  const api = client.apply4subject.applyment
   const { applyment_state, qrcode_data } = await review(client, saved)
   switch (applyment_state) {
     case 'APPLYMENT_STATE_EDITTING':
@@ -101,7 +101,7 @@ export async function checkOpeningConfirmation(client: PartnerClient, saved: Sav
     case 'APPLYMENT_STATE_CANCELED':
       return { state: 'canceled' } as const
     case 'APPLYMENT_STATE_PASSED': {
-      const { authorize_state } = await api.getState({ sub_mchid })
+      const { authorize_state } = await api.merchants.state({ sub_mchid })
       if (authorize_state === 'AUTHORIZE_STATE_AUTHORIZED') return { state: 'complete' } as const
       break
     }
@@ -132,10 +132,10 @@ export async function cancelOpeningConfirmation(
     state: OpeningApplication['applyment_state'],
   ) => Promise<boolean>,
 ) {
-  const api = client.openingConfirmations
+  const api = client.apply4subject.applyment
   const order = { ...saved }
   const key = original(order)
-  const { authorize_state } = await api.getState({ sub_mchid: order.sub_mchid })
+  const { authorize_state } = await api.merchants.state({ sub_mchid: order.sub_mchid })
   if (authorize_state === 'AUTHORIZE_STATE_AUTHORIZED') throw new Error('门店已授权')
   const { applyment_state } = await review(client, order)
   if (applyment_state === 'APPLYMENT_STATE_CANCELED') return true

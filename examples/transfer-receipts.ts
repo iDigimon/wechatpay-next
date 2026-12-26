@@ -6,7 +6,7 @@ import { ConnectionError, TimeoutError, type Transfer, type WeChatPay } from 'we
  * 申请超时只按原单号查进度。回单有效期 90 天，下载地址 10 分钟后过期只需重查。
  */
 export async function saveTransferReceipt(
-  pay: WeChatPay,
+  client: WeChatPay,
   transfer: Transfer,
   firstAttempt: boolean,
   path: string,
@@ -14,7 +14,7 @@ export async function saveTransferReceipt(
   if (transfer.state !== 'SUCCESS' || !transfer.user_name?.trim())
     throw new Error('仅在原转账成功且已提供收款人姓名时申请回单')
   const { transfer_bill_no } = transfer
-  const receipts = pay.transfers.receipts
+  const receipts = client.fundApp.mchTransfer.elecSign
   if (firstAttempt) {
     try {
       const application = await receipts.apply({ transfer_bill_no })

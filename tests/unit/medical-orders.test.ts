@@ -522,7 +522,7 @@ test('医保整单与自费分项分别处理，医保侧退款按原始医保�
         },
       },
     })
-    const result = await pay.medical.orders.get({ mix_trade_no: order.mix_trade_no })
+    const result = await pay.medIns.orders.get({ mix_trade_no: order.mix_trade_no })
     assert.equal(medicalAction(result), action)
   }
   const record = {

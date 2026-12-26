@@ -4,7 +4,7 @@ import { test } from 'node:test'
 import { payWithGoldPlan } from '../../examples/gold-plan.js'
 import { invoiceMiniapp, prepareInvoiceTitle } from '../../examples/invoice-merchants.js'
 import * as sdk from '../../src/index.js'
-import { config, lines, routes } from '../helpers.js'
+import { config, contracts, lines, routes } from '../helpers.js'
 import { config as v2Config } from '../v2-helpers.js'
 
 // 一个编号只占一行。fields 是客户端各分支交付字段或每个文件的原始凭据字段并集。
@@ -35,7 +35,7 @@ function resolveEntry(page: Page) {
       ? sdk
       : parts[0] === 'v2' || parts[0] === 'examples'
         ? { v2, examples }
-        : parts[0] === 'ecommerce' && page.role === 'partner'
+        : parts.includes('ecommerce') && page.role === 'partner'
           ? clients.platform
           : clients[page.role]
   const result = parts.reduce<unknown>((target, key) => Reflect.get(target as object, key), base)
@@ -62,18 +62,28 @@ test('逐页核对 V3 调起与动态下载清单，补充页不重复计入原�
   }
 })
 
-function route(page: Page, entry: string) {
-  const id = (page.role === 'merchant' ? 'v3.' : 'v3.partner.') + entry
+function route(page: Page, operation: string) {
+  const id = (page.role === 'merchant' ? 'v3.' : 'v3.partner.') + operation
   const found = routes.find((r) => r.id === id && r.variant === 'default')
   assert(found?.success, page.id + ' ' + id)
   return found.success
 }
 
+// 下载凭据由稳定的操作 ID 标识，同一下载方法可能服务于多个资源路径。
+const downloadEntries = new Map([
+  ['bills', 'bill.download'],
+  ['ecommerce.bills', 'ecommerce.bill.download'],
+  ['invoice.files', 'newTaxControlFapiao.fapiaoApplications.fapiaoFiles.download'],
+  ['transfers.receipts', 'fundApp.mchTransfer.elecSign.download'],
+  ['transferBatches.receipts', 'transfer.billReceipt.download'],
+  ['marketing.favor.flows', 'marketing.favor.stocks.download'],
+])
+
 test('动态下载必须经匹配的申请或查询，不能直接使用复制的凭据', async () => {
   const seen = new Set<string>()
   for (const page of pages.filter((p) => p.via)) {
     const via = page.via!
-    assert(via.startsWith(page.entry.replace(/download$/, '')), page.id)
+    assert.equal(page.entry, downloadEntries.get(via.slice(0, via.lastIndexOf('.'))), page.id)
     const key = page.role + '.' + via
     const source = route(page, via)
     // 受理样例尚未签章，完成后的同类凭据见查询样例。
@@ -120,8 +130,11 @@ test('调起和展示按渠道核对交付字段，H5 与 Native 复用预支付
     const url = 'https://pay.weixin.qq.com/doc/v3/' + role + '/' + id + '.md'
     const expected = fields.toSorted()
     const check = (actual: object[]) => assert.deepEqual(union(actual), expected, url)
-    if (entry.endsWith('.h5') || entry.endsWith('.native')) check([route(page, entry)])
-    else if (entry === 'frontend.payment') {
+    if (entry.endsWith('.h5') || entry.endsWith('.native')) {
+      const op = contracts.find((item) => item.role === role && item.name === entry)
+      assert(op, entry)
+      check([route(page, op.id.replace(/^v3\.(?:partner\.)?/, ''))])
+    } else if (entry === 'frontend.payment') {
       const frontend: sdk.FrontendResource = clients[role].frontend
       const prepay_id = 'wx_test_prepay'
       if (variant.endsWith(' app')) {

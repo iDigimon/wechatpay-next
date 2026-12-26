@@ -13,13 +13,13 @@ declare const platform: PartnerClient
 declare const provider: PartnerClient
 declare const direct: WeChatPay
 
-const { create, get } = platform.ecommerce.cancellations
+const { create, get } = platform.ecommerce.account.applyCancelWithdraw
 const sub_mchid = '1900000109'
 const byOut = { out_request_no: 'P20261226001' }
 const byId = { applyment_id: 'X20261226001' }
 const base = { sub_mchid, ...byOut }
 const eligible: APIPromise<EcommerceCancellationEligibility> =
-  provider.ecommerce.cancellations.validateCancel({ sub_mchid })
+  provider.ecommerce.account.applyCancelWithdraw.validateCancel({ sub_mchid })
 const bank_account_info = {
   account_name: '李四',
   account_bank: '示例银行',
@@ -47,7 +47,7 @@ const requestId: string | undefined = (await submitted).applyment_id
 const result: APIPromise<EcommerceCancellation> = get(byOut)
 const sub: string = (await get(byId)).sub_mchid
 const state: EcommerceCancellation['cancel_state'] = (await result).cancel_state
-const { listSubMerchants } = platform.ecommerce.subjects
+const { subjectSubMerchants: listSubMerchants } = platform.ecommerce
 const subject: EcommerceSubjectListParams = {
   organization_type: 'SUBJECT_TYPE_INSTITUTIONS_CLONED',
   cert_number: 'TEST01',
@@ -60,7 +60,7 @@ const page: APIPromise<EcommerceSubjectList> = listSubMerchants({
 const sign: string = (await page).data[0]!.sign_time
 void [eligible, requestId, sub, state, sign]
 // @ts-expect-error 平台收付通接口只在合作伙伴客户端提供
-direct.ecommerce.cancellations.create(base)
+direct.ecommerce.account.applyCancelWithdraw.create(base)
 // @ts-expect-error 必填申请单号
 create({ sub_mchid })
 // @ts-expect-error 提现必须提交银行账户
@@ -80,7 +80,7 @@ get({ ...byOut, ...byId })
 // @ts-expect-error 注销进度查询不接受单个商户号
 get({ sub_mchid })
 // @ts-expect-error 资格接口只按子商户号查询
-provider.ecommerce.cancellations.validateCancel(byOut)
+provider.ecommerce.account.applyCancelWithdraw.validateCancel(byOut)
 // @ts-expect-error 主体证件号码必填
 listSubMerchants({ organization_type: 'SUBJECT_TYPE_ENTERPRISE' })
 // @ts-expect-error 事业单位类型使用接口声明的枚举

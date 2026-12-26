@@ -104,8 +104,14 @@ function mock(...responses: unknown[]) {
       },
     },
   })
-  const { cards, userCards, preAuthTokens, feeds, points, discountActivities } =
-    client.brand.members
+  const {
+    cards,
+    userCards,
+    preAuthTokens,
+    userFeeds: feeds,
+    userPoints: points,
+    memberDiscountActivities: discountActivities,
+  } = client.brand.partner.cardMember
   return {
     client,
     requests,
@@ -478,11 +484,11 @@ test('兑券以已核验的具体结果结转，允许后失败才回滚，断�
     steps.push(result)
   }
   await assert.rejects(
-    points.confirmExchange({ ...rejected, reject_reason: undefined } as never),
+    points.exchangeCoupon.confirm({ ...rejected, reject_reason: undefined } as never),
     RequestValidationError,
   )
   await assert.rejects(
-    points.confirmExchange({ ...accepted, reject_reason: 'no' } as never),
+    points.exchangeCoupon.confirm({ ...accepted, reject_reason: 'no' } as never),
     RequestValidationError,
   )
   await assert.rejects(settleExchange(client, accepted, deny, once), /重复/)
@@ -499,10 +505,13 @@ test('兑券以已核验的具体结果结转，允许后失败才回滚，断�
     { openid: 'other' },
   ])
     await assert.rejects(
-      mock({ ...success, ...bad }).points.confirmExchange(accepted),
+      mock({ ...success, ...bad }).points.exchangeCoupon.confirm(accepted),
       ResponseValidationError,
     )
-  await assert.rejects(mock(success).points.confirmExchange(rejected), ResponseValidationError)
+  await assert.rejects(
+    mock(success).points.exchangeCoupon.confirm(rejected),
+    ResponseValidationError,
+  )
 })
 test('活动玩法与券标识严格对应，有礼活动至少两轮且库存、时长和场景合法', async () => {
   const first = { product_coupon_id: 'P1', stock_id: 'S1' }

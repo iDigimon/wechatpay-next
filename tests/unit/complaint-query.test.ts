@@ -54,9 +54,9 @@ test('查询投诉按两种分页上限、真实日历日期和被诉商户身�
       return reply({})
     },
   }
-  const direct = new WeChatPay({ ...config, transport }).complaints
-  const partner = new PartnerClient({ ...config, transport }).complaints
-  for (const api of [direct, partner]) {
+  const direct = new WeChatPay({ ...config, transport }).merchantService
+  const partner = new PartnerClient({ ...config, transport }).merchantService
+  for (const { complaintsV2: api } of [direct, partner]) {
     for (const patch of [
       { limit: 0 },
       { limit: 51 },
@@ -90,14 +90,17 @@ test('查询投诉按两种分页上限、真实日历日期和被诉商户身�
       await assert.rejects(api.get({ ...id, ...patch } as never), RequestValidationError)
     }
   }
-  await assert.rejects(direct.list({ ...dates, ...child }), { field: 'complainted_mchid' })
-  await assert.rejects(partner.list({ ...dates, complainted_mchid: config.mchId }), {
+  await assert.rejects(direct.complaintsV2.list({ ...dates, ...child }), {
     field: 'complainted_mchid',
   })
-  const platform = new PartnerClient({ ...config, partnerType: 'platform', transport }).complaints
-  await assert.rejects(platform.list(dates), PermissionError)
-  await assert.rejects(platform.get(id), PermissionError)
-  await assert.rejects(platform.negotiationHistorys(id), PermissionError)
+  await assert.rejects(partner.complaintsV2.list({ ...dates, complainted_mchid: config.mchId }), {
+    field: 'complainted_mchid',
+  })
+  const platform = new PartnerClient({ ...config, partnerType: 'platform', transport })
+    .merchantService
+  await assert.rejects(platform.complaintsV2.list(dates), PermissionError)
+  await assert.rejects(platform.complaintsV2.get(id), PermissionError)
+  await assert.rejects(platform.complaintsV2.negotiationHistorys(id), PermissionError)
   assert.equal(sends, 0)
 })
 
@@ -125,8 +128,8 @@ test('列表和协商历史对 GET 查询串逐字节签名，伙伴可筛选子
     ...config,
     partnerType: 'clearing',
     transport,
-  }).complaints
-  await direct.complaints.list({ ...dates, complainted_mchid: config.mchId })
+  }).merchantService.complaintsV2
+  await direct.merchantService.complaintsV2.list({ ...dates, complainted_mchid: config.mchId })
   assert.deepEqual((await list(dates)).data, rows)
   await list({ ...dates, ...child, offset: 3, limit: 50 })
   assert.equal((await get(id)).complainted_mchid, child.complainted_mchid)
@@ -165,9 +168,9 @@ test('验签和整页身份核对后才解密联系方式，明文、错误密�
     },
     onRequest: (info: RequestDetails) => observed.push(info),
   }
-  const api = new PartnerClient(options).complaints
+  const api = new PartnerClient(options).merchantService
   answer = new Response(JSON.stringify(row))
-  await assert.rejects(api.get(id), SignatureError)
+  await assert.rejects(api.complaintsV2.get(id), SignatureError)
   for (const patch of [
     { complaint_id: 'other' },
     { sp_mchid: '2' },
@@ -177,24 +180,24 @@ test('验签和整页身份核对后才解密联系方式，明文、错误密�
     { complainted_mchid: config.mchId },
   ]) {
     answer = { ...row, ...patch }
-    await assert.rejects(api.get(id), ResponseValidationError)
+    await assert.rejects(api.complaintsV2.get(id), ResponseValidationError)
   }
   answer = { ...page, data: [row, { ...row, complaint_id: 'C2', complainted_mchid: '99' }] }
-  await assert.rejects(api.list({ ...dates, ...child }), ResponseValidationError)
+  await assert.rejects(api.complaintsV2.list({ ...dates, ...child }), ResponseValidationError)
   assert.equal(decrypt.mock.callCount(), 0)
   answer = {
     ...page,
     data: [row, { ...row, complaint_id: 'C2', payer_phone: encrypt('13800002222') }],
   }
   assert.deepEqual(
-    (await api.list({ ...dates, ...child })).data?.map((x) => x.payer_phone),
+    (await api.complaintsV2.list({ ...dates, ...child })).data?.map((x) => x.payer_phone),
     [phone, '13800002222'],
   )
   answer = row
-  assert.equal((await api.get(id)).payer_phone, phone)
-  const direct = new WeChatPay(options).complaints
+  assert.equal((await api.complaintsV2.get(id)).payer_phone, phone)
+  const direct = new WeChatPay(options).merchantService
   answer = { ...complaint, payer_phone: ciphertext }
-  assert.equal((await direct.get(id)).payer_phone, phone)
+  assert.equal((await direct.complaintsV2.get(id)).payer_phone, phone)
   for (const payer_phone of [
     phone,
     encrypt(phone, v.platformPublicKey),
@@ -203,7 +206,7 @@ test('验签和整页身份核对后才解密联系方式，明文、错误密�
   ]) {
     answer = { ...complaint, payer_phone }
     await assert.rejects(
-      direct.get(id),
+      direct.complaintsV2.get(id),
       (err) => err instanceof ResponseValidationError && !JSON.stringify(err).includes(payer_phone),
     )
   }
@@ -220,7 +223,7 @@ test('列表和历史的页码、条数、总数以及投诉单号与操作流�
         return reply(answer)
       },
     },
-  }).complaints
+  }).merchantService
   for (const patch of [
     { offset: 1 },
     { limit: 2 },
@@ -233,24 +236,30 @@ test('列表和历史的页码、条数、总数以及投诉单号与操作流�
     { complainted_mchid: '2' },
   ]) {
     answer = { ...page, data: [complaint], ...patch }
-    await assert.rejects(api.list({ ...dates, limit: 50 }), ResponseValidationError)
+    await assert.rejects(api.complaintsV2.list({ ...dates, limit: 50 }), ResponseValidationError)
     answer = { ...page, data: [entry], ...patch }
-    await assert.rejects(api.negotiationHistorys({ ...id, limit: 50 }), ResponseValidationError)
+    await assert.rejects(
+      api.complaintsV2.negotiationHistorys({ ...id, limit: 50 }),
+      ResponseValidationError,
+    )
   }
   for (const limit of [1, 50]) {
     answer = { ...page, limit, data: [complaint, complaint] }
-    await assert.rejects(api.list(dates), ResponseValidationError)
+    await assert.rejects(api.complaintsV2.list(dates), ResponseValidationError)
     answer = { ...page, limit, data: [entry, entry] }
-    await assert.rejects(api.negotiationHistorys(id), ResponseValidationError)
+    await assert.rejects(api.complaintsV2.negotiationHistorys(id), ResponseValidationError)
   }
   answer = { ...page, limit: 51 }
-  await assert.rejects(api.list(dates), ResponseValidationError)
+  await assert.rejects(api.complaintsV2.list(dates), ResponseValidationError)
   answer = { ...page, limit: 301 }
-  await assert.rejects(api.negotiationHistorys(id), ResponseValidationError)
+  await assert.rejects(api.complaintsV2.negotiationHistorys(id), ResponseValidationError)
   answer = { ...page, offset: 1, total_count: 1, data: [complaint] }
-  await assert.rejects(api.list({ ...dates, offset: 1 }), ResponseValidationError)
+  await assert.rejects(api.complaintsV2.list({ ...dates, offset: 1 }), ResponseValidationError)
   answer = { ...page, offset: 1000 }
-  assert.equal((await api.negotiationHistorys({ ...id, offset: 1000 })).data, undefined)
+  assert.equal(
+    (await api.complaintsV2.negotiationHistorys({ ...id, offset: 1000 })).data,
+    undefined,
+  )
 })
 
 test('投诉详情与列表同样核对金额、辅助信息、地理坐标和图片地址，保留未知状态', async () => {
@@ -262,7 +271,7 @@ test('投诉详情与列表同样核对金额、辅助信息、地理坐标和�
         return reply(value)
       },
     },
-  }).complaints
+  }).merchantService
   const location = (longitude: string, latitude: string) => ({
     type: 'SHARE_POWER_TYPE',
     share_power_info: {
@@ -296,9 +305,9 @@ test('投诉详情与列表同样核对金额、辅助信息、地理坐标和�
   ]) {
     const row = { ...complaint, ...patch }
     value = row
-    await assert.rejects(api.get(id), ResponseValidationError)
+    await assert.rejects(api.complaintsV2.get(id), ResponseValidationError)
     value = { ...page, data: [row] }
-    await assert.rejects(api.list(dates), ResponseValidationError)
+    await assert.rejects(api.complaintsV2.list(dates), ResponseValidationError)
   }
   value = {
     ...complaint,
@@ -315,7 +324,7 @@ test('投诉详情与列表同样核对金额、辅助信息、地理坐标和�
     is_agent_mode: true,
     extra: '保留',
   }
-  assert.deepEqual(await api.get(id), value)
+  assert.deepEqual(await api.complaintsV2.get(id), value)
 })
 
 test('协商历史区分单个凭证对象、即时服务消息和点击回复，检查动作内容及扩展字段', async () => {
@@ -327,7 +336,7 @@ test('协商历史区分单个凭证对象、即时服务消息和点击回复�
         return reply(value)
       },
     },
-  }).complaints
+  }).merchantService
   const send = {
     action_type: 'ACTION_TYPE_SEND_MESSAGE',
     message_info: { content: '我要继续咨询', custom_data: 'B1' },
@@ -373,10 +382,10 @@ test('协商历史区分单个凭证对象、即时服务消息和点击回复�
     click_message: { message_content: '继续', action_id: 'A', clicked_log_id: 'L001' },
   }
   value = { ...page, data: [message, click] }
-  assert.deepEqual(await api.negotiationHistorys(id), value)
+  assert.deepEqual(await api.complaintsV2.negotiationHistorys(id), value)
   // 旧协商记录可能只保留消息元数据，历史返回模型允许省略内容块。
   value = { ...page, data: [{ ...message, normal_message: { sender_identity: 'UNKNOWN' } }] }
-  assert.deepEqual(await api.negotiationHistorys(id), value)
+  assert.deepEqual(await api.complaintsV2.negotiationHistorys(id), value)
   for (const row of [
     { ...entry, complaint_id: 'other' },
     { ...entry, sp_mchid: 'other' },
@@ -401,7 +410,7 @@ test('协商历史区分单个凭证对象、即时服务消息和点击回复�
     ].map((block) => ({ ...message, normal_message: { blocks: [block] } })),
   ]) {
     value = { ...page, data: [row] }
-    await assert.rejects(api.negotiationHistorys(id), ResponseValidationError)
+    await assert.rejects(api.complaintsV2.negotiationHistorys(id), ResponseValidationError)
   }
 })
 

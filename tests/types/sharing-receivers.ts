@@ -8,7 +8,7 @@ import type {
   WeChatPay,
 } from 'wechatpay-next'
 
-declare const pay: WeChatPay
+declare const client: WeChatPay
 declare const partner: PartnerClient
 const merchant = { type: 'MERCHANT_ID', account: '190001001' } as const
 const person = { type: 'PERSONAL_OPENID', account: 'synthetic-openid' } as const
@@ -18,7 +18,7 @@ const owner = {
   sub_mchid: '1900000109',
 } as const
 const sub = { ...owner, sub_appid: 'wxSub' }
-const { add, delete: remove } = pay.profitSharing.receivers
+const { add, delete: remove } = client.profitSharing.receivers
 const supplier: ProfitSharingReceiverAddParams = {
   ...merchant,
   name: '测试供应商',

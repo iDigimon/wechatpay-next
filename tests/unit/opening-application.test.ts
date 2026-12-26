@@ -46,7 +46,7 @@ function setup(role: PartnerType = 'channel', response?: Response | Error) {
       },
     },
   })
-  return { create: pay.openingConfirmations.create, requests, records }
+  return { create: pay.apply4subject.applyment.create, requests, records }
 }
 
 function edited(variant: string, fields: Record<string, unknown>) {

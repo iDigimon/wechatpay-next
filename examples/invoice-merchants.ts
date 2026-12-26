@@ -7,7 +7,7 @@ import type {
 
 // 先保存 invite_code 与目标商户。调用会生成邀请，不对结果不明的请求重新生成。
 export function inviteMerchant(client: PartnerClient, sub_mchid: string, invite_code: string) {
-  return client.invoice.merchants.getInviteUrl({
+  return client.newTaxControlFapiao.fapiaoMerchant.getSpInviteUrl({
     operation_type: 'AUTH_BINDING',
     fapiao_mode: ['TENCENT_DIGITAL_TAX'],
     fapiao_ability_type_list: ['BASE_ABILITY'],
@@ -24,8 +24,8 @@ export async function checkMerchant(
   start: string,
   end: string,
 ) {
-  const { merchants } = client.invoice
-  const page = await merchants.listInvited({
+  const { fapiaoMerchant: merchants } = client.newTaxControlFapiao
+  const page = await merchants.listSpInviteMchInfo({
     query_time_start: start,
     query_time_end: end,
     offset: 0,
@@ -34,7 +34,9 @@ export async function checkMerchant(
     mch_invite_status: 'MCH_INVITE_SUCC',
   })
   if (!page.mch_invite_result_list?.some((item) => item.sub_mchid === expected)) return
-  const { digital_tax_mode: mode } = await merchants.checkStatus({ sub_mchid: expected })
+  const { digital_tax_mode: mode } = await client.newTaxControlFapiao.merchant.checkStatus({
+    sub_mchid: expected,
+  })
   if (
     mode?.status === 'ENABLED' &&
     mode.ability_info?.some((x) => x.type === 'BASE_ABILITY' && x.status === 'AUTHORIZED')
@@ -50,7 +52,7 @@ export function createTemplate(
   card_appid: string,
   payee_name: string,
 ) {
-  return client.invoice.templates.create({
+  return client.newTaxControlFapiao.cardTemplate.create({
     sub_mchid,
     card_appid,
     card_template_information: { payee_name },
@@ -58,7 +60,7 @@ export function createTemplate(
 }
 
 export function setInvoiceCallback(client: PartnerClient, sub_mchid: string, callback_url: string) {
-  return client.invoice.merchants.developmentConfig({
+  return client.newTaxControlFapiao.merchant.developmentConfig({
     sub_mch_code: sub_mchid,
     callback_url,
     show_fapiao_cell: true,
@@ -67,7 +69,7 @@ export function setInvoiceCallback(client: PartnerClient, sub_mchid: string, cal
 
 // 非微信支付场景。应用保存申请单和用户映射，只把跳转信息交给该用户。
 export function requestTitle(client: PartnerClient, input: InvoiceTitleUrlParams) {
-  return client.invoice.titles.titleUrl(input)
+  return client.newTaxControlFapiao.userTitle.titleUrl(input)
 }
 
 /**
@@ -108,5 +110,9 @@ export async function prepareInvoiceTitle(client: PartnerClient, input: InvoiceT
 
 // 收到用户填写完成通知并核实归属后再调用。抬头包含个人资料，勿直接记录。
 export function readTitle(client: PartnerClient, sub_mchid: string, fapiao_apply_id: string) {
-  return client.invoice.titles.get({ sub_mchid, fapiao_apply_id, scene: 'WITHOUT_WECHATPAY' })
+  return client.newTaxControlFapiao.userTitle.get({
+    sub_mchid,
+    fapiao_apply_id,
+    scene: 'WITHOUT_WECHATPAY',
+  })
 }

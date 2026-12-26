@@ -51,12 +51,15 @@ export async function schedulePlan(
     throw new Error('投放条件超出批次限制')
   if (!(await reserve(structuredClone(request))))
     throw new Error('计划已提交或投放时间不符合批次限制')
-  return (await client.marketing.deliveryPlans.create(request)).plan
+  return (await client.marketing.partner.deliveryPlan.deliveryPlans.create(request)).plan
 }
 
 // 收到审核或计划状态变更时，用本地计划记录找到品牌再查询。查询不到不代表可以重建。
 export async function findPlan(client: PartnerClient, brand_id: string, plan_id: string) {
-  const page = await client.marketing.deliveryPlans.list({ brand_id, plan_id })
+  const page = await client.marketing.partner.deliveryPlan.deliveryPlans.deliveryPlans({
+    brand_id,
+    plan_id,
+  })
   return page.plan_list?.find((p) => p.plan_id === plan_id)
 }
 
@@ -85,5 +88,5 @@ export async function revisePlan(
     throw new Error('只能延长投放时间')
   // 事务中对照最新版本、审批、库存及在途投放。改名会触发重新审核。
   if (!(await reserve(structuredClone(request)))) throw new Error('变更待核实')
-  return (await client.marketing.deliveryPlans.update(request)).plan
+  return (await client.marketing.partner.deliveryPlan.deliveryPlans.update(request)).plan
 }

@@ -25,13 +25,16 @@ const filter: ComplaintListParams = {
   complainted_mchid: '1900000109',
 }
 const paging: ComplaintHistoryParams = { ...id, limit: 300, offset: 0 }
-const all: APIPromise<PartnerComplaintList> = partner.complaints.list(dates)
-const list: APIPromise<ComplaintList> = direct.complaints.list(dates)
-const childList: APIPromise<PartnerComplaintList> = partner.complaints.list(filter)
-const get: APIPromise<Complaint> = direct.complaints.get(id)
-const childGet: APIPromise<PartnerComplaint> = partner.complaints.get(id)
-const history: APIPromise<ComplaintHistory> = direct.complaints.negotiationHistorys(id)
-const partnerHistory: APIPromise<ComplaintHistory> = partner.complaints.negotiationHistorys(paging)
+const all: APIPromise<PartnerComplaintList> = partner.merchantService.complaintsV2.list(dates)
+const list: APIPromise<ComplaintList> = direct.merchantService.complaintsV2.list(dates)
+const childList: APIPromise<PartnerComplaintList> =
+  partner.merchantService.complaintsV2.list(filter)
+const get: APIPromise<Complaint> = direct.merchantService.complaintsV2.get(id)
+const childGet: APIPromise<PartnerComplaint> = partner.merchantService.complaintsV2.get(id)
+const history: APIPromise<ComplaintHistory> =
+  direct.merchantService.complaintsV2.negotiationHistorys(id)
+const partnerHistory: APIPromise<ComplaintHistory> =
+  partner.merchantService.complaintsV2.negotiationHistorys(paging)
 const blocks: ComplaintHistoryBlock[] | undefined = (await partnerHistory).data?.[0]?.normal_message
   ?.blocks
 const phone: string | undefined = (await get).payer_phone
@@ -46,21 +49,21 @@ void [blocks, owner, children, refund, log, phone, address]
 const directChild: string = (await get).complainted_mchid
 void directChild
 // @ts-expect-error 投诉发生日期范围均为必填
-direct.complaints.list({ begin_date: dates.begin_date })
+direct.merchantService.complaintsV2.list({ begin_date: dates.begin_date })
 // @ts-expect-error 分页参数必须为数字
-partner.complaints.list({ ...dates, offset: '0' })
+partner.merchantService.complaintsV2.list({ ...dates, offset: '0' })
 // @ts-expect-error 伙伴列表按 complainted_mchid 过滤
-partner.complaints.list({ ...dates, sub_mchid: '1' })
+partner.merchantService.complaintsV2.list({ ...dates, sub_mchid: '1' })
 // @ts-expect-error 传 undefined 意外将过滤查询扩大为全量
-partner.complaints.list({ ...dates, complainted_mchid: undefined })
+partner.merchantService.complaintsV2.list({ ...dates, complainted_mchid: undefined })
 // @ts-expect-error 单号不能转换为数字
-partner.complaints.get({ complaint_id: 1 })
+partner.merchantService.complaintsV2.get({ complaint_id: 1 })
 // @ts-expect-error 查询详情只接受投诉单号
-partner.complaints.get({ ...id, complainted_mchid: '1' })
+partner.merchantService.complaintsV2.get({ ...id, complainted_mchid: '1' })
 // @ts-expect-error 历史请求不可混入日期
-direct.complaints.negotiationHistorys({ ...id, begin_date: dates.begin_date })
+direct.merchantService.complaintsV2.negotiationHistorys({ ...id, begin_date: dates.begin_date })
 // @ts-expect-error 协商历史必须传投诉单号
-partner.complaints.negotiationHistorys({ offset: 10 })
+partner.merchantService.complaintsV2.negotiationHistorys({ offset: 10 })
 scanComplaintIds({ kind: 'merchant', client: direct }, dates)
 loadComplaintThread(
   { kind: 'partner', client: partner, complainted_mchid: '1900000109' },

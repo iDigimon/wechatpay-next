@@ -19,59 +19,47 @@ export class WeChatPay {
     this.#merchant = new Merchant(options)
     this.#resources = new Resources(new Executor(options, this.#merchant))
   }
-  /** Native、JSAPI、APP 和 H5 下单。 */
-  get transaction() {
-    return this.#resources.transaction
+  /** Native、JSAPI、APP 和 H5 下单、查单与关单。 */
+  get pay() {
+    return this.#resources.pay
   }
-  /** 按微信支付订单号或商户订单号查单，也可按商户订单号关单。 */
-  get transactions() {
-    return this.#resources.transactions
+  /** 境内退款，含异常退款处理和支付分、高速、停车专用退款。 */
+  get refund() {
+    return this.#resources.refund
   }
-  /** 境内退款申请、单笔查询和异常退款处理。 */
-  get refunds() {
-    return this.#resources.refunds
-  }
-  /** 医保自费混合下单、双号查询和医保侧退款成功同步。 */
-  get medical() {
-    return this.#resources.medical
-  }
-  /** 支付分服务订单，使用实际扣款交易号申请退款。 */
-  get payScore() {
-    return this.#resources.payScore
-  }
-  /** 高速手机免密签约、代扣与退款。 */
-  get mobilePlus() {
-    return this.#resources.mobilePlus
-  }
-  /** 支付分停车入场、扣费和退款。 */
-  get parking() {
-    return this.#resources.parking
-  }
-  /** Native、JSAPI、APP 和 H5 合单下单。 */
-  get combineTransaction() {
-    return this.#resources.combineTransaction
-  }
-  /** 按合单商户订单号查单，使用 close 关闭未支付合单。 */
+  /** 合单下单、查单和关单。 */
   get combineTransactions() {
     return this.#resources.combineTransactions
   }
-  /** 分账、解冻、回退及接收方管理。申请分账账单使用 bills.profitSharing。 */
+  /** 申请交易与资金账单，下载已验签的账单。 */
+  get bill() {
+    return this.#resources.bill
+  }
+  /** 测试签名、验签和敏感字段加解密。 */
+  get security() {
+    return this.#resources.security
+  }
+  /** 显式下载平台证书，不修改信任配置。 */
+  get certificates() {
+    return this.#resources.certificates
+  }
+  /** 分账、解冻、接收方、回退与分账账单。 */
   get profitSharing() {
     return this.#resources.profitSharing
   }
-  /** 旧版商家转账到零钱。仅限存量商户，按原批次和明细单号查询。 */
-  get transferBatches() {
-    return this.#resources.transferBatches
+  /** 商家转账、用户授权和电子回单。 */
+  get fundApp() {
+    return this.#resources.fundApp
   }
-  /** 商家转账、用户授权及电子回单，仅限普通商户。 */
-  get transfers() {
-    return this.#resources.transfers
+  /** 消费者投诉、协商历史、回复、通知地址和图片。 */
+  get merchantService() {
+    return this.#resources.merchantService
   }
   /** 直连商户使用 API v3 发送委托代扣预扣费通知。 */
   get papay() {
     return this.#resources.papay
   }
-  /** 营销图片、代金券、商家券及委托营销。 */
+  /** 代金券、商家券、委托营销、会员卡与存量支付有礼。 */
   get marketing() {
     return this.#resources.marketing
   }
@@ -83,21 +71,29 @@ export class WeChatPay {
   get smartGuide() {
     return this.#resources.smartGuide
   }
-  /** 消费者投诉、协商历史、回复、通知地址和图片凭证。 */
-  get complaints() {
-    return this.#resources.complaints
+  /** 支付分服务订单。 */
+  get payScore() {
+    return this.#resources.payScore
   }
-  /** 申请并下载本客户端的账单。 */
-  get bills() {
-    return this.#resources.bills
+  /** 高速手机免密签约和扣费。 */
+  get mobilePlus() {
+    return this.#resources.mobilePlus
   }
-  /** 测试签名、验签和敏感字段加解密。 */
-  get security() {
-    return this.#resources.security
+  /** 停车入场、服务查询和停车费扣款。 */
+  get vehicle() {
+    return this.#resources.vehicle
   }
-  /** 显式下载平台证书，不修改信任配置。 */
-  get certificates() {
-    return this.#resources.certificates
+  /** 医保自费混合下单、查询和退款结果同步。 */
+  get medIns() {
+    return this.#resources.medIns
+  }
+  /** 旧版商家转账到零钱和批次回单，仅限存量商户。 */
+  get transfer() {
+    return this.#resources.transfer
+  }
+  /** 旧版商家转账到零钱的明细回单。 */
+  get transferDetail() {
+    return this.#resources.transferDetail
   }
   /** 生成调起支付的签名参数，以及商家转账收款和授权的调起参数。 */
   get frontend(): MerchantFrontend {
@@ -119,79 +115,79 @@ export class PartnerClient {
     this.#merchant = new Merchant(options, 'partner', options?.partnerType)
     this.#resources = new PartnerResources(new Executor(options, this.#merchant))
   }
-  /** 品牌入驻、名片、门店、产品权限、连锁分账与会员卡。仅普通服务商。 */
-  get brand() {
-    return this.#resources.brand
+  /** 代子商户下单、查单和关单。平台收付通使用 pay.partner.transactions.ecommerce。 */
+  get pay() {
+    return this.#resources.pay
   }
-  /** 上传进件用的图片、PDF 和视频。 */
-  get media() {
-    return this.#resources.media
+  /** 境内退款，含异常退款处理和支付分、高速、停车专用退款。 */
+  get refund() {
+    return this.#resources.refund
   }
-  /** 平台收付通商户管理、支付、分账、补差、退款、账户、提现、账单与资金出境。按接口校验 partnerType。 */
-  get ecommerce() {
-    return this.#resources.ecommerce
-  }
-  /** 特约商户进件、结算账户、管控和身份核实。 */
-  get subMerchants() {
-    return this.#resources.subMerchants
-  }
-  /** 商户开户意愿确认。仅渠道商、银行、支付机构可调用，凭据须属于签名方。 */
-  get openingConfirmations() {
-    return this.#resources.openingConfirmations
-  }
-  /** 查询或关闭旧版商户平台处置通知。新接入请使用合作伙伴订阅。 */
-  get legacyViolationCallbacks() {
-    return this.#resources.legacyViolationCallbacks
-  }
-  /** 普通服务商微信电子发票。覆盖商户接入、开票、冲红、插卡和文件。 */
-  get invoice() {
-    return this.#resources.invoice
-  }
-  /** 查询开户银行与支行。 */
-  get banks() {
-    return this.#resources.banks
-  }
-  /** 代子商户进行 Native、JSAPI、APP 和 H5 下单。 */
-  get transaction() {
-    return this.#resources.transaction
-  }
-  /** 按微信支付订单号或商户订单号查单，也可按商户订单号关单。 */
-  get transactions() {
-    return this.#resources.transactions
-  }
-  /** 代子商户申请、查询及处理异常退款。 */
-  get refunds() {
-    return this.#resources.refunds
-  }
-  /** 医保自费混合下单、双号查询和医保侧退款成功同步。 */
-  get medical() {
-    return this.#resources.medical
-  }
-  /** 支付分服务订单，使用实际扣款交易号申请退款。 */
-  get payScore() {
-    return this.#resources.payScore
-  }
-  /** 高速手机免密签约、代扣与退款。 */
-  get mobilePlus() {
-    return this.#resources.mobilePlus
-  }
-  /** 支付分停车入场、扣费、退款，以及停车缴费服务商与平台的停车提醒。 */
-  get parking() {
-    return this.#resources.parking
-  }
-  /** Native、JSAPI、APP 和 H5 合单下单。 */
-  get combineTransaction() {
-    return this.#resources.combineTransaction
-  }
-  /** 按合单商户订单号查单，使用 close 关闭未支付合单。 */
+  /** 合单下单、查单和关单。 */
   get combineTransactions() {
     return this.#resources.combineTransactions
   }
-  /** 分账、解冻、回退及接收方管理。申请分账账单使用 bills.profitSharing。 */
+  /** 申请交易与资金账单，下载已验签的账单。 */
+  get bill() {
+    return this.#resources.bill
+  }
+  /** 测试签名、验签和敏感字段加解密。 */
+  get security() {
+    return this.#resources.security
+  }
+  /** 显式下载平台证书，不修改信任配置。 */
+  get certificates() {
+    return this.#resources.certificates
+  }
+  /** 分账、解冻、接收方、回退与分账账单。 */
   get profitSharing() {
     return this.#resources.profitSharing
   }
-  /** 营销图片、代金券、商家券、委托营销、点金、投放计划与商品券。 */
+  /** 进件资料上传、平台余额与提现。 */
+  get merchant() {
+    return this.#resources.merchant
+  }
+  /** 长期不动商户身份核实。 */
+  get compliance() {
+    return this.#resources.compliance
+  }
+  /** 查询开户银行与支行。 */
+  get capital() {
+    return this.#resources.capital
+  }
+  /** 特约商户进件与进度查询。 */
+  get applyment4sub() {
+    return this.#resources.applyment4sub
+  }
+  /** 特约商户结算账户管理。 */
+  get apply4sub() {
+    return this.#resources.apply4sub
+  }
+  /** 查询商户管控状态。 */
+  get mchOperationManage() {
+    return this.#resources.mchOperationManage
+  }
+  /** 消费者投诉、协商历史、回复、通知地址和图片。 */
+  get merchantService() {
+    return this.#resources.merchantService
+  }
+  /** 平台收付通进件、注销、分账、退款、资金与账单。 */
+  get ecommerce() {
+    return this.#resources.ecommerce
+  }
+  /** 二级商户主体变更。 */
+  get mchAlterApply() {
+    return this.#resources.mchAlterApply
+  }
+  /** 平台日终余额提现。 */
+  get platSolution() {
+    return this.#resources.platSolution
+  }
+  /** 资金出境与账单下载。 */
+  get fundsToOversea() {
+    return this.#resources.fundsToOversea
+  }
+  /** 代金券、商家券、委托营销、会员卡、支付有礼、商品券与投放计划。 */
   get marketing() {
     return this.#resources.marketing
   }
@@ -203,21 +199,53 @@ export class PartnerClient {
   get smartGuide() {
     return this.#resources.smartGuide
   }
-  /** 消费者投诉、协商历史、回复、通知地址和图片凭证。 */
-  get complaints() {
-    return this.#resources.complaints
+  /** 品牌进件、名片、门店、会员和分账。 */
+  get brand() {
+    return this.#resources.brand
   }
-  /** 申请并下载本客户端的账单。 */
-  get bills() {
-    return this.#resources.bills
+  /** 查询品牌产品权限。 */
+  get brandBasic() {
+    return this.#resources.brandBasic
   }
-  /** 测试签名、验签和敏感字段加解密。 */
-  get security() {
-    return this.#resources.security
+  /** 点金计划商户配置。 */
+  get goldPlan() {
+    return this.#resources.goldPlan
   }
-  /** 显式下载平台证书，不修改信任配置。 */
-  get certificates() {
-    return this.#resources.certificates
+  /** 支付分服务订单。 */
+  get payScore() {
+    return this.#resources.payScore
+  }
+  /** 高速手机免密签约和扣费。 */
+  get mobilePlus() {
+    return this.#resources.mobilePlus
+  }
+  /** 停车入场、服务查询和停车费扣款。 */
+  get vehicle() {
+    return this.#resources.vehicle
+  }
+  /** 停车提醒申请、事件和停车费查询。 */
+  get parking() {
+    return this.#resources.parking
+  }
+  /** 医保自费混合下单、查询和退款结果同步。 */
+  get medIns() {
+    return this.#resources.medIns
+  }
+  /** 微信电子发票商户接入、开票、冲红、插卡和文件。 */
+  get newTaxControlFapiao() {
+    return this.#resources.newTaxControlFapiao
+  }
+  /** 查询或关闭旧版处置通知地址。 */
+  get merchantRiskManage() {
+    return this.#resources.merchantRiskManage
+  }
+  /** 旧版注销提现流程。 */
+  get mchOperate() {
+    return this.#resources.mchOperate
+  }
+  /** 商户开户意愿确认。 */
+  get apply4subject() {
+    return this.#resources.apply4subject
   }
   /** 使用服务商私钥为实际调起支付的应用生成签名参数。 */
   get frontend(): FrontendResource<PartnerPaymentParams> {

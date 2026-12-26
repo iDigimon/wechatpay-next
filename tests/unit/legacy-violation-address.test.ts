@@ -45,28 +45,31 @@ function fake(results: (Response | 'disconnect')[], partnerType: PartnerType = '
 }
 
 test('旧处置通知仅保留查询和删除，四种身份均能发送空正文，另外两种身份发出请求前被拒绝', async () => {
-  assert(!('legacyViolationCallbacks' in new WeChatPay(config)))
+  assert(!('merchantRiskManage' in new WeChatPay(config)))
   for (const role of ['service_provider', 'bank', 'channel', 'payment_institution'] as const) {
     const { client, calls } = fake([configured(), reply(null, 204)], role)
-    const api = client.legacyViolationCallbacks
+    const api = client.merchantRiskManage.violationNotifications
     for (const key of ['create', 'set', 'update', 'modify']) assert(!(key in api))
-    const { get, remove } = api
+    const { get, delete: remove } = api
     assert.equal((await get({})).notify_url, expectedUrl)
     assert.equal((await remove({}).withResponse()).response.status, 204)
     assert.deepEqual(calls, ['GET', 'DELETE'])
   }
   for (const role of ['platform', 'clearing'] as const) {
     const { client, calls } = fake([], role)
-    await assert.rejects(client.legacyViolationCallbacks.get({}), PermissionError)
-    await assert.rejects(client.legacyViolationCallbacks.remove({}), PermissionError)
+    await assert.rejects(client.merchantRiskManage.violationNotifications.get({}), PermissionError)
+    await assert.rejects(
+      client.merchantRiskManage.violationNotifications.delete({}),
+      PermissionError,
+    )
     assert.deepEqual(calls, [])
   }
 })
 test('地址只读应答允许未设置、专线 HTTP 和扩展，拒绝错误身份、查询串和回调注入', async () => {
   const { client, calls } = fake([])
   for (const method of [
-    client.legacyViolationCallbacks.get,
-    client.legacyViolationCallbacks.remove,
+    client.merchantRiskManage.violationNotifications.get,
+    client.merchantRiskManage.violationNotifications.delete,
   ]) {
     for (const bad of [
       { notify_url: expectedUrl },
@@ -83,7 +86,10 @@ test('地址只读应答允许未设置、专线 HTTP 和扩展，拒绝错误�
     { notify_url: 'http://10.1.2.3/notify', future: 'new' },
     { notify_url: expectedUrl, sp_mchid: config.mchId },
   ])
-    assert.deepEqual(await fake([reply(value)]).client.legacyViolationCallbacks.get({}), value)
+    assert.deepEqual(
+      await fake([reply(value)]).client.merchantRiskManage.violationNotifications.get({}),
+      value,
+    )
   for (const bad of [
     ...[
       '',
@@ -102,7 +108,7 @@ test('地址只读应答允许未设置、专线 HTTP 和扩展，拒绝错误�
     { sub_appid: 'wxOther' },
   ])
     await assert.rejects(
-      fake([reply(bad)]).client.legacyViolationCallbacks.get({}),
+      fake([reply(bad)]).client.merchantRiskManage.violationNotifications.get({}),
       ResponseValidationError,
     )
 })

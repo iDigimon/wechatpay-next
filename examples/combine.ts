@@ -8,24 +8,24 @@ import type { EventMap } from 'wechatpay-next/callbacks'
 
 /** 合单 APP 调起使用合单发起方的应用和商户号。先持久化合单及全部商品单。 */
 export async function partnerCombineApp<A extends AppPlatform>(
-  pay: PartnerClient,
+  client: PartnerClient,
   order: PartnerCombineAppPrepayParams,
   platform: A,
 ) {
-  const { prepay_id } = await pay.combineTransaction.app(order)
-  return pay.frontend.payment({ channel: 'app', platform, prepay_id })
+  const { prepay_id } = await client.combineTransactions.app(order)
+  return client.frontend.payment({ channel: 'app', platform, prepay_id })
 }
 
 /** 服务商使用子商户小程序的 OpenID 时，调起使用同一子商户的 AppID。 */
 export async function partnerCombineMiniapp(
-  pay: PartnerClient,
+  client: PartnerClient,
   order: PartnerCombineJsapiPrepayParams,
 ) {
   const sub_appid = order.combine_payer_info.sub_openid
     ? order.sub_orders.find((item) => item.sub_appid)?.sub_appid
     : undefined
-  const { prepay_id } = await pay.combineTransaction.jsapi(order)
-  return pay.frontend.payment({
+  const { prepay_id } = await client.combineTransactions.jsapi(order)
+  return client.frontend.payment({
     channel: 'miniapp',
     prepay_id,
     ...(sub_appid ? { sub_appid } : {}),

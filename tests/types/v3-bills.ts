@@ -3,9 +3,9 @@ import type {
   Bill,
   BillPart,
   BillDownloadOptions,
-  BillsResource,
+  BillResource,
   FundFlowBillParams,
-  PartnerBillsResource,
+  PartnerBillResource,
   PartnerClient,
   PartnerTradeBillParams,
   SubMerchantBill,
@@ -18,8 +18,8 @@ declare const merchant: WeChatPay
 declare const partner: PartnerClient
 declare const bill: Bill
 declare const parts: SubMerchantBill
-const direct: BillsResource = merchant.bills
-const service: PartnerBillsResource = partner.bills
+const direct: BillResource = merchant.bill
+const service: PartnerBillResource = partner.bill
 const date = { bill_date: '2026-12-24' }
 const normal: TradeBillParams = { ...date, bill_type: 'ALL', tar_type: 'GZIP' }
 const trade: PartnerTradeBillParams = { ...normal, sub_mchid: '1910000001' }

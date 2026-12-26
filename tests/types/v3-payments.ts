@@ -12,7 +12,7 @@ import type {
 } from 'wechatpay-next/callbacks'
 import { receive, type Repository } from '../../examples/notifications.js'
 
-declare const pay: WeChatPay
+declare const client: WeChatPay
 declare const partner: PartnerClient
 declare const notifications: Notifications
 declare const store: Repository
@@ -25,9 +25,9 @@ const params = {
   out_refund_no: 'RETURN01',
   amount: { refund: 2, total: 5, currency: 'CNY' },
 } as const
-partner.refunds.create({ ...params, sub_mchid: '123', funds_account: 'PREPAID' })
+partner.refund.domestic.refunds.create({ ...params, sub_mchid: '123', funds_account: 'PREPAID' })
 // @ts-expect-error PREPAID 仅适用于服务商预付订单
-pay.refunds.create({ ...params, funds_account: 'PREPAID' })
+client.refund.domestic.refunds.create({ ...params, funds_account: 'PREPAID' })
 const matched: boolean = matchesRefundAmount(params.amount, refund.amount)
 void matched
 

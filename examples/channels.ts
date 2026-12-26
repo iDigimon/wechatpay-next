@@ -8,38 +8,38 @@ import type {
   WeChatPay,
 } from 'wechatpay-next'
 
-/** 先保存本地订单。APP 下单超时时保留原单号，调用 pay.transactions({ out_trade_no }) 确认结果。 */
+/** 先保存本地订单。APP 下单超时时保留原单号，调用 client.pay.transactions({ out_trade_no }) 确认结果。 */
 export async function app<A extends AppPlatform>(
-  pay: WeChatPay,
+  client: WeChatPay,
   order: AppPrepayParams,
   platform: A,
 ) {
-  const { prepay_id } = await pay.transaction.app(order)
-  return pay.frontend.payment({ channel: 'app', prepay_id, platform })
+  const { prepay_id } = await client.pay.transactions.app(order)
+  return client.frontend.payment({ channel: 'app', prepay_id, platform })
 }
 
 /** 下单和调起必须使用同一应用，子商户身份从已授权的本地订单读取。 */
 export async function partnerApp<A extends AppPlatform>(
-  pay: PartnerClient,
+  client: PartnerClient,
   order: PartnerAppPrepayParams,
   platform: A,
 ) {
   const { sub_appid, sub_mchid } = order
-  const { prepay_id } = await pay.transaction.app(order)
+  const { prepay_id } = await client.pay.partner.transactions.app(order)
   const identity = sub_appid === undefined ? {} : { sub_appid, sub_mchid }
-  return pay.frontend.payment({ channel: 'app', prepay_id, platform, ...identity })
+  return client.frontend.payment({ channel: 'app', prepay_id, platform, ...identity })
 }
 
 /** 替换为已配置的商户域名。回跳地址由服务端指定，避免开放重定向。 */
-export async function h5(pay: WeChatPay, order: H5PrepayParams) {
-  const { h5_url } = await pay.transaction.h5(order)
+export async function h5(client: WeChatPay, order: H5PrepayParams) {
+  const { h5_url } = await client.pay.transactions.h5(order)
   const returnPage = 'https://merchant.example/orders/result'
   return h5_url + '&redirect_url=' + encodeURIComponent(returnPage)
 }
 
 /** 回跳只触发查单。使用当前用户的本地订单，核对交易归属和金额后再幂等入账。 */
-export function checkAfterRedirect(pay: WeChatPay, out_trade_no: string) {
-  return pay.transactions({ out_trade_no })
+export function checkAfterRedirect(client: WeChatPay, out_trade_no: string) {
+  return client.pay.transactions({ out_trade_no })
 }
 
 /**

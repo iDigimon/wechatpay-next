@@ -50,7 +50,7 @@ export class ExampleSubjectChange {
 
   /** 若未返回单号或单号超过查询路径的 32 字符上限，按商户号与原业务编号补查。 */
   async check() {
-    const { get } = this.partner.ecommerce.subjectChanges
+    const { get } = this.partner.mchAlterApply.mchSubjectAlterApplyment
     const row = await get(
       this.#applyId && this.#applyId.length <= 32 ? { apply_id: this.#applyId } : this.#key,
     )
@@ -78,7 +78,9 @@ export class ExampleSubjectChange {
       throw new Error('已有主体变更申请，请补查原单')
     this.#submitted = true
     try {
-      this.#applyId = (await this.partner.ecommerce.subjectChanges.create(input)).apply_id
+      this.#applyId = (
+        await this.partner.mchAlterApply.mchSubjectAlterApplyment.create(input)
+      ).apply_id
     } catch (error) {
       if (!uncertain(error)) throw error
     }
@@ -100,8 +102,11 @@ export class ExampleSubjectChange {
     this.#revokeAttempted = true
     let result: 'SUCCESS' | 'FAIL' | 'UNKNOWN'
     try {
-      result = (await this.partner.ecommerce.subjectChanges.revoke({ apply_id: current.apply_id }))
-        .result
+      result = (
+        await this.partner.mchAlterApply.mchSubjectAlterApplyment.revoke({
+          apply_id: current.apply_id,
+        })
+      ).result
     } catch (error) {
       if (!uncertain(error)) throw error
       result = 'UNKNOWN'

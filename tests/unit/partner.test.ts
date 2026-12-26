@@ -29,11 +29,14 @@ test('签名前拒绝跨身份请求、缺少子商户、覆盖配置和无效�
   const executor = new Executor({ ...config, transport: { send } }, merchant)
   const partner = new PartnerResources(executor)
   const direct = new WeChatPay({ ...config, transport: { send } })
-  await assert.rejects(executor.request('transactions', query), PermissionError)
+  await assert.rejects(executor.request('pay.transactions', query), PermissionError)
   for (const row of partnerRoutes) {
     const { sub_mchid: _id, ...params } = row.params
     await assert.rejects(run(partner, row.id, params), { field: 'sub_mchid' })
-    await assert.rejects(run(direct, row.id, row.params), RequestValidationError)
+    await assert.rejects(
+      run(direct, row.id.replace('v3.partner.', 'v3.'), row.params),
+      RequestValidationError,
+    )
     for (const patch of [
       { sp_mchid: '1' },
       { mchid: '2' },
@@ -54,12 +57,15 @@ test('签名前拒绝跨身份请求、缺少子商户、覆盖配置和无效�
     { sub_appid: 'wx\ninvalid' },
   ]) {
     await assert.rejects(
-      partner.transaction.jsapi({ ...jsapi.params, ...patch } as never),
+      partner.pay.partner.transactions.jsapi({ ...jsapi.params, ...patch } as never),
       RequestValidationError,
     )
   }
   await assert.rejects(
-    partner.transaction.jsapi({ ...jsapi.params, payer: { sub_openid: 'sub' } } as never),
+    partner.pay.partner.transactions.jsapi({
+      ...jsapi.params,
+      payer: { sub_openid: 'sub' },
+    } as never),
     {
       field: 'sub_appid',
       code: 'invalid_combination',
@@ -70,7 +76,7 @@ test('签名前拒绝跨身份请求、缺少子商户、覆盖配置和无效�
     { total: 20, refund: 10, currency: 'CNY', from: [{ account: 'AVAILABLE', amount: 9 }] },
   ]) {
     await assert.rejects(
-      partner.refunds.create({ ...refund.params, amount } as never),
+      partner.refund.domestic.refunds.create({ ...refund.params, amount } as never),
       RequestValidationError,
     )
   }
@@ -96,9 +102,9 @@ test('并发查询遇到同号冲突时，重试仍使用最初的子商户身�
     },
   })
   const params = { ...query, ...sub }
-  const a = client.transactions(params)
+  const a = client.pay.partner.transactions(params)
   params.sub_mchid = '1900000110'
-  const b = client.transactions(params)
+  const b = client.pay.partner.transactions(params)
   const orders = await Promise.all([a, b])
   assert.deepEqual(
     orders.map((x) => x.sub_mchid),
@@ -133,7 +139,10 @@ test('签名正确的服务商响应仍核对商户、应用、订单和金额',
     { payer: { sub_openid: 'x' } },
   ]) {
     const client = response({ ...lookup.success, ...patch })
-    await assert.rejects(client.transactions({ ...sub, ...query }), ResponseValidationError)
+    await assert.rejects(
+      client.pay.partner.transactions({ ...sub, ...query }),
+      ResponseValidationError,
+    )
   }
   for (const patch of [
     { sub_mchid: '1' },
@@ -143,7 +152,7 @@ test('签名正确的服务商响应仍核对商户、应用、订单和金额',
   ]) {
     const client = response({ ...refund.success, ...patch })
     await assert.rejects(
-      client.refunds.create(refund.params as PartnerRefundCreateParams),
+      client.refund.domestic.refunds.create(refund.params as PartnerRefundCreateParams),
       ResponseValidationError,
     )
   }
@@ -183,9 +192,12 @@ test('调起使用实际应用的 AppID，服务商与子商户的选择互不�
     },
   })
   await assert.rejects(
-    noApp.transaction.jsapi(jsapi.params as PartnerJsapiPrepayParams),
+    noApp.pay.partner.transactions.jsapi(jsapi.params as PartnerJsapiPrepayParams),
     ConfigurationError,
   )
   await assert.rejects(noApp.frontend.payment(params), ConfigurationError)
-  assert.equal((await noApp.transactions({ ...sub, ...query })).sub_mchid, sub.sub_mchid)
+  assert.equal(
+    (await noApp.pay.partner.transactions({ ...sub, ...query })).sub_mchid,
+    sub.sub_mchid,
+  )
 })

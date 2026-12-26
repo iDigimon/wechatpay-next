@@ -12,10 +12,10 @@ import type {
   PartnerPayScoreOrderDetail,
   APIPromise,
 } from 'wechatpay-next'
-declare const pay: WeChatPay
+declare const client: WeChatPay
 declare const sp: PartnerClient
-const { create, get, cancel, complete, modify, sync } = pay.payScore.orders
-const partner = sp.payScore.orders
+const { create, get, cancel, complete, modify, sync } = client.payScore.serviceOrder
+const partner = sp.payScore.partner.serviceOrder
 const key = { out_order_no: 'SC01', service_id: '1'.repeat(32) }
 const child = { ...key, sub_mchid: '1900000109' }
 const input = {

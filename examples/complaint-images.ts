@@ -9,7 +9,8 @@ type Owner =
  * 只展示当前用户有权查看的内容，避免在日志中记录凭证、链接或联系方式。
  */
 export async function loadComplaintImage(owner: Owner, complaint_id: string, index = 0) {
-  const { get, images } = owner.client.complaints
+  const { get } = owner.client.merchantService.complaintsV2
+  const { images } = owner.client.merchantService
   const expected = owner.kind === 'partner' ? owner.complainted_mchid : undefined
   const detail = await get({ complaint_id })
   if (owner.kind === 'partner' && detail.complainted_mchid !== expected)

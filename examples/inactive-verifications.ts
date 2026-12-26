@@ -15,13 +15,18 @@ export async function startVerification(
   },
 ) {
   if (!(await store.reserve(sub_mchid))) throw new Error('已存在核实任务，请先核实受理结果')
-  const { verification_id } = await platform.subMerchants.verifications.create({ sub_mchid })
+  const { verification_id } =
+    await platform.compliance.inactiveMerchantIdentityVerification.merchants.create({ sub_mchid })
   await store.save({ sub_mchid, verification_id })
 }
 
 /** 在后续任务中按原平台与保存的两个编号补查。仅 SUCCESS 可视为核实成功。 */
 export async function checkVerification(platform: PartnerClient, saved: SavedVerification) {
-  const result = await platform.subMerchants.verifications.get(saved, { maxRetries: 1 })
+  const result =
+    await platform.compliance.inactiveMerchantIdentityVerification.merchants.verifications.get(
+      saved,
+      { maxRetries: 1 },
+    )
   switch (result.state) {
     case 'PROCESSING':
       return 'pending'

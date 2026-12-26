@@ -23,10 +23,10 @@ type Original = Order & {
 export async function createScoreOrder(client: WeChatPay, input: PayScoreOrderCreateParams) {
   const { service_id, out_order_no } = input
   try {
-    return await client.payScore.orders.create(input)
+    return await client.payScore.serviceOrder.create(input)
   } catch (error) {
     if (!(error instanceof ConnectionError || error instanceof TimeoutError)) throw error
-    return client.payScore.orders.get({ service_id, out_order_no })
+    return client.payScore.serviceOrder.get({ service_id, out_order_no })
   }
 }
 
@@ -36,7 +36,7 @@ export async function createPartnerScoreOrder(
 ) {
   const { service_id, out_order_no, sub_mchid } = input
   try {
-    return await client.payScore.orders.create(input)
+    return await client.payScore.partner.serviceOrder.create(input)
   } catch (error) {
     if (!(error instanceof ConnectionError || error instanceof TimeoutError)) throw error
     return checkPartnerOrder(client, { sub_mchid, service_id, out_order_no })
@@ -46,7 +46,11 @@ export async function createPartnerScoreOrder(
 // 特约商户号来自服务端授权关系。查询应答中它是可选字段，缺少时先转人工核对，避免跨商户交付。
 export async function checkPartnerOrder(client: PartnerClient, key: Order & { sub_mchid: string }) {
   const { sub_mchid, service_id, out_order_no } = key
-  const result = await client.payScore.orders.get({ sub_mchid, service_id, out_order_no })
+  const result = await client.payScore.partner.serviceOrder.get({
+    sub_mchid,
+    service_id,
+    out_order_no,
+  })
   if (result.sub_mchid !== sub_mchid) throw new Error('未能核实特约商户')
   return result
 }
@@ -66,7 +70,7 @@ export async function completeScoreOrder(
       : Math.min(serviceLimit, risk_fund.amount)
   if (!Number.isSafeInteger(limit) || request.total_amount > limit)
     throw new Error('请核对风险上限')
-  const { orders } = client.payScore
+  const { serviceOrder: orders } = client.payScore
   const current = await orders.get({ service_id, out_order_no })
   if (current.state !== 'DOING' || current.state_description !== 'USER_CONFIRM')
     throw new Error('订单未确认或已完结')
@@ -86,7 +90,7 @@ export async function adjustPendingScore(
   { service_id, out_order_no }: Order,
   change: Change,
 ) {
-  const { orders } = client.payScore
+  const { serviceOrder: orders } = client.payScore
   const key = { service_id, out_order_no }
   const action = structuredClone(change)
   const current = await orders.get(key)
@@ -109,7 +113,12 @@ export async function cancelPartnerScore(
 ) {
   const { service_id, out_order_no, sub_mchid } = key
   try {
-    await client.payScore.orders.cancel({ service_id, out_order_no, sub_mchid, reason })
+    await client.payScore.partner.serviceOrder.cancel({
+      service_id,
+      out_order_no,
+      sub_mchid,
+      reason,
+    })
   } catch (error) {
     if (!(error instanceof ConnectionError || error instanceof TimeoutError)) throw error
   }

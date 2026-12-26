@@ -7,7 +7,7 @@ import { checkX402 } from './x402-contract.mjs'
 import { checkV2Contracts } from './v2-contracts.mjs'
 import { checkV3Resources } from './v3-contracts.mjs'
 import { renderApiDocs } from './api-docs.mjs'
-import { renderResources, partnerLabels, publicName } from './resources.mjs'
+import { renderResources, partnerLabels, publicName, checkResourcePath } from './resources.mjs'
 import { callbackTypes } from './callback-types.mjs'
 
 const check = process.argv.includes('--check')
@@ -27,16 +27,21 @@ const fixed = readdirSync('spec')
 // 平台收付通下单等操作复用已有方法与路径。按场景指定参数、响应、身份与文档。
 const shared = [...lines('spec/ecommerce-payments.jsonl'), ...lines('spec/ecommerce-bills.jsonl')]
 const ecommerceVariants = shared.map(
-  ({ route, name, params, title, url, miniapp, checked, partnerTypes, result }) => {
+  ({ route, params, title, url, miniapp, checked, partnerTypes, result }) => {
     const base = fixed.find((op) => op.id === route)
     assert(base && /^v3\.partner\.(transactions?|combineTransactions?|bills)\./.test(route), route)
     assert.equal(Boolean(miniapp), base.path.endsWith('/jsapi'), route)
     assert.equal(Boolean(params), base.params.endsWith('PrepayParams'), route)
-    const key = (name) => name.replace('partner.', 'partner.ecommerce.')
+    // 同一 URL 的平台版挂在原资源上，操作 ID 保持稳定，供鉴权、日志和通知关联使用。
+    const name = base.name.replace(
+      /^partner\.(pay\.partner\.transactions|combineTransactions|bill\.\w+|profitSharing\.bills)/,
+      '$&.ecommerce',
+    )
+    assert.notEqual(name, base.name, route)
     return {
       ...base,
-      id: key(route),
-      name: name ?? key(base.name),
+      id: route.replace('partner.', 'partner.ecommerce.'),
+      name,
       title,
       params: params ?? base.params,
       partnerTypes,
@@ -56,11 +61,10 @@ const trafficRefunds = refundRoutes.map(
     const base = fixed.find((op) => op.id === route)
     assert(base && /^v3\.(?:partner\.)?refunds\.(?:get|create)$/.test(route), route)
     assert(refundProducts.includes(product))
-    const key = (name) => name.replace('refunds.', product + '.refunds.')
     return {
       ...base,
-      id: key(route),
-      name: key(base.name),
+      id: route.replace('refunds.', product + '.refunds.'),
+      name: base.name.replace('refunds.', 'refunds.' + product + '.'),
       title,
       url,
       checked,
@@ -127,6 +131,7 @@ for (const op of v2) {
 checkV2Contracts(v2, lines)
 // 两个角色可共用路径。身份、模型与操作键需按角色分别核对。
 unique(fixed.map((x) => x.role + ' ' + x.method + ' ' + x.path))
+for (const op of fixed) checkResourcePath(op)
 unique(shared.map((x) => x.route))
 unique(cases.map((x) => x.id + ' ' + x.variant))
 assert.deepEqual(ids, unique(contracts.map((x) => x.id)))

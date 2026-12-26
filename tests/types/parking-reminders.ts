@@ -23,7 +23,7 @@ declare const lot: ParkingReminderLot
 const service = partner.parking.reminders
 // @ts-expect-error 直连没有停车缴费提醒入口
 void merchant.parking.reminders
-service.applications.create({
+service.application.create({
   parking_lot: {
     ...lot,
     charging_rule: { rule_type: 'CHARGING_RULE_PER_ENTRY', pre_entry_rule: [{ amount: 80 }] },

@@ -32,10 +32,10 @@ test('预扣费通知仅限直连 V3 客户端，拒绝覆盖身份、错误金�
   assert(!('papay' in new PartnerClient({ ...config, transport })))
   const { appId: _, ...missing } = config
   await assert.rejects(
-    new WeChatPay({ ...missing, transport }).papay.notify(notice),
+    new WeChatPay({ ...missing, transport }).papay.contracts.notify(notice),
     ConfigurationError,
   )
-  const { notify } = new WeChatPay({ ...config, transport }).papay
+  const { notify } = new WeChatPay({ ...config, transport }).papay.contracts
   for (const patch of [
     { appid: config.appId },
     { mchid: config.mchId },
@@ -92,7 +92,7 @@ test('预扣费通知签名覆盖实际路径和 JSON，观测与错误对象不
       },
     },
   })
-  const { notify } = pay.papay
+  const { notify } = pay.papay.contracts
   await assert.rejects(
     notify(notice),
     (error) =>

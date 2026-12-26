@@ -48,7 +48,7 @@ test('回复和处理完成只接受所属身份，拒绝非法路径、超长�
     [merchant, direct, child],
     [partner, child, direct],
   ] as const) {
-    const { complete, response, responseImmediateService } = client.complaints
+    const { complete, response, responseImmediateService } = client.merchantService.complaintsV2
     await assert.rejects(complete(other), RequestValidationError)
     await assert.rejects(response({ ...other, response_content: '已联系' }), RequestValidationError)
     await assert.rejects(
@@ -89,17 +89,21 @@ test('回复和处理完成只接受所属身份，拒绝非法路径、超长�
         RequestValidationError,
       )
   }
-  const { complaints } = new PartnerClient({ ...config, transport, partnerType: 'platform' })
+  const { complaintsV2: complaints } = new PartnerClient({
+    ...config,
+    transport,
+    partnerType: 'platform',
+  }).merchantService
   await assert.rejects(complaints.complete(child), PermissionError)
   assert.equal(sends, 0)
-  await merchant.complaints.response({
+  await merchant.merchantService.complaintsV2.response({
     ...direct,
     response_content: '好'.repeat(500),
     response_images: ['a', 'b', 'c', 'd'],
     jump_url: 'https://help.example/orders?q=1#status',
     jump_url_text: '订单',
   })
-  await partner.complaints.complete(child)
+  await partner.merchantService.complaintsV2.complete(child)
   assert.equal(sends, 2)
 })
 
@@ -111,10 +115,9 @@ test('退款审批按动作互斥，支持当天发起、4 张拒绝举证，不
       return reply(null, 204)
     },
   }
-  for (const { complaints } of [
-    new WeChatPay({ ...config, transport }),
-    new PartnerClient({ ...config, transport }),
-  ]) {
+  for (const {
+    merchantService: { complaintsV2: complaints },
+  } of [new WeChatPay({ ...config, transport }), new PartnerClient({ ...config, transport })]) {
     const { updateRefundProgress } = complaints
     const approve = { action: 'APPROVE', launch_refund_day: 0 } as const
     const reject = { action: 'REJECT', reject_reason: '已提供服务' } as const
@@ -164,7 +167,7 @@ test('即时服务按消息块和动作选择内容，拦截错误嵌套、无�
         return reply(result)
       },
     },
-  }).complaints
+  }).merchantService.complaintsV2
   const unsafe = { action_type: 'ACTION_TYPE_JUMP_URL', jump_url: 'javascript:alert(1)' }
   const button = { text: '帮助', action: unsafe }
   const badBlocks = [
@@ -247,10 +250,16 @@ test('即时回复核对操作流水、投诉单、幂等标识与商户，允�
       { mchid: '3' },
     ]) {
       answer = { ...result, ...extra }
-      await assert.rejects(pay.complaints.responseImmediateService(params), ResponseValidationError)
+      await assert.rejects(
+        pay.merchantService.complaintsV2.responseImmediateService(params),
+        ResponseValidationError,
+      )
     }
     answer = { ...result, ...owner, idempotent_id: params.idempotent_id, future: true }
-    assert.deepEqual(await pay.complaints.responseImmediateService(params), answer)
+    assert.deepEqual(
+      await pay.merchantService.complaintsV2.responseImmediateService(params),
+      answer,
+    )
   }
 })
 

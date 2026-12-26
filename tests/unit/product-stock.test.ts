@@ -76,8 +76,8 @@ function mock(...responses: unknown[]) {
     client,
     requests,
     logs,
-    stocks: client.marketing.productCoupons.stocks,
-    stockBundles: client.marketing.productCoupons.stockBundles,
+    stocks: client.marketing.partner.productCoupon.productCoupons.stocks,
+    stockBundles: client.marketing.partner.productCoupon.productCoupons.stockBundles,
   }
 }
 

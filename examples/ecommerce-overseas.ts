@@ -26,7 +26,11 @@ type SavedOrder = EcommerceOverseasGetParams & {
 /** 按原商户出境单号补查。ACCEPT 继续等待，只有 SUCCESS 可入账，FAIL 排查原因后才可换单。 */
 export async function checkOverseasOrder(platform: PartnerClient, saved: SavedOrder) {
   const { sub_mchid, transaction_id, out_order_id, order_id, amount, foreign_currency } = saved
-  const result = await platform.ecommerce.overseas.get({ sub_mchid, transaction_id, out_order_id })
+  const result = await platform.fundsToOversea.orders.get({
+    sub_mchid,
+    transaction_id,
+    out_order_id,
+  })
   if (
     (order_id !== undefined && result.order_id !== order_id) ||
     result.amount !== amount ||
@@ -69,8 +73,8 @@ export async function submitOverseasOrder(
   )
     throw new Error('请复核原支付单、关联预售单、支付时间及支付人')
 
-  const api = platform.ecommerce.overseas
-  const { available_abroad_amount } = await api.availableAbroadAmounts({
+  const api = platform.fundsToOversea
+  const { available_abroad_amount } = await api.transactions.availableAbroadAmounts({
     sub_mchid,
     transaction_id,
   })
@@ -78,7 +82,7 @@ export async function submitOverseasOrder(
   if (!(await reserve(structuredClone(request)))) throw new Error('已有申请，请按原单补查')
   let accepted
   try {
-    accepted = await api.create(request)
+    accepted = await api.orders.create(request)
   } catch (error) {
     const uncertain =
       error instanceof TimeoutError ||

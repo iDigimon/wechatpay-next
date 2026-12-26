@@ -243,9 +243,12 @@ test('服务日按北京时间校验，同日可接受，同秒不可结束，On
     { start_time_remark: '备注', end_time: '20270101' },
     { end_time: '20261231' },
   ]) {
-    await assert.rejects(direct.payScore.orders.create({ ...input, time_range } as never), rejected)
     await assert.rejects(
-      partner.payScore.orders.create({ ...partnerInput, time_range } as never),
+      direct.payScore.serviceOrder.create({ ...input, time_range } as never),
+      rejected,
+    )
+    await assert.rejects(
+      partner.payScore.partner.serviceOrder.create({ ...partnerInput, time_range } as never),
       rejected,
     )
   }
@@ -255,7 +258,7 @@ test('服务日按北京时间校验，同日可接受，同秒不可结束，On
     { end_time: '20270102' },
     { end_time: '20270101000000' },
   ])
-    await assert.rejects(direct.payScore.orders.complete({ ...bill, time_range }), rejected)
+    await assert.rejects(direct.payScore.serviceOrder.complete({ ...bill, time_range }), rejected)
   const finish = fixture('complete', 'default', true)
   for (const complete_time of [
     '2022-01-01T00:00:00Z',
@@ -271,7 +274,7 @@ test('服务日按北京时间校验，同日可接受，同秒不可结束，On
     { start_time: 'OnAccept', end_time: '20270101000001' },
     { start_time: '20270101000001', end_time: '20270101000002' },
   ])
-    await ok.direct.payScore.orders.create({ ...input, time_range })
+    await ok.direct.payScore.serviceOrder.create({ ...input, time_range })
 })
 
 test('外部收款同步仅允许 Order_Paid 和真实日历，允许至当前时刻后 60 秒', async (t) => {
@@ -284,17 +287,17 @@ test('外部收款同步仅允许 Order_Paid 和真实日历，允许至当前�
     ),
   ]) {
     await assert.rejects(
-      direct.payScore.orders.sync({ ...key, ...external, ...patch } as never),
+      direct.payScore.serviceOrder.sync({ ...key, ...external, ...patch } as never),
       rejected,
     )
     await assert.rejects(
-      partner.payScore.orders.sync({ ...sub, ...external, ...patch } as never),
+      partner.payScore.partner.serviceOrder.sync({ ...sub, ...external, ...patch } as never),
       rejected,
     )
   }
   assert.equal(requests.length, 0)
   const accepted = mock(null)
-  await accepted.partner.payScore.orders.sync({
+  await accepted.partner.payScore.partner.serviceOrder.sync({
     ...sub,
     type: 'Order_Paid',
     detail: { paid_time: '20270101000100' },
@@ -351,7 +354,7 @@ test('收款状态、明细、风险金额、优惠及资金出资矛盾必须�
   ]) {
     const { direct } = mock({ ...charged, ...patch })
     await assert.rejects(
-      direct.payScore.orders.get(key),
+      direct.payScore.serviceOrder.get(key),
       ResponseValidationError,
       JSON.stringify(patch),
     )
@@ -360,8 +363,8 @@ test('收款状态、明细、风险金额、优惠及资金出资矛盾必须�
     { ...pending, state_description: 'USER_CONFIRM' },
     { ...charged, risk_fund: { name: 'ESTIMATE_ORDER_COST', amount: 1 } },
   )
-  await assert.rejects(direct.payScore.orders.get(key), ResponseValidationError)
-  assert.equal((await direct.payScore.orders.get(key)).total_amount, 250)
+  await assert.rejects(direct.payScore.serviceOrder.get(key), ResponseValidationError)
+  assert.equal((await direct.payScore.serviceOrder.get(key)).total_amount, 250)
 })
 
 test('完结和改价不交付其他金额，零元完结不得附带收款明细', async () => {

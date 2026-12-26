@@ -70,21 +70,24 @@ test('品牌分账按原收款方校验，接收方限额、互斥应用、加�
       { name: '名'.repeat(200) },
     ].map((extra) => ({ receivers: [{ ...supplier, ...extra }] })),
   ])
-    await assert.rejects(api.create({ ...split, ...bad } as never), RequestValidationError)
+    await assert.rejects(api.orders.create({ ...split, ...bad } as never), RequestValidationError)
   for (const bad of [
     { ...req, order_id: order.order_id },
     { ...req, order_id: 'bad id', out_order_no: undefined },
     { ...req, out_order_no: undefined },
     { ...req, out_return_no: 'bad|id' },
   ])
-    await assert.rejects(api.returns.create(bad as never), RequestValidationError)
+    await assert.rejects(api.returnOrders.create(bad as never), RequestValidationError)
   await assert.rejects(
     api.receivers.delete({ brand_mchid, type: 'MERCHANT_ID', account: 'oops' }),
     RequestValidationError,
   )
   const { appId: _, ...noApp } = config
   const without = new PartnerClient({ ...noApp, transport }).brand.profitSharing
-  await assert.rejects(without.create({ ...split, receivers: [user] } as never), ConfigurationError)
+  await assert.rejects(
+    without.orders.create({ ...split, receivers: [user] } as never),
+    ConfigurationError,
+  )
   await assert.rejects(
     without.receivers.delete({ brand_mchid, type: 'MERCHANT_ID', account: '123' }),
     ConfigurationError,
@@ -111,7 +114,7 @@ test('分账可将品牌主作为收款方，未完结可分给原出资方，�
       },
     },
   })
-  const result = await client.brand.profitSharing.create(input as BrandSharingCreateParams)
+  const result = await client.brand.profitSharing.orders.create(input as BrandSharingCreateParams)
   assert.equal(result.receivers.length, 2)
 })
 test('正确签名下仍拒绝原单、品牌、接收方明细或回退结果错误', async () => {
@@ -142,7 +145,7 @@ test('正确签名下仍拒绝原单、品牌、接收方明细或回退结果�
     ].map((x) => ({ receivers: [{ ...credited, ...x }] })),
   ]) {
     body = { ...order, brand_mchid, ...bad }
-    await assert.rejects(api.create(split), ResponseValidationError)
+    await assert.rejects(api.orders.create(split), ResponseValidationError)
   }
   for (const bad of [
     { status: undefined },
@@ -151,7 +154,7 @@ test('正确签名下仍拒绝原单、品牌、接收方明细或回退结果�
     { receivers: [credited, { ...credited, account: '128' }] },
   ]) {
     body = { ...order, ...bad }
-    await assert.rejects(api.get(key), ResponseValidationError)
+    await assert.rejects(api.orders.get(key), ResponseValidationError)
   }
   for (const bad of [
     { amount: 201 },
@@ -161,12 +164,12 @@ test('正确签名下仍拒绝原单、品牌、接收方明细或回退结果�
     { result: 'FAILED' },
   ]) {
     body = { ...sample('returns.create').success, ...bad }
-    await assert.rejects(api.returns.create(req), ResponseValidationError)
+    await assert.rejects(api.returnOrders.create(req), ResponseValidationError)
   }
   body = { brand_mchid, max_ratio: 10001 }
   await assert.rejects(api.brandConfigs({ brand_mchid }), ResponseValidationError)
   body = { transaction_id: 'wrong', unsplit_amount: 1 }
-  await assert.rejects(api.amounts({ transaction_id }), ResponseValidationError)
+  await assert.rejects(api.orders.amounts({ transaction_id }), ResponseValidationError)
 })
 test('品牌分账处理中允许部分明细，终态须逐笔匹配，关闭与成功可乱序返回', async () => {
   const row = sample('create', 'brand-openid')
@@ -187,13 +190,13 @@ test('品牌分账处理中允许部分明细，终态须逐笔匹配，关闭�
     [first, { ...closed, type: 'PERSONAL_OPENID' }],
   ]) {
     body = { ...result, status: 'FINISHED', receivers }
-    await assert.rejects(api.create(input), ResponseValidationError)
+    await assert.rejects(api.orders.create(input), ResponseValidationError)
   }
   for (body of [
     { ...result, receivers: [first] },
     { ...result, status: 'FINISHED', receivers: [closed, first] },
   ])
-    assert.deepEqual(await api.create(input), body)
+    assert.deepEqual(await api.orders.create(input), body)
 })
 test('示例先查余额、比例和原交易，断线后保留提交权，不自动重新执行分账', async () => {
   let posted = 0

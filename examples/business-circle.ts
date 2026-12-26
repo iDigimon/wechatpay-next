@@ -15,7 +15,8 @@ export async function checkMemberPoints(
   client: WeChatPay,
   member: BusinessCircleGetPointsStatusParams,
 ) {
-  const { getAuthorization, getPointsStatus } = client.businessCircle
+  const { userAuthorizations: getAuthorization } = client.businessCircle
+  const { commitStatus: getPointsStatus } = client.businessCircle.users.points
   const { appid, openid } = member
   const { authorize_state } = await getAuthorization({ appid, openid })
   if (authorize_state !== 'AUTHORIZED') return authorize_state
@@ -46,8 +47,8 @@ export async function syncMemberParking(
   parking: PartnerBusinessCircleSyncParkingParams,
 ) {
   const { sub_mchid, appid, openid } = parking
-  const auth = await client.businessCircle.getAuthorization({ sub_mchid, appid, openid })
+  const auth = await client.businessCircle.userAuthorizations({ sub_mchid, appid, openid })
   if (auth.authorize_state !== 'AUTHORIZED') return false
-  await client.businessCircle.syncParking(parking)
+  await client.businessCircle.parkings(parking)
   return true
 }

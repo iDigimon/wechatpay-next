@@ -2,34 +2,61 @@ import {
   isPaidTransaction,
   type APIPromise,
   type PartnerClient,
+  type PayTransactionsResource,
+  type PartnerPayPartnerTransactionsResource,
   type PartnerTransaction,
   type PartnerTransactionById,
+  type JsapiPrepayParams,
+  type JsapiPrepayResponse,
   type Transaction,
   type TransactionById,
   type WeChatPay,
 } from 'wechatpay-next'
 import type { EventMap, Notifications, SubMerchantNotifications } from 'wechatpay-next/callbacks'
 
-declare const pay: WeChatPay
+declare const client: WeChatPay
 declare const partner: PartnerClient
 declare const notifications: Notifications
-const { transactions } = pay
-const { transactions: partnerTransactions } = partner
+const { transactions } = client.pay
+const { transactions: partnerTransactions } = partner.pay.partner
+transactions satisfies PayTransactionsResource
+partnerTransactions satisfies PartnerPayPartnerTransactionsResource
+// @ts-expect-error 普通商户只能在 pay.transactions 查单
+void client.transactions
+// @ts-expect-error 下单和查单共用 transactions，未保留单数资源
+void client.transaction
+// @ts-expect-error 普通商户不使用服务商路径
+void client.pay.partner
+// @ts-expect-error 服务商下单和查单都需经过 partner 路径
+void partner.pay.transactions
+// @ts-expect-error 收付通专用参数仅在服务商路径下可用
+void transactions.ecommerce
+// @ts-expect-error 通用退款必须保留 refund/domestic 路径
+void client.refunds
 const query = { out_trade_no: 'order' }
 const id = { transaction_id: '123' }
 const sub = { sub_mchid: '456' }
 const direct: APIPromise<Transaction> = transactions(query)
+declare const order: JsapiPrepayParams
+const { close, jsapi } = transactions
+jsapi(order) satisfies APIPromise<JsapiPrepayResponse>
+close(query) satisfies APIPromise<void>
+partnerTransactions.close({ ...query, ...sub }) satisfies APIPromise<void>
+// @ts-expect-error 解构后关单仍须使用商户订单号
+close(id)
 const directById: APIPromise<TransactionById> = transactions(id, { maxRetries: 1 })
 // @ts-expect-error 查单直接调用 transactions，不保留 get 别名
-void pay.transactions.get
-// @ts-expect-error 查单函数只附带 close，不暴露内部 query 方法
+void client.pay.transactions.get
+// @ts-expect-error 查单函数不暴露内部 invoke 方法
+void partnerTransactions.invoke
+// @ts-expect-error 不提供额外的 query 别名
 void partnerTransactions.query
 // @ts-expect-error 直接查单仍须二选一
-pay.transactions({ ...query, ...id })
+client.pay.transactions({ ...query, ...id })
 // @ts-expect-error 商户号由客户端自动注入
-pay.transactions({ ...id, mchid: '123' })
+client.pay.transactions({ ...id, mchid: '123' })
 // @ts-expect-error 服务商查单需要子商户
-partner.transactions(id)
+partner.pay.partner.transactions(id)
 const subOrder: APIPromise<PartnerTransaction> = partnerTransactions({ ...query, ...sub })
 const subById: APIPromise<PartnerTransactionById> = partnerTransactions(
   { ...id, ...sub },

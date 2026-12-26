@@ -64,11 +64,12 @@ export async function resolveAbnormal(
       throw new Error('退款与本地记录不一致')
     return row
   }
-  const query = async () => check(await client.refunds.get({ out_refund_no: params.out_refund_no }))
+  const query = async () =>
+    check(await client.refund.domestic.refunds.get({ out_refund_no: params.out_refund_no }))
   const original = await query()
   if (original.status !== 'ABNORMAL') return original
   try {
-    return check(await client.refunds.applyAbnormalRefund(params))
+    return check(await client.refund.domestic.refunds.applyAbnormalRefund(params))
   } catch (err) {
     if (err instanceof ConnectionError || err instanceof TimeoutError) return query()
     throw err

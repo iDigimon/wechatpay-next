@@ -104,7 +104,7 @@ test('发票链接必须通过验签，限定官方 HTTPS 主机、原始路径�
         return data ? reply(data) : new Response(JSON.stringify(files))
       },
     },
-  }).invoice.files
+  }).newTaxControlFapiao.fapiaoApplications.fapiaoFiles
   await assert.rejects(get(query), SignatureError)
   const url = info.download_url
   const prefix = url.slice(0, url.indexOf('=') + 1)
@@ -162,13 +162,19 @@ test('只接受本客户端查询的未变更原件，禁止覆盖商户、token
       },
     },
   })
-  const { get, download } = client.invoice.files
+  const { get, download } = client.newTaxControlFapiao.fapiaoApplications.fapiaoFiles
   const result = await get(query)
   const platform = new PartnerClient({ ...config, partnerType: 'platform' })
-  await assert.rejects(platform.invoice.files.download(result, params), PermissionError)
+  await assert.rejects(
+    platform.newTaxControlFapiao.fapiaoApplications.fapiaoFiles.download(result, params),
+    PermissionError,
+  )
   await assert.rejects(download({ ...result }, params), RequestValidationError)
   await assert.rejects(
-    new PartnerClient(config).invoice.files.download(result, params),
+    new PartnerClient(config).newTaxControlFapiao.fapiaoApplications.fapiaoFiles.download(
+      result,
+      params,
+    ),
     RequestValidationError,
   )
   for (const fields of [
@@ -218,7 +224,7 @@ test('获取信息可包含冲红或未就绪的发票，下载入口仅接受�
         })
       },
     },
-  }).invoice.files
+  }).newTaxControlFapiao.fapiaoApplications.fapiaoFiles
   const result = await get({ sub_mchid: query.sub_mchid, fapiao_apply_id: query.fapiao_apply_id })
   for (const fapiao_id of [query.fapiao_id, 'waiting', 'missing'])
     await assert.rejects(download(result, { ...params, fapiao_id }), RequestValidationError)
@@ -256,7 +262,8 @@ test(
         new Merchant(config, 'partner'),
         { ...fixed, now: () => now },
       )
-      const { get, download } = new PartnerResources(executor).invoice.files
+      const { get, download } = new PartnerResources(executor).newTaxControlFapiao
+        .fapiaoApplications.fapiaoFiles
       const result = await get({
         sub_mchid: query.sub_mchid,
         fapiao_apply_id: query.fapiao_apply_id,
@@ -298,7 +305,7 @@ test(
           return response
         },
       },
-    }).invoice.files
+    }).newTaxControlFapiao.fapiaoApplications.fapiaoFiles
     const result = await get(query)
     async function failure(
       r: Response | undefined,
@@ -351,7 +358,7 @@ test('下载可以在请求前取消，并在传输层忽略 signal 时按时结
         return new Promise<Response>(() => {})
       },
     },
-  }).invoice.files
+  }).newTaxControlFapiao.fapiaoApplications.fapiaoFiles
   const result = await get(query)
   await assert.rejects(download(result, params, { signal: AbortSignal.abort() }), AbortError)
   assert.equal(calls, 0)
@@ -412,7 +419,7 @@ test('回环验证发票文件专用传输保留 token，不发送签名头且�
         return req.origin ? transport.send(req) : reply(files)
       },
     },
-  }).invoice.files
+  }).newTaxControlFapiao.fapiaoApplications.fapiaoFiles
   const result = await get(query)
   await assert.rejects(download(result, params), HTTPError)
   assert.equal(requests.length, 1)

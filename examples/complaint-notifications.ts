@@ -13,7 +13,7 @@ export async function changeComplaintAddress(
     | { action: 'update'; previous: string; url: string }
     | { action: 'delete'; previous: string },
 ) {
-  const addresses = client.complaints.notifications
+  const addresses = client.merchantService.complaintNotifications
   if (change.action === 'create') return addresses.create({ url: change.url })
   const current = await addresses.get({})
   if (current.url !== change.previous) throw new Error('投诉通知地址已变动，请重新确认')
@@ -92,11 +92,11 @@ export async function reconcileComplaintNotification(
   }
   const { complaint_id } = job
   if (source.scenario === 'partner_complaint') {
-    const detail = await source.client.complaints.get({ complaint_id })
+    const detail = await source.client.merchantService.complaintsV2.get({ complaint_id })
     if (!(await source.ownsComplaint(complaint_id, detail.complainted_mchid))) {
       throw new Error('无法核实被诉商户归属')
     }
     return detail
   }
-  return source.client.complaints.get({ complaint_id })
+  return source.client.merchantService.complaintsV2.get({ complaint_id })
 }

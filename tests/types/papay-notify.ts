@@ -14,7 +14,7 @@ declare const client: WeChatPay
 declare const partner: PartnerClient
 declare const legacy: PayV2Client
 const resource: PapayResource = client.papay
-const { notify } = resource
+const { notify } = resource.contracts
 const estimated_amount: PapayEstimatedAmount = { amount: 99 }
 const request: PapayNotifyParams = { contract_id: 'Wx1234', estimated_amount }
 const call: APIPromise<void> = notify(request)
@@ -27,7 +27,7 @@ notify(
 notify({ ...request, deduct_duration: { count: 2 } })
 notify({ ...request, deduct_duration: { count: 1 } })
 // @ts-expect-error 权限仅限直连商户
-partner.papay.notify(request)
+partner.papay.contracts.notify(request)
 // @ts-expect-error 预扣费通知走 V3 接口
 legacy.papay.notify(request)
 // @ts-expect-error 商户身份由客户端注入

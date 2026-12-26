@@ -72,7 +72,7 @@ function scripted(...responses: unknown[]) {
       },
     },
   })
-  return { partner, sent, api: partner.ecommerce.applications }
+  return { partner, sent, api: partner.ecommerce.applyments }
 }
 const decrypt = (cipher: string) =>
   privateDecrypt(
@@ -101,7 +101,7 @@ test('平台进件单独授权，普通服务商、渠道商和直连商户不�
     'clearing',
     'payment_institution',
   ] as const) {
-    const api = new PartnerClient({ ...config, transport, partnerType }).ecommerce.applications
+    const api = new PartnerClient({ ...config, transport, partnerType }).ecommerce.applyments
     await assert.rejects(api.create(input), PermissionError)
     for (const key of [{ applyment_id }, { out_request_no }]) {
       await assert.rejects(api.get(key), PermissionError)
@@ -124,7 +124,7 @@ test('二级进件按字段路径加密证件、受益人和账户，保留执�
         return reply(accepted)
       },
     },
-  }).ecommerce.applications
+  }).ecommerce.applyments
   const full: EcommerceApplicationCreateParams = {
     ...enterprise,
     organization_type: '2',

@@ -1576,7 +1576,7 @@ export type SubApplicationBankAccount = {
 export type SubApplicationAddition = {
   /** 法定代表人开户承诺函。使用上传返回的 media_id。 */
   legal_person_commitment?: string
-  /** 法定代表人开户意愿视频。使用 partner.media.uploadVideo 返回的 media_id。 */
+  /** 法定代表人开户意愿视频。使用 partner.merchant.media.videoUpload 返回的 media_id。 */
   legal_person_video?: string
   /** 补充材料。使用上传返回的 media_id，最多 5 项。 */
   business_addition_pics?: Array<string>
@@ -9170,7 +9170,7 @@ export type PartnerProfitSharingOrder = {
 export type ProfitSharingBill = {
   hash_type: 'SHA1'
   hash_value: string
-  /** 分账账单链接有效期 30 秒。及时将申请结果原对象交给同一客户端的 bills.download 或 downloadToFile。 */
+  /** 分账账单链接有效期 30 秒。及时将申请结果原对象交给同一客户端的 bill.download 或 bill.downloadToFile。 */
   download_url: string
   [key: string]: unknown
 }
@@ -11297,7 +11297,7 @@ export type MarketingImage = {
   [key: string]: unknown
 }
 export type FavorFlow = {
-  /** 含下载凭证，30 秒内将原始响应传给本客户端的 marketing.favor.flows.download 或 downloadToFile。 */
+  /** 含下载凭证，30 秒内将原始响应传给本客户端的 marketing.favor.stocks.download 或 marketing.favor.stocks.downloadToFile。 */
   url: string
   hash_type: 'SHA1' | 'sha1'
   /** 文件原文的 SHA1 摘要，下载时自动校验。 */
@@ -16007,7 +16007,7 @@ export type InvoiceFileInfo = {
   [key: string]: unknown
 }
 export type InvoiceFiles = {
-  /** 下载时将整个查询结果原样传入同一客户端的 files.download。 */
+  /** 下载时将整个查询结果原样传入同一客户端的 newTaxControlFapiao.fapiaoApplications.fapiaoFiles.download。 */
   fapiao_download_info_list?: Array<InvoiceFileInfo>
   [key: string]: unknown
 }

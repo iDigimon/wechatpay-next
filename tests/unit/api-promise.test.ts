@@ -39,7 +39,7 @@ test('公开的 Promise 静态方法与拒绝分支不会产生额外的未处�
 })
 test('请求仍是 APIPromise，链式调用和元数据共享同一执行', async () => {
   let calls = 0
-  const pay = new WeChatPay({
+  const client = new WeChatPay({
     ...config,
     transport: {
       async send() {
@@ -48,7 +48,7 @@ test('请求仍是 APIPromise，链式调用和元数据共享同一执行', asy
       },
     },
   })
-  const p = pay.transactions(query)
+  const p = client.pay.transactions(query)
   assert(p instanceof APIPromise)
   const chained = p.then((x) => x.trade_state).finally(() => {})
   assert(!(chained instanceof APIPromise))
