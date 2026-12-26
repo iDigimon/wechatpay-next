@@ -87,8 +87,59 @@ export function xml(fields: Fields, algorithm?: string, extra = '') {
     '</xml>'
   )
 }
+function fixture<T>(file: string): T[] {
+  return readFileSync(new URL('./fixtures/' + file, import.meta.url), 'utf8')
+    .trim()
+    .split('\n')
+    .map((line) => JSON.parse(line))
+}
+
+type SharingOperation = Extract<V2Operation, `profitSharing.${string}` | 'tools.shortUrl'>
+export const sharingSamples = fixture<{ name: SharingOperation; params: object; success: Fields }>(
+  'v2-sharing.jsonl',
+)
+type PapayOperation = Extract<V2Operation, `papay.${string}`>
+export const papaySamples = fixture<{
+  name: PapayOperation
+  params: object
+  success: Fields
+  invalid: object
+  failure: Fields
+}>('v2-papay.jsonl')
+type LegacyOperation = Extract<
+  V2Operation,
+  `bankTransfers.${string}` | 'redPackets.sendMiniProgram'
+>
+type LegacySample<N> = {
+  name: N
+  params: Record<string, unknown>
+  success: Fields
+  failure: Fields
+  invalid: Record<string, unknown>
+}
+export const bankSamples =
+  fixture<LegacySample<Extract<LegacyOperation, `bankTransfers.${string}`>>>(
+    'v2-bank-transfers.jsonl',
+  )
+export const miniSamples = fixture<
+  LegacySample<'redPackets.sendMiniProgram' | 'redPackets.get'> & { wire: Fields }
+>('v2-mini-red-packet.jsonl')
 type Sample = [object, Fields | Buffer, ('signed' | 'optional' | 'file')?]
 const samples: Record<V2Operation, Sample> = {
+  ...(Object.fromEntries<Sample>(
+    [...bankSamples, ...miniSamples.filter((s) => s.name === 'redPackets.sendMiniProgram')].map(
+      ({ name, params, success }) => [name, [params, success, 'optional']],
+    ),
+  ) as Record<LegacyOperation, Sample>),
+  ...(Object.fromEntries<Sample>(
+    papaySamples.map(({ name, params, success }) => [
+      name,
+      [params, success, name === 'papay.h5' ? 'optional' : 'signed'],
+    ]),
+  ) as Record<PapayOperation, Sample>),
+  ...(Object.fromEntries<Sample>(
+    sharingSamples.map(({ name, params, success }) => [name, [params, success]]),
+  ) as Record<SharingOperation, Sample>),
   'transactions.prepay': [prepay, { ...base, prepay_id: 'wx123', trade_type: 'JSAPI' }],
   'transactions.get': [order, { ...base, ...order, trade_state: 'NOTPAY' }],
   'transactions.micropay': [
@@ -176,11 +227,18 @@ const samples: Record<V2Operation, Sample> = {
   ],
 }
 
-export const v2Contracts: { name: V2Operation; path: string; cert: boolean; required: string[] }[] =
-  readFileSync(new URL('./fixtures/v2-contracts.jsonl', import.meta.url), 'utf8')
-    .trim()
-    .split('\n')
-    .map((line) => JSON.parse(line))
+export const v2Contracts = fixture<{
+  name: V2Operation
+  path: string
+  origin?: string
+  cert: boolean
+  algorithm: 'select' | 'MD5' | 'HMAC-SHA256'
+  profile: string
+  method?: 'GET'
+  format?: 'xml'
+  singleCode?: true
+  required: string[]
+}>('v2-contracts.jsonl')
 export const examples = Object.fromEntries(
   v2Contracts.map(({ name, path, cert }) => [name, [path, cert, ...samples[name]]]),
 ) as Record<V2Operation, [string, boolean, ...Sample]>

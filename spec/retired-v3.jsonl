@@ -1,0 +1,2 @@
+{"role":"partner","method":"POST","path":"/v3/merchant-risk-manage/violation-notifications","title":"创建商户违规通知回调地址","status":400,"code":"INVALID_REQUEST","updated":"2026-11-30","checked":"2026-12-26","url":"https://pay.weixin.qq.com/doc/v3/partner/4012471333.md"}
+{"role":"partner","method":"PUT","path":"/v3/merchant-risk-manage/violation-notifications","title":"修改商户违规通知回调地址","status":400,"code":"INVALID_REQUEST","updated":"2026-11-30","checked":"2026-12-26","url":"https://pay.weixin.qq.com/doc/v3/partner/4012471330.md"}

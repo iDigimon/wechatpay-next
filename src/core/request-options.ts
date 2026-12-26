@@ -2,22 +2,23 @@ import { hasOnlyDataFields, isRecord } from '../resources/input.js'
 import { ConfigurationError, RequestValidationError } from './errors.js'
 import type { RequestOptions } from './operation.js'
 
-export interface RequestDetails {
-  protocol: 'v2' | 'v3'
+type Protocol = 'v2' | 'v3' | 'x402'
+export interface RequestDetails<P extends Protocol = 'v2' | 'v3'> {
+  protocol: P
   operation: string
   attempt: number
   status?: number
   durationMs: number
 }
 
-export type RequestObserver = (details: RequestDetails) => void
+export type RequestObserver<P extends Protocol = 'v2' | 'v3'> = (details: RequestDetails<P>) => void
 
-export function requestDefaults(
-  client: 'v2' | 'client',
-  { timeout = 10_000, onRequest }: { timeout?: number; onRequest?: RequestObserver },
+export function requestDefaults<P extends Protocol = 'v2' | 'v3'>(
+  client: 'v2' | 'client' | 'x402',
+  { timeout = 10_000, onRequest }: { timeout?: number; onRequest?: RequestObserver<P> },
 ) {
   if (!validTimeout(timeout))
-    throw new ConfigurationError(client, client === 'v2' ? 'timeout' : 'options.timeout')
+    throw new ConfigurationError(client, client === 'client' ? 'options.timeout' : 'timeout')
   if (onRequest !== undefined && typeof onRequest !== 'function')
     throw new ConfigurationError(client, 'onRequest')
   return { timeout, onRequest }
@@ -46,9 +47,9 @@ export function requestOptions(
   return { timeout, signal, maxRetries }
 }
 
-export function observeRequest(
-  observer: RequestObserver | undefined,
-  protocol: RequestDetails['protocol'],
+export function observeRequest<P extends Protocol>(
+  observer: RequestObserver<P> | undefined,
+  protocol: P,
   operation: string,
   attempt: number,
   start: number,

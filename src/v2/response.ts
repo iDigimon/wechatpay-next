@@ -1,10 +1,30 @@
 import { validAppId } from '../auth/shared.js'
 import { WeChatPayError, ResponseValidationError } from '../core/errors.js'
 import { v2Routes, type V2Operation } from '../generated/v2.js'
-import { validPrepayId } from '../resources/formats.js'
+import { validPaymentDiscounts } from './item-discount.js'
+import { validNativeCodeUrl, validPrepayId } from '../resources/formats.js'
+import { bankTransferResponses, type BankTransferResult } from './bank-transfers.js'
+import { validMiniRedPacket } from './mini-red-packet.js'
 import { decodeBill } from './bills.js'
 import { validCustomsQuery } from './indexed.js'
+import {
+  validPreEntrust,
+  validPapayRedirect,
+  validContractOrder,
+  validContract,
+  matchesContract,
+  type PapayResult,
+} from './papay-result.js'
 import { validRefundAmounts, validRefundCoupons, validRefundQuery } from './refunds.js'
+import {
+  validSharingAmounts,
+  validSharingOrder,
+  validSharingReceipt,
+  validSharingReceiver,
+  validSharingReturn,
+  type SharingResult,
+} from './sharing-result.js'
+import { validH5Url, validShortUrl } from './short-url.js'
 import { verify, type V2SignType } from './sign.js'
 import { parseXml, type Fields } from './xml.js'
 
@@ -21,7 +41,7 @@ export class V2APIError extends WeChatPayError {
   }
 }
 type Routes = typeof v2Routes
-type TradeResult<N> = N extends 'transactions.prepay'
+type TradeResult<N> = N extends 'transactions.prepay' | 'papay.contractOrder'
   ? | { trade_type: 'JSAPI' }
     | { trade_type: 'APP' }
     | { trade_type: 'NATIVE'; code_url: string }
@@ -33,8 +53,15 @@ type Success<N extends V2Operation> = { return_code: 'SUCCESS' } & Record<
   Routes[N]['required'][number],
   string
 > &
-  (Routes[N]['profile'] extends 'face' ? unknown : { result_code: 'SUCCESS' }) &
+  (Routes[N]['profile'] extends 'face'
+    ? unknown
+    : Routes[N] extends { singleCode: true }
+      ? { result_code?: 'SUCCESS' }
+      : { result_code: 'SUCCESS' }) &
   (Routes[N]['response'] extends 'signed' ? { sign: string } : unknown) &
+  BankTransferResult<N> &
+  PapayResult<N> &
+  SharingResult<N> &
   TradeResult<N>
 type ResultMap = {
   [N in V2Operation]: Routes[N]['response'] extends 'bill'
@@ -70,16 +97,22 @@ export function validAmounts(data: Fields) {
 }
 
 /** 仅用于已支付订单。券额可省略，全额抵扣时现金为零。 */
-export function consistentPaymentAmounts({ total_fee, cash_fee, coupon_fee }: Fields) {
+export function consistentPaymentAmounts(data: Fields) {
+  const { total_fee, cash_fee, coupon_fee } = data
   return (
     total_fee !== undefined &&
     cash_fee !== undefined &&
-    (coupon_fee === undefined || Number(total_fee) - Number(coupon_fee) === Number(cash_fee))
+    (coupon_fee === undefined || Number(total_fee) - Number(coupon_fee) === Number(cash_fee)) &&
+    validPaymentDiscounts(data, Number(total_fee) - Number(cash_fee))
   )
 }
 
 function fail(operation: string, stage: 'return_code' | 'result_code', data: Fields): never {
-  const code = data.err_code ?? data.error_code ?? 'FAIL'
+  const code =
+    data.err_code ??
+    data.error_code ??
+    (operation === 'v2.papay.h5' ? data.result_msg : undefined) ??
+    'FAIL'
   const recall = data.sign && (data.recall === 'Y' || data.recall === 'N') ? data.recall : undefined
   throw new V2APIError(
     operation,
@@ -92,10 +125,12 @@ function fail(operation: string, stage: 'return_code' | 'result_code', data: Fie
 
 type ResponseRule = (data: Fields, sent: Fields) => boolean
 const responseRules: Partial<Record<V2Operation, ResponseRule>> = {
+  ...bankTransferResponses,
+  'redPackets.sendMiniProgram': validMiniRedPacket,
   'transactions.prepay': (data, sent) =>
     validPrepayId(data.prepay_id) &&
-    (sent.trade_type !== 'NATIVE' || !!data.code_url?.trim()) &&
-    (sent.trade_type !== 'MWEB' || !!data.mweb_url?.trim()),
+    (sent.trade_type !== 'NATIVE' || validNativeCodeUrl(data.code_url)) &&
+    (sent.trade_type !== 'MWEB' || validH5Url(data.mweb_url)),
   'transactions.micropay': (data) =>
     data.trade_type === 'MICROPAY' && consistentPaymentAmounts(data),
   'transactions.get': (data, sent) =>
@@ -105,6 +140,23 @@ const responseRules: Partial<Record<V2Operation, ResponseRule>> = {
   'customs.get': validCustomsQuery,
   'refunds.create': (data) => validRefundCoupons(data),
   'refunds.get': validRefundQuery,
+  'tools.shortUrl': validShortUrl,
+  'papay.preEntrust': validPreEntrust,
+  'papay.h5': validPapayRedirect,
+  'papay.contractOrder': validContractOrder,
+  'papay.get': validContract,
+  'papay.terminate': matchesContract,
+  'papay.apply': (data, sent) =>
+    data.contract_id === undefined || data.contract_id === sent.contract_id,
+  'profitSharing.create': validSharingOrder,
+  'profitSharing.createMulti': validSharingOrder,
+  'profitSharing.get': validSharingOrder,
+  'profitSharing.receivers.add': validSharingReceiver,
+  'profitSharing.receivers.remove': validSharingReceiver,
+  'profitSharing.finish': validSharingReceipt,
+  'profitSharing.getAmounts': validSharingAmounts,
+  'profitSharing.returns.create': validSharingReturn,
+  'profitSharing.returns.get': validSharingReturn,
 }
 
 export function decodeV2<N extends V2Operation>(
@@ -143,7 +195,12 @@ export async function decodeV2(
     throw invalid()
   }
   const { fields: data, hblist } = xml
-  if (data.sign !== undefined || (data.return_code === 'SUCCESS' && route.response === 'signed'))
+  // 查约失败只承诺返回错误码，成功回包必须验签。H5 有签名时同样核验。
+  const unsignedFailure = name === 'papay.get' && data.result_code === 'FAIL'
+  if (
+    data.sign !== undefined ||
+    (data.return_code === 'SUCCESS' && route.response === 'signed' && !unsignedFailure)
+  )
     verify(operation, data, key, algorithm)
   if (data.return_code === 'FAIL') fail(operation, 'return_code', data)
   if (data.return_code !== 'SUCCESS') throw invalid()
@@ -161,23 +218,35 @@ export async function decodeV2(
       throw invalid()
   }
   if (data.result_code === 'FAIL') fail(operation, 'result_code', data)
+  // 待分账金额与回退接口仅用 return_code 表达请求结果。回退资金状态另看 result。
+  const singleCode = 'singleCode' in route && route.singleCode
   if (
     route.response === 'bill' ||
+    (singleCode && data.error_code) ||
     (data.result_code !== 'SUCCESS' &&
-      !(route.profile === 'face' && data.result_code === undefined))
+      !((singleCode || route.profile === 'face') && data.result_code === undefined))
   )
     throw invalid()
-  if (route.required.some((field) => !data[field]?.trim()) || !validAmounts(data)) throw invalid()
+  const missing = route.required.some((field) => {
+    // 取钥响应中 return_msg 必须存在，成功时可为空。其余必填字段均应有值。
+    if (name === 'bankTransfers.getPublicKey' && field === 'return_msg')
+      return !Object.hasOwn(data, field)
+    return !data[field]?.trim()
+  })
+  if (missing || !validAmounts(data)) throw invalid()
   // 企业红包发放和查询使用各自的身份必填列，查询时不返回 appid 与 nonce_str。
   const workPacket = route.profile === 'workRedPacket' || name === 'work.redPackets.get'
   if (route.response === 'signed' && !workPacket) {
     if (
-      !data.appid ||
+      (!data.appid && route.profile !== 'merchantOnly') ||
       (!data.mch_id && route.profile !== 'face') ||
       data.sub_mch_id !== sent.sub_mch_id
     )
       throw invalid()
-    if (route.profile !== 'customs' && !data.nonce_str?.trim()) throw invalid()
+    if (route.profile !== 'customs' && route.profile !== 'papayContract' && !data.nonce_str?.trim())
+      throw invalid()
+    if (name.startsWith('papay.') && data.nonce_str !== undefined && data.nonce_str.length > 32)
+      throw invalid()
   }
   for (const field of [
     'transaction_id',

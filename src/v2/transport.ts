@@ -10,9 +10,11 @@ const faceOrigin = 'https://payapp.weixin.qq.com'
 export type V2Certificate =
   { cert: string | Buffer; key: string | Buffer } | { pfx: Buffer; passphrase: string }
 export interface V2TransportRequest {
-  readonly origin: typeof merchantOrigin | typeof faceOrigin
+  /** 风控域名仅用于双向 TLS 获取银行卡付款公钥，其余接口不得借用该域名。 */
+  readonly origin: typeof merchantOrigin | typeof faceOrigin | 'https://fraud.mch.weixin.qq.com'
   readonly target: string
-  readonly method: 'POST'
+  /** 仅 H5 签约使用 GET。其 target 已含签名查询串，body 是空 Buffer。 */
+  readonly method: 'POST' | 'GET'
   readonly headers: Readonly<Record<string, string>>
   readonly body: Buffer
   readonly signal: AbortSignal
@@ -67,6 +69,8 @@ function native(certificate?: SecureContextOptions): V2Transport {
             path: target,
             headers,
             signal,
+            // 仿真取钥不依赖响应签名，必须校验证书且不复用生产连接。
+            ...(target.startsWith('/xdc/') ? { rejectUnauthorized: true, agent: false } : {}),
             // 每次证书请求独立建立连接，避免跨商户复用 TLS 会话。
             ...(certificate ? { agent: false, ...certificate } : {}),
           },
@@ -80,40 +84,58 @@ function native(certificate?: SecureContextOptions): V2Transport {
           },
         )
         req.on('error', reject)
-        req.end(body)
+        req.end(method === 'GET' ? undefined : body)
       })
     },
   }
+}
+
+export function v2Transports(options: V2TransportOptions) {
+  for (const field of ['transport', 'certificateTransport'] as const) {
+    if (options[field] !== undefined && typeof options[field]?.send !== 'function')
+      throw new ConfigurationError('v2', field, 'invalid_transport')
+  }
+  if (options.certificate !== undefined && options.certificateTransport !== undefined)
+    throw new ConfigurationError('v2', 'certificateTransport')
+  const ordinary = options.transport ?? native()
+  const certified =
+    options.certificate !== undefined
+      ? native(certificateOptions(options.certificate))
+      : options.certificateTransport
+  return { ordinary, certified }
 }
 
 export class V2Sender {
   readonly #ordinary: V2Transport
   readonly #certified: V2Transport | undefined
   constructor(options: V2TransportOptions) {
-    for (const field of ['transport', 'certificateTransport'] as const) {
-      if (options[field] !== undefined && typeof options[field]?.send !== 'function')
-        throw new ConfigurationError('v2', field, 'invalid_transport')
-    }
-    if (options.certificate !== undefined && options.certificateTransport !== undefined)
-      throw new ConfigurationError('v2', 'certificateTransport')
-    this.#ordinary = options.transport ?? native()
-    this.#certified =
-      options.certificate !== undefined
-        ? native(certificateOptions(options.certificate))
-        : options.certificateTransport
+    const { ordinary, certified } = v2Transports(options)
+    this.#ordinary = ordinary
+    this.#certified = certified
   }
   select(name: V2Operation) {
     const route = v2Routes[name]
     const transport = route.cert ? this.#certified : this.#ordinary
     if (!transport) throw new ConfigurationError('v2.' + name, 'certificate')
-    return (body: Buffer, signal: AbortSignal) =>
+    const method = 'method' in route ? route.method : 'POST'
+    return (body: Buffer, signal: AbortSignal, query?: string) =>
       transport.send({
-        origin: route.profile === 'face' ? faceOrigin : merchantOrigin,
-        target: route.path,
-        method: 'POST',
+        origin:
+          name === 'bankTransfers.getPublicKey'
+            ? v2Routes['bankTransfers.getPublicKey'].origin
+            : route.profile === 'face'
+              ? faceOrigin
+              : merchantOrigin,
+        target: query === undefined ? route.path : route.path + '?' + query,
+        method,
         signal,
         body,
-        headers: { 'Content-Type': 'text/xml; charset=utf-8', 'Accept-Encoding': 'identity' },
+        headers: {
+          ...(method === 'GET'
+            ? { Accept: 'text/xml' }
+            : { 'Content-Type': 'text/xml; charset=utf-8' }),
+          'Accept-Encoding': 'identity',
+        },
       })
   }
 }

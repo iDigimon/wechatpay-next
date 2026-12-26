@@ -2,6 +2,9 @@ import { systemSources } from '../auth/shared.js'
 import { RequestValidationError } from '../core/errors.js'
 import { checkInput, isRecord } from '../resources/input.js'
 import { type Input, validateFields } from './fields.js'
+import type { MiniRedPacketGrants, V2RedPacketLaunch } from './mini-red-packet.js'
+import type { V2Result } from './response.js'
+import { papayFrontend, type V2PapayFrontend } from './papay-frontend.js'
 import { sign, type V2Credentials, type V2SignType } from './sign.js'
 import type { Fields } from './xml.js'
 
@@ -48,11 +51,18 @@ const plugin = { ...coupon, 'create_coupon_merchant?': 'merchant' } as const
 const url = { ...coupon, out_request_no: 'urlRequest', open_id: 128 } as const
 export type V2Coupon = Input<typeof plugin>
 export type V2CouponUrlParams = Input<typeof url>
+
+// 发券文档对发券方和制券方都只允许 15 位商户号，通用 V2 配置允许更长。
+function couponMerchant(operation: string, merchant: string, field = 'send_coupon_merchant') {
+  if (merchant.length > 15) throw new RequestValidationError(operation, field)
+  return merchant
+}
+
 type ScoreBusiness = { businessType: 'wxpayScoreDetail' }
 type ScoreResults = {
   miniapp_legacy: { appId: string; path: string; extraData: Fields }
   miniapp: ScoreBusiness & { extraData: Fields }
-  app: ScoreBusiness & { query: string }
+  app: ScoreBusiness & { query: string; extInfo: '{"miniProgramType":0}' }
   jsapi: ScoreBusiness & { queryString: string }
 }
 type ScoreChannel = keyof ScoreResults
@@ -65,12 +75,26 @@ function query(fields: Fields) {
 
 export class V2Frontend {
   readonly #config
-  constructor(config: Required<V2Credentials>) {
+  readonly #packets: MiniRedPacketGrants
+  /** 普通商户委托代扣的公众号、小程序和 APP 纯签约调起。 */
+  readonly papay: V2PapayFrontend
+  constructor(config: Required<V2Credentials>, packets: MiniRedPacketGrants) {
+    this.#packets = packets
+    this.redPacket = this.redPacket.bind(this)
     this.#config = config
+    this.papay = papayFrontend(config)
     this.payment = this.payment.bind(this)
     this.scoreDetail = this.scoreDetail.bind(this)
     this.couponPlugin = this.couponPlugin.bind(this)
     this.couponUrl = this.couponUrl.bind(this)
+  }
+  /**
+   * 小程序存量红包领取。仅接受同一客户端 sendMiniProgram 的原始成功响应。
+   * 返回值直接交给 wx.sendBizRedPacket。领取结果按原商户单号查询。
+   * @see https://pay.weixin.qq.com/doc/v2/merchant/4011937428.md
+   */
+  async redPacket(result: V2Result<'redPackets.sendMiniProgram'>): Promise<V2RedPacketLaunch> {
+    return this.#packets.launch(result, this.#config)
   }
   /** 使用与统一下单一致的 APIv2 密钥和算法生成调起参数。 */
   async payment<C extends V2PaymentParams['channel']>(
@@ -115,6 +139,14 @@ export class V2Frontend {
     return fields.channel === 'jsapi' ? { appId, ...common, paySign } : { ...common, paySign }
   }
 
+  /**
+   * 使用创单商户或服务商的 APIv2 密钥按 HMAC-SHA256 签名，调起支付分订单详情页。
+   * Android、iOS 和鸿蒙使用 app，公众号使用 jsapi，两个小程序入口分别为 miniapp 和 miniapp_legacy。
+   * APP 的 extInfo 固定指向正式版，不参与 query 的签名。
+   * @see https://pay.weixin.qq.com/doc/v3/merchant/4012587980.md
+   * @see https://pay.weixin.qq.com/doc/v3/merchant/4012587983.md
+   * @see https://pay.weixin.qq.com/doc/v3/partner/4012607518.md
+   */
   async scoreDetail<C extends ScoreChannel>(params: {
     channel: C
     service_id: string
@@ -143,10 +175,11 @@ export class V2Frontend {
       return { appId: 'wxd8f3793ea3b935b8', path: 'pages/record/detail', extraData }
     if (channel === 'miniapp') return { businessType, extraData }
     return channel === 'app'
-      ? { businessType, query: query(extraData) }
+      ? { businessType, query: query(extraData), extInfo: '{"miniProgramType":0}' as const }
       : { businessType, queryString: query(extraData) }
   }
 
+  /** 普通商户和普通服务商的小程序发券插件。用发券方 APIv2 密钥在本地签名，一次至多 10 张。 */
   async couponPlugin(input: { coupons: readonly V2Coupon[] }) {
     const operation = 'v2.frontend.couponPlugin'
     try {
@@ -159,10 +192,18 @@ export class V2Frontend {
     const { coupons } = input
     if (!Array.isArray(coupons) || !coupons.length || coupons.length > 10)
       throw new RequestValidationError(operation, 'coupons')
-    const send_coupon_merchant = this.#config.mchId
+    const send_coupon_merchant = couponMerchant(operation, this.#config.mchId)
     const fields: Fields = { send_coupon_merchant }
+    const issued = new Set<string>()
     const send_coupon_params = Array.from(coupons, (item, i) => {
-      const data = validateFields(operation, plugin, item, 'coupons.' + i)
+      const path = 'coupons.' + i
+      const data = validateFields(operation, plugin, item, path)
+      if (data.create_coupon_merchant)
+        couponMerchant(operation, data.create_coupon_merchant, path + '.create_coupon_merchant')
+      const id = JSON.stringify([data.stock_id, data.out_request_no])
+      if (issued.has(id))
+        throw new RequestValidationError(operation, path + '.out_request_no', 'invalid_combination')
+      issued.add(id)
       for (const [key, value] of Object.entries(data)) fields[key + i] = value
       return data as V2Coupon
     })
@@ -173,10 +214,16 @@ export class V2Frontend {
     }
   }
 
+  /** 普通商户和普通服务商的商家券 H5 链接。跳转不返回发券结果，需另查用户券。 */
   async couponUrl(params: V2CouponUrlParams) {
-    const { customize_send_time, ...data } = validateFields('v2.frontend.couponUrl', url, params)
-    const fields: Fields = { ...data, send_coupon_merchant: this.#config.mchId }
+    const operation = 'v2.frontend.couponUrl'
+    const { customize_send_time, ...data } = validateFields(operation, url, params)
+    const fields: Fields = {
+      ...data,
+      send_coupon_merchant: couponMerchant(operation, this.#config.mchId),
+    }
     fields.sign = sign(fields, this.#config.apiV2Key, 'HMAC-SHA256')
+    // H5 签名字段表未包含领取时间，仅在签名完成后加到 URL。插件则按券序号签入。
     if (customize_send_time) fields.customize_send_time0 = customize_send_time
     return (
       'https://action.weixin.qq.com/busifavor/getcouponinfo?' +

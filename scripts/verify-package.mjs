@@ -16,6 +16,106 @@ import { basename, delimiter, join, posix, resolve } from 'node:path'
 import { strict as assert } from 'node:assert'
 import { verifyEditor } from '../tests/package/editor.mjs'
 
+const examples = [
+  'merchant.ts',
+  'notifications.ts',
+  'channels.ts',
+  'bills.ts',
+  'security.ts',
+  'combine.ts',
+  'profit-sharing.ts',
+  'sharing-receivers.ts',
+  'sharing-returns.ts',
+  'sharing-notifications.ts',
+  'transfers.ts',
+  'transfer-authorization.ts',
+  'transfer-receipts.ts',
+  'transfer-notifications.ts',
+  'ecommerce-applications.ts',
+  'ecommerce-cancellations.ts',
+  'ecommerce-subject-changes.ts',
+  'ecommerce-payments.ts',
+  'ecommerce-sharing.ts',
+  'ecommerce-subsidies.ts',
+  'ecommerce-refunds.ts',
+  'ecommerce-notifications.ts',
+  'ecommerce-balances.ts',
+  'ecommerce-withdrawals.ts',
+  'ecommerce-withdrawal-notification.ts',
+  'ecommerce-bills.ts',
+  'ecommerce-overseas.ts',
+  'favor.ts',
+  'marketing.ts',
+  'busi-favor.ts',
+  'business-circle.ts',
+  'smart-guide.ts',
+  'marketing-notifications.ts',
+  'marketing-launches.ts',
+  'invoice-merchants.ts',
+  'invoice-issue.ts',
+  'invoice-cards.ts',
+  'invoice-download.ts',
+  'invoice-notifications.ts',
+  'medical-orders.ts',
+  'medical-frontend.ts',
+  'medical-refunds.ts',
+  'medical-notifications.ts',
+  'medical-one-code.ts',
+  'pay-score-orders.ts',
+  'pay-score-frontend.ts',
+  'mobile-plus.ts',
+  'parking.ts',
+  'traffic-frontend.ts',
+  'traffic-refunds.ts',
+  'parking-reminders.ts',
+  'parking-fee.ts',
+  'traffic-notifications.ts',
+  'gold-plan.ts',
+  'delivery-plans.ts',
+  'product-coupons.ts',
+  'product-images.ts',
+  'product-stocks.ts',
+  'product-stock-bundles.ts',
+  'product-users.ts',
+  'product-frontend.ts',
+  'product-notifications.ts',
+  'brand-applications.ts',
+  'brand-cards.ts',
+  'brand-stores.ts',
+  'brand-sharing.ts',
+  'brand-members.ts',
+  'brand-notifications.ts',
+  'brand-frontend.ts',
+  'brand-assets.ts',
+  'member-card-rights.ts',
+  'sub-applications.ts',
+  'sub-settlement.ts',
+  'merchant-subscription.ts',
+  'partner-media.ts',
+  'inactive-verifications.ts',
+  'partner-banks.ts',
+  'complaint-query.ts',
+  'complaint-notifications.ts',
+  'complaint-images.ts',
+  'complaint-actions.ts',
+  'v2-profit-sharing.ts',
+  'v2-short-url.ts',
+  'papay-notify.ts',
+  'opening-confirmations.ts',
+  'pay-gift.ts',
+  'legacy-cancellation.ts',
+  'legacy-violation.ts',
+  'legacy-violation-address.ts',
+  'v2-mini-red-packet.ts',
+  'v2-bank-transfers.ts',
+  'v2-papay.ts',
+  'v2-papay-frontend.ts',
+  'v2-papay-notifications.ts',
+  'legacy-batches.ts',
+  'v2-launch.ts',
+  'v2-sandbox.ts',
+  'x402.ts',
+]
 const dir = mkdtempSync(join(tmpdir(), 'wechatpay-pack-'))
 const pkg = JSON.parse(readFileSync('package.json', 'utf8'))
 try {
@@ -25,11 +125,13 @@ try {
     readdirSync(dir).find((x) => x.endsWith('.tgz')),
   )
   const members = execFileSync('tar', ['-tzf', file], { encoding: 'utf8' }).trim().split('\n')
-  for (const path of members)
+  for (const path of members) {
+    if (examples.some((example) => path === 'package/examples/' + example)) continue
     assert.match(
       path,
-      /^package\/(?:(?:README|CHANGELOG|API)\.md|package\.json|LICENSE|examples\/(?:merchant|notifications)\.ts|dist\/[\w.-]+\.(js|cjs|ts|cts))$/,
+      /^package\/(?:(?:README|CHANGELOG|API)\.md|package\.json|LICENSE|dist\/[\w.-]+\.(js|cjs|ts|cts))$/,
     )
+  }
   for (const name of ['README.md', 'API.md', 'CHANGELOG.md', 'LICENSE', 'package.json'])
     assert(members.includes('package/' + name), name)
   for (const path of members.filter((path) => path.endsWith('.md'))) {
@@ -50,6 +152,7 @@ try {
     process.cwd(),
     'BEGIN PRIVATE KEY',
     'BEGIN RSA PRIVATE KEY',
+    JSON.parse(readFileSync('tests/fixtures/x402.json', 'utf8')).authorization,
     fixture.apiV3Key,
     fixture.getSignature,
   ])
@@ -60,7 +163,7 @@ try {
   for (const key of ['name', 'version', 'engines', 'dependencies', 'peerDependencies', 'exports'])
     assert.deepEqual(manifest[key], pkg[key])
   assert.equal(manifest.engines.node, '>=22.0.0')
-  for (const name of ['.', './callbacks', './v2'])
+  for (const name of ['.', './callbacks', './v2', './x402'])
     for (const mode of ['import', 'require']) {
       for (const target of Object.values(manifest.exports[name][mode]))
         assert(members.includes('package/' + target.slice(2)), target)
@@ -104,12 +207,32 @@ function verifyConsumer(file, expected) {
   )
   console.log('Testing installed consumer with Zod', version)
   copyFileSync('tests/package/consumer.mjs', join(cwd, 'consumer.mjs'))
-  for (const test of ['vectors.json', 'routes.jsonl', 'callback_samples.jsonl'])
+  for (const test of [
+    'vectors.json',
+    'x402.json',
+    'routes.jsonl',
+    'callback_samples.jsonl',
+    'v2-contracts.jsonl',
+    'v2-sharing.jsonl',
+    'v2-mini-red-packet.jsonl',
+    'v2-mini-red-packet-launches.jsonl',
+    'v2-bank-transfers.jsonl',
+    'v2-papay.jsonl',
+    'v2-papay-notifications.jsonl',
+    'v2-papay-launches.jsonl',
+    'marketing-launches.jsonl',
+    'medical-frontend.jsonl',
+    'pay-score-frontend.jsonl',
+    'traffic-frontend.jsonl',
+    'product-frontend.jsonl',
+    'brand-frontend.jsonl',
+    'contracts.jsonl',
+  ])
     copyFileSync('tests/fixtures/' + test, join(cwd, test))
   // 类型测试会相对引用示例。保持目录关系，示例一律取自已安装的归档。
   mkdirSync(join(cwd, 'tests/types'), { recursive: true })
   mkdirSync(join(cwd, 'examples'))
-  for (const example of ['merchant.ts', 'notifications.ts'])
+  for (const example of examples)
     copyFileSync(
       join(cwd, 'node_modules/wechatpay-next/examples', example),
       join(cwd, 'examples', example),
@@ -128,6 +251,11 @@ function verifyConsumer(file, expected) {
     `import W = require('wechatpay-next')
 import C = require('wechatpay-next/callbacks')
 import V2 = require('wechatpay-next/v2')
+import X = require('wechatpay-next/x402')
+declare const dev: X.X402ClientOptions
+declare const params: X.X402PreorderParams
+const preorder: W.APIPromise<X.X402PreorderResult> = new X.X402Client(dev).preorder(params)
+void preorder
 declare const v2Options: V2.V2ClientOptions
 const legacy: W.PayV2Client = new V2.PayV2Client(v2Options)
 void legacy
@@ -175,8 +303,7 @@ void p
     ...consumers,
     'mixed.mts',
     'consumer.cts',
-    'node_modules/wechatpay-next/examples/merchant.ts',
-    'node_modules/wechatpay-next/examples/notifications.ts',
+    ...examples.map((name) => 'node_modules/wechatpay-next/examples/' + name),
   ])
   verifyEditor(cwd, 'mts')
   verifyEditor(cwd, 'cts')

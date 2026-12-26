@@ -96,7 +96,7 @@ pay.refunds.create({
 })
 // @ts-expect-error 退款查询使用商户退款单号
 pay.refunds.get({ refund_id: 'r' })
-// @ts-expect-error 未实现的渠道不可用
+// @ts-expect-error APP 调起必须指定平台
 pay.frontend.payment({ channel: 'app', prepay_id: 'x' })
 // @ts-expect-error 不接受 JSON 对象替代原始字节
 notify.parse({ scenario: 'payment', headers: {}, rawBody: {} })

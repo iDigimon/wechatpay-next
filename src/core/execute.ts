@@ -4,6 +4,20 @@ import { Merchant, type MerchantConfig } from '../auth/merchant.js'
 import { systemSources, type Sources } from '../auth/shared.js'
 import { TrustStore, type TrustConfig } from '../auth/platform.js'
 import { operations, type RequestMap } from '../generated/routes.js'
+import { validateComplaintQuery } from '../resources/complaint-query.js'
+import { validateComplaintAction } from '../resources/complaint-actions.js'
+import { encodeMedia } from '../resources/partner-media.js'
+import { validateBrandSharing } from '../resources/brand-sharing.js'
+import { validateBrandManagement } from '../resources/brand-management.js'
+import { validateLegacyCancellation } from '../resources/legacy-cancellation.js'
+import { validateOpeningApplication } from '../resources/opening-application.js'
+import { openingLookupFields } from '../resources/opening-confirmation.js'
+import { validatePayGift } from '../resources/pay-gift.js'
+import { validateBusiFavor } from '../resources/busi-favor.js'
+import { prepareCombine } from '../resources/combine.js'
+import { protectFields } from '../resources/security.js'
+import { InvoiceDownloader } from '../resources/invoice-download.js'
+import { BillDownloader } from '../resources/bill-download.js'
 import { validate } from '../resources/validate.js'
 import { RequestsTransport, type Transport } from '../transport/requests.js'
 import { connectionFailure } from '../transport/failure.js'
@@ -53,45 +67,128 @@ const clientFields = {
 function prepare(name: keyof RequestMap, input: unknown, merchant: Merchant, deadline: Deadline) {
   const routes = operations.filter((o) => o.name === name)
   const first = routes[0]
-  if (!first || routes.some((op) => op.role !== merchant.role)) throw new PermissionError(name)
+  if (
+    !first ||
+    routes.some(
+      (op) =>
+        op.role !== merchant.role ||
+        (op.partnerTypes && !op.partnerTypes.includes(merchant.partnerType)),
+    )
+  )
+    throw new PermissionError(name)
   if (routes.length === 1) deadline.operation = first.id
   deadline.check()
   const params = validate(deadline.operation, first.params, input)
-  const op = routes.find((r) =>
-    Array.from(r.path.matchAll(/\{(\w+)\}/g)).every((m) => params[m[1]!] !== undefined),
+  const query = new URLSearchParams()
+  const routeParams =
+    first.params === 'OpeningApplicationCancelParams' ||
+    first.params === 'OpeningApplicationGetParams'
+      ? openingLookupFields(first.id, params, query)
+      : params
+  const op = routes.find(
+    (r) =>
+      (!r.selector || params[r.selector] !== undefined) &&
+      Array.from(r.path.matchAll(/\{(\w+)\}/g)).every(
+        (m) => routeParams[m[1]!] !== undefined || r.inject['path.' + m[1]] !== undefined,
+      ),
   )
   if (!op) throw new RequestValidationError(name, 'path')
   deadline.operation = op.id
-  const rest = { ...params }
+  if (['ComplaintListParams', 'ComplaintGetParams', 'ComplaintHistoryParams'].includes(op.params))
+    validateComplaintQuery(op.id, params, merchant)
+  if (
+    [
+      'ComplaintCompleteParams',
+      'ComplaintRespondParams',
+      'ComplaintUpdateRefundProgressParams',
+      'ComplaintRespondImmediateParams',
+    ].includes(op.params)
+  )
+    validateComplaintAction(op.id, params, merchant)
+  prepareCombine(op.id, params, merchant)
+  // 这些接口的二级商户或特约商户与签名主体不同。
+  if (
+    params.sub_mchid === merchant.mchId &&
+    /^v3\.partner\.(?:ecommerce\.(?:balances|withdrawals|bills|overseas)|businessCircle|smartGuide|marketing\.goldPlan|invoice|medical|openingConfirmations|payScore|mobilePlus|parking)\./.test(
+      op.id,
+    )
+  )
+    throw new RequestValidationError(op.id, 'sub_mchid', 'invalid_combination')
+  if (op.params === 'InvoiceConfigureParams' && params.sub_mch_code === merchant.mchId)
+    throw new RequestValidationError(op.id, 'sub_mch_code', 'invalid_combination')
+  if (
+    op.params.startsWith('Favor') &&
+    Object.values(op.inject).includes('mchId') &&
+    merchant.mchId.length > 20
+  )
+    throw new ConfigurationError(op.id, 'mchId')
+  if (op.params.startsWith('BrandSharing')) validateBrandSharing(op.id, params, merchant)
+  if (/^Brand(?:Application|Card|Store|Authority)/.test(op.params))
+    validateBrandManagement(op.id, params, merchant)
+  if (op.params.startsWith('LegacyCancellation'))
+    validateLegacyCancellation(op.id, params, merchant.mchId)
+  if (op.params.startsWith('PayGift')) validatePayGift(op.id, params, merchant)
+  if (op.params.includes('BusiFavor')) validateBusiFavor(op.id, params, merchant)
+  if (op.params === 'OpeningApplicationCreateParams')
+    validateOpeningApplication(op.id, params, merchant)
+  const rest = { ...routeParams }
+  if (op.idempotencyKey) delete rest.idempotency_key
   const path = op.path.replace(/\{(\w+)\}/g, (_, key: string) => {
-    const value = rest[key]
+    // 服务商维度的投放通知配置只使用签名商户号，不接受调用方覆盖路径。
+    const source = op.inject['path.' + key]
+    const value = source ? merchant[source] : rest[key]
     delete rest[key]
+    if (key === 'applyment_id' && typeof value === 'number') return String(value)
     if (typeof value !== 'string' || !value || value === '.' || value === '..')
       throw new RequestValidationError(op.id, 'path')
     return encodeURIComponent(value)
   })
-  const query = new URLSearchParams()
   for (const [dest, from] of Object.entries(op.inject)) {
     const value = merchant[from]
     if (!value) throw new ConfigurationError(op.id, from, 'missing_app_id')
     const [location, key] = dest.split('.')
+    if (location === 'path') continue
     if (location === 'query') query.set(key!, value)
     else rest[key!] = value
+  }
+  for (const key of op.queryFields ?? []) {
+    const value = rest[key]
+    if (typeof value !== 'string' || query.has(key)) throw new RequestValidationError(op.id, key)
+    query.set(key, value)
+    delete rest[key]
   }
   // GET 的业务参数在路径替换后进入查询串，与配置注入的字段一起签名。
   if (op.method === 'GET') {
     for (const [key, value] of Object.entries(rest)) {
       if (value === undefined) continue
-      if (typeof value !== 'string' || query.has(key)) throw new RequestValidationError(op.id, key)
-      query.set(key, value)
+      // 邀请接口使用重复的同名参数，多项能力各编码一次。
+      if (op.params === 'InvoiceInviteUrlParams' && Array.isArray(value)) {
+        for (const item of value) query.append(key, item)
+        continue
+      }
+      // 委托营销的两个对象按原始 JSON 各编码为一个查询参数。
+      if (
+        op.params === 'MarketingPartnershipListParams' &&
+        (key === 'partner' || key === 'authorized_data')
+      ) {
+        query.set(key, JSON.stringify(value))
+        continue
+      }
+      if (
+        (typeof value !== 'string' && typeof value !== 'boolean' && !Number.isSafeInteger(value)) ||
+        query.has(key)
+      )
+        throw new RequestValidationError(op.id, key)
+      query.set(key, String(value))
     }
   }
-  const target = path + (query.size ? '?' + query.toString() : '')
-  const body = op.method === 'GET' ? undefined : Buffer.from(JSON.stringify(rest))
-  return { op, params, target, body }
+  if (op.emptyBody && Object.keys(rest).length) throw new RequestValidationError(op.id, 'body')
+  return { op, params, path, query, fields: op.method === 'GET' || op.emptyBody ? undefined : rest }
 }
 
 export class Executor {
+  readonly invoiceDownloader: InvoiceDownloader
+  readonly billDownloader: BillDownloader
   readonly #merchant: Merchant
   readonly #defaults
   readonly #trust: TrustStore
@@ -99,7 +196,13 @@ export class Executor {
   readonly #active: string
   readonly #sources: Sources
   constructor(config: ClientOptions, merchant: Merchant, sources: Sources = systemSources) {
-    if (Object.keys(config).some((key) => !Object.hasOwn(clientFields, key)))
+    if (
+      Object.keys(config).some(
+        (key) =>
+          !(merchant.role === 'partner' && key === 'partnerType') &&
+          !Object.hasOwn(clientFields, key),
+      )
+    )
       throw new ConfigurationError('client', 'options', 'unknown_field')
     this.#merchant = merchant
     this.#sources = sources
@@ -112,6 +215,20 @@ export class Executor {
     this.#transport = config.transport === undefined ? new RequestsTransport() : config.transport
     if (typeof this.#transport?.send !== 'function')
       throw new ConfigurationError('client', 'transport', 'invalid_transport')
+    this.invoiceDownloader = new InvoiceDownloader(
+      merchant,
+      this.#transport,
+      sources,
+      this.#defaults,
+      userAgent,
+    )
+    this.billDownloader = new BillDownloader(
+      merchant,
+      this.#transport,
+      sources,
+      this.#defaults,
+      userAgent,
+    )
   }
 
   request<N extends keyof RequestMap>(
@@ -159,16 +276,46 @@ export class Executor {
   }
 
   async #attempt(request: ReturnType<typeof prepare>, deadline: Deadline, attempt: number) {
-    const { op, target, body, params } = request
+    const { op, path, fields, params } = request
     deadline.check()
-    const serial = this.#trust.active(this.#active, this.#sources.now())
+    const now = this.#sources.now()
+    const serial = this.#trust.active(this.#active, now)
+    // 每次尝试都重新加密原始证件号或手机号，仅将密文编码进 URL，按实际路径签名。
+    let query = request.query
+    const protectedKey =
+      op.params === 'InvoiceInviteUrlParams'
+        ? 'operate_user'
+        : op.params === 'EcommerceSubjectListParams'
+          ? 'cert_number'
+          : op.params.endsWith('SmartGuideListParams')
+            ? 'mobile'
+            : undefined
+    if (protectedKey && query.has(protectedKey)) {
+      query = new URLSearchParams(request.query)
+      query.set(
+        protectedKey,
+        this.#trust.encrypt(op.id, serial, now, protectedKey, query.get(protectedKey)!),
+      )
+    }
+    const target = path + (query.size ? '?' + query.toString() : '')
+    // 加密和请求头使用同一平台材料。保留原始参数以便验签后核对响应。
+    const upload = op.upload && fields ? encodeMedia(op.id, op.upload, fields) : undefined
+    if (fields && !upload) protectFields(op, fields, this.#merchant, this.#trust, serial, now)
+    const body = upload?.body ?? (fields ? Buffer.from(JSON.stringify(fields)) : undefined)
     const headers: Record<string, string> = {
-      Accept: 'application/json',
+      Accept: op.verify === 'imageStream' ? '*/*' : 'application/json',
       'User-Agent': userAgent,
       'Wechatpay-Serial': serial,
-      Authorization: this.#merchant.authorize(op.id, op.method, target, body, this.#sources),
+      Authorization: this.#merchant.authorize(
+        op.id,
+        op.method,
+        target,
+        upload?.meta ?? body,
+        this.#sources,
+      ),
     }
-    if (body) headers['Content-Type'] = 'application/json'
+    if (op.idempotencyKey) headers['Idempotency-Key'] = params.idempotency_key as string
+    if (body) headers['Content-Type'] = upload?.contentType ?? 'application/json'
     deadline.check()
     const start = performance.now()
     let status: number | undefined
@@ -197,6 +344,44 @@ export class Executor {
         params,
       )
       deadline.check()
+      if (op.result === 'InvoiceFiles')
+        this.invoiceDownloader.remember(
+          result.data,
+          params,
+          Number(response.headers.get('wechatpay-timestamp')),
+        )
+      if (
+        op.result === 'Bill' ||
+        op.result === 'SubMerchantBill' ||
+        op.result === 'ProfitSharingBill'
+      )
+        this.billDownloader.remember(
+          result.data,
+          params,
+          Number(response.headers.get('wechatpay-timestamp')),
+          op.downloadTTL,
+          op.id.startsWith('v3.partner.ecommerce.bills.') ? 'ecommerceBill' : 'bill',
+        )
+      if (op.result === 'FavorFlow') {
+        const timestamp = response.headers.get('wechatpay-timestamp')
+        this.billDownloader.rememberFlow(
+          result.data,
+          timestamp === null ? now : Number(timestamp),
+          op.downloadTTL!,
+        )
+      }
+      if (op.result === 'LegacyBatchReceipt' || op.result === 'LegacyDetailReceipt')
+        this.billDownloader.rememberBatchReceipt(
+          result.data,
+          Number(response.headers.get('wechatpay-timestamp')),
+          op.downloadTTL!,
+        )
+      if (op.result === 'TransferReceipt')
+        this.billDownloader.rememberReceipt(
+          result.data,
+          Number(response.headers.get('wechatpay-timestamp')),
+          op.downloadTTL,
+        )
       return result
     } catch (cause) {
       deadline.check()

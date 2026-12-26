@@ -1,0 +1,4 @@
+{"channel":"miniapp","params":{"token":"A+/f=%20","expire_time":"2099-12-31T23:59:59Z"},"expected":{"businessType":"wxpayCardMember","queryString":"token=A%2B%2Ff%3D%2520&scene=CARD_MEMBER"}}
+{"channel":"h5","params":{"token":"u_01","expire_time":"2099-12-31T23:59:59+08:00"},"expected":{"businessType":"wxpayCardMember","queryString":"token=u_01&scene=CARD_MEMBER"}}
+{"channel":"attach","params":{"attach":"123&is_newversion=0&trade_scene=3&","cell":"1_400","card_id":"111111111"},"expected":"123&is_newversion=0&trade_scene=3&cell=[1_400]&card_id=[111111111]"}
+{"channel":"attach","params":{"attach":"订单","cell":"15_1200_1","card_id":"B01","user_card_code":"MB+19"},"expected":"订单&cell=[15_1200_1]&card_id=[B01]&user_card_code=[MB+19]"}

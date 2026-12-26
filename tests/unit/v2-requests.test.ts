@@ -153,6 +153,39 @@ test('普通商户批量上报使用固定地址，CDATA 中的特殊字符不�
   assert.equal(fields.sign, digest(fields))
 })
 
+test('直连按次上报保留耗时字段名，使用所选算法且不携带子商户字段', async () => {
+  const { sub_mch_id: _id, ...status } = single
+  const input = { ...status, return_msg: 'OK', execute_time_: 125 }
+  for (const signType of ['MD5', 'HMAC-SHA256'] as const) {
+    let sent = 0
+    const pay = new PayV2Client({
+      ...config,
+      signType,
+      transport: {
+        async send({ body }) {
+          sent++
+          const { fields } = parseXml(body)
+          assert.equal(fields.execute_time_, '125')
+          assert.equal(fields.return_msg, 'OK')
+          assert.equal(fields.sub_mch_id, undefined)
+          assert.equal(fields.trades, undefined)
+          assert.equal(fields.sign_type, signType)
+          assert.equal(fields.sign, digest(fields, signType))
+          return new Response(xml(ok))
+        },
+      },
+    })
+    await pay.reports.submit(input)
+    for (const bad of [
+      status,
+      { ...input, trades },
+      { ...input, sub_appid },
+      { ...input, interface_url: 'https://api.mch.weixin.qq.com/pay/batchreport/micropay/total' },
+    ])
+      await assert.rejects(pay.reports.submit(bad as never), RequestValidationError)
+    assert.equal(sent, 1)
+  }
+})
 test('V2 交易保障区分批量交易明细与服务商接口耗时，按实际字段签名', async () => {
   const { pay, sent } = recordRequests(() => xml(ok))
   const failure = {
@@ -184,7 +217,10 @@ test('V2 交易保障拒绝缺失必填项、混合两类上报和非法耗时�
   for (const key of Object.keys(single)) {
     const input: Record<string, unknown> = { ...single }
     delete input[key]
-    await assert.rejects(pay.reports.submit(input as never), invalid(key))
+    await assert.rejects(
+      pay.reports.submit(input as never),
+      invalid(key === 'sub_mch_id' ? 'return_msg' : key),
+    )
   }
   for (const [field, value] of [
     ['execute_time_', -1],

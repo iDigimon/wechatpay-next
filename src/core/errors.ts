@@ -11,7 +11,7 @@ export class WeChatPayError extends Error {
 const configMessages = {
   invalid_configuration: '配置项不合法',
   invalid_key: '密钥或证书不合法',
-  missing_app_id: '请配置下单和调起支付所需的 appId',
+  missing_app_id: '请配置当前操作所需的 appId',
   invalid_transport: '传输实现需要提供 send 方法',
   unknown_field: '配置中有未声明的字段',
 }
@@ -45,7 +45,7 @@ export class SignatureError extends WeChatPayError {
 }
 export class SigningError extends WeChatPayError {
   constructor(operation: string) {
-    super(operation, '商户签名失败')
+    super(operation, operation === 'x402.preorder' ? '开发者签名失败' : '商户签名失败')
   }
 }
 export class ResponseValidationError extends WeChatPayError {
@@ -78,7 +78,7 @@ export class ConnectionError extends WeChatPayError {
     operation: string,
     readonly retryable = false,
   ) {
-    super(operation, '传输失败，写操作请按原单号查询')
+    super(operation, '传输失败，写操作请先核实结果，避免重复提交')
   }
 }
 export class AbortError extends WeChatPayError {
@@ -88,7 +88,7 @@ export class AbortError extends WeChatPayError {
 }
 export class TimeoutError extends WeChatPayError {
   constructor(operation: string) {
-    super(operation, '请求超时，写操作请按原单号查询')
+    super(operation, '请求超时，写操作请先核实结果，避免重复提交')
   }
 }
 export class CallbackError extends WeChatPayError {

@@ -1,0 +1,216 @@
+{
+  "micropay": {
+    "params": {
+      "body": "绿茶",
+      "out_trade_no": "ORDER123",
+      "total_fee": 100,
+      "spbill_create_ip": "127.0.0.1",
+      "version": "1.0",
+      "goods_tag": "TEA",
+      "detail": {
+        "cost_price": 100,
+        "receipt_id": "REC123",
+        "goods_detail": [
+          {
+            "goods_id": "tea-03_X",
+            "goods_name": "绿茶",
+            "quantity": 2,
+            "price": 50,
+            "wxpay_goods_id": "T1"
+          }
+        ]
+      },
+      "scene_info": {
+        "store_info": {
+          "id": "SZ01",
+          "name": "茶铺",
+          "area_code": "440305",
+          "address": "商场一楼"
+        },
+        "shelf": "A"
+      },
+      "auth_code": "120000000000000000"
+    },
+    "request": {
+      "appid": "wxExample",
+      "mch_id": "1900000001",
+      "nonce_str": "1234567890abcdef1234567890abcdef",
+      "sign_type": "MD5",
+      "body": "绿茶",
+      "out_trade_no": "ORDER123",
+      "total_fee": "100",
+      "spbill_create_ip": "127.0.0.1",
+      "version": "1.0",
+      "goods_tag": "TEA",
+      "detail": "{\"cost_price\":100,\"receipt_id\":\"REC123\",\"goods_detail\":[{\"goods_id\":\"tea-03_X\",\"goods_name\":\"绿茶\",\"quantity\":2,\"price\":50,\"wxpay_goods_id\":\"T1\"}]}",
+      "scene_info": "{\"store_info\":{\"id\":\"SZ01\",\"name\":\"茶铺\",\"area_code\":\"440305\",\"address\":\"商场一楼\"},\"shelf\":\"A\"}",
+      "auth_code": "120000000000000000",
+      "sign": "9729A84D0B5465C5C57EC11D85C267DF"
+    },
+    "response": {
+      "appid": "wxExample",
+      "mch_id": "1900000001",
+      "nonce_str": "server",
+      "sign_type": "MD5",
+      "return_code": "SUCCESS",
+      "result_code": "SUCCESS",
+      "openid": "payer",
+      "transaction_id": "TX100",
+      "out_trade_no": "ORDER123",
+      "total_fee": "100",
+      "cash_fee": "90",
+      "bank_type": "CFT",
+      "time_end": "20261226090000",
+      "promotion_detail": "{\"promotion_detail\":[{\"promotion_id\":\"C123\",\"activity_id\":\"A1\",\"amount\":4,\"scope\":\"GLOBAL\",\"type\":\"COUPON\",\"wxpay_contribute\":\"4\"},{\"promotion_id\":\"C124\",\"activity_id\":\"A2\",\"name\":\"门店特惠\",\"amount\":6,\"scope\":\"SINGLE\",\"type\":\"DISCOUNT\",\"merchant_contribute\":6,\"other_contribute\":\"0\",\"goods_detail\":[{\"goods_id\":\"tea-03_X\",\"quantity\":2,\"price\":50,\"discount_amount\":6,\"goods_remark\":\"第二杯\"}]}]}",
+      "trade_type": "MICROPAY",
+      "sign": "ABC3B448D9413A3B75E8426F5E715426"
+    }
+  },
+  "prepay": {
+    "params": {
+      "body": "绿茶",
+      "out_trade_no": "ORDER123",
+      "total_fee": 100,
+      "spbill_create_ip": "127.0.0.1",
+      "version": "1.0",
+      "goods_tag": "TEA",
+      "detail": {
+        "cost_price": 100,
+        "receipt_id": "REC123",
+        "goods_detail": [
+          {
+            "goods_id": "tea-03_X",
+            "goods_name": "绿茶",
+            "quantity": 2,
+            "price": 50,
+            "wxpay_goods_id": "T1"
+          }
+        ]
+      },
+      "scene_info": {
+        "store_info": {
+          "id": "SZ01",
+          "name": "茶铺",
+          "area_code": "440305",
+          "address": "商场一楼"
+        },
+        "shelf": "A"
+      },
+      "trade_type": "JSAPI",
+      "openid": "payer",
+      "notify_url": "https://merchant.example/pay"
+    },
+    "request": {
+      "appid": "wxExample",
+      "mch_id": "1900000001",
+      "nonce_str": "1234567890abcdef1234567890abcdef",
+      "sign_type": "MD5",
+      "body": "绿茶",
+      "out_trade_no": "ORDER123",
+      "total_fee": "100",
+      "spbill_create_ip": "127.0.0.1",
+      "version": "1.0",
+      "goods_tag": "TEA",
+      "detail": "{\"cost_price\":100,\"receipt_id\":\"REC123\",\"goods_detail\":[{\"goods_id\":\"tea-03_X\",\"goods_name\":\"绿茶\",\"quantity\":2,\"price\":50,\"wxpay_goods_id\":\"T1\"}]}",
+      "scene_info": "{\"store_info\":{\"id\":\"SZ01\",\"name\":\"茶铺\",\"area_code\":\"440305\",\"address\":\"商场一楼\"},\"shelf\":\"A\"}",
+      "trade_type": "JSAPI",
+      "openid": "payer",
+      "notify_url": "https://merchant.example/pay",
+      "sign": "4A2E70CA3096B2D4A863852BBA9DDBBD"
+    },
+    "response": {
+      "appid": "wxExample",
+      "mch_id": "1900000001",
+      "nonce_str": "server",
+      "sign_type": "MD5",
+      "return_code": "SUCCESS",
+      "result_code": "SUCCESS",
+      "trade_type": "JSAPI",
+      "prepay_id": "wx123",
+      "sign": "7C64424F1927DE64F3D7B58E09EA90AC"
+    }
+  },
+  "get": {
+    "params": {
+      "version": "1.0",
+      "out_trade_no": "ORDER123"
+    },
+    "request": {
+      "appid": "wxExample",
+      "mch_id": "1900000001",
+      "nonce_str": "1234567890abcdef1234567890abcdef",
+      "sign_type": "MD5",
+      "version": "1.0",
+      "out_trade_no": "ORDER123",
+      "sign": "F69674C232927443868FE7B2FF376184"
+    },
+    "response": {
+      "appid": "wxExample",
+      "mch_id": "1900000001",
+      "nonce_str": "server",
+      "sign_type": "MD5",
+      "return_code": "SUCCESS",
+      "result_code": "SUCCESS",
+      "openid": "payer",
+      "transaction_id": "TX100",
+      "out_trade_no": "ORDER123",
+      "total_fee": "100",
+      "cash_fee": "90",
+      "bank_type": "CFT",
+      "time_end": "20261226090000",
+      "promotion_detail": "{\"promotion_detail\":[{\"promotion_id\":\"C123\",\"activity_id\":\"A1\",\"amount\":4,\"scope\":\"GLOBAL\",\"type\":\"COUPON\",\"wxpay_contribute\":\"4\"},{\"promotion_id\":\"C124\",\"activity_id\":\"A2\",\"name\":\"门店特惠\",\"amount\":6,\"scope\":\"SINGLE\",\"type\":\"DISCOUNT\",\"merchant_contribute\":6,\"other_contribute\":\"0\",\"goods_detail\":[{\"goods_id\":\"tea-03_X\",\"quantity\":2,\"price\":50,\"discount_amount\":6,\"goods_remark\":\"第二杯\"}]}]}",
+      "trade_type": "JSAPI",
+      "trade_state": "SUCCESS",
+      "sign": "33B911FE56591BEC35A235F6ED3AFBB4"
+    }
+  },
+  "notify": {
+    "response": {
+      "appid": "wxExample",
+      "mch_id": "1900000001",
+      "nonce_str": "server",
+      "sign_type": "MD5",
+      "return_code": "SUCCESS",
+      "result_code": "SUCCESS",
+      "openid": "payer",
+      "transaction_id": "TX100",
+      "out_trade_no": "ORDER123",
+      "total_fee": "100",
+      "cash_fee": "90",
+      "bank_type": "CFT",
+      "time_end": "20261226090000",
+      "promotion_detail": "{\"promotion_detail\":[{\"promotion_id\":\"C123\",\"activity_id\":\"A1\",\"amount\":4,\"scope\":\"GLOBAL\",\"type\":\"COUPON\",\"wxpay_contribute\":\"4\"},{\"promotion_id\":\"C124\",\"activity_id\":\"A2\",\"name\":\"门店特惠\",\"amount\":6,\"scope\":\"SINGLE\",\"type\":\"DISCOUNT\",\"merchant_contribute\":6,\"other_contribute\":\"0\",\"goods_detail\":[{\"goods_id\":\"tea-03_X\",\"quantity\":2,\"price\":50,\"discount_amount\":6,\"goods_remark\":\"第二杯\"}]}]}",
+      "trade_type": "JSAPI",
+      "sign": "25747C4C47E49C17244FEBE5994D5C42"
+    }
+  },
+  "promotions": [
+    {
+      "promotion_id": "C123",
+      "activity_id": "A1",
+      "amount": 4,
+      "scope": "GLOBAL",
+      "type": "COUPON",
+      "wxpay_contribute": "4"
+    },
+    {
+      "promotion_id": "C124",
+      "activity_id": "A2",
+      "name": "门店特惠",
+      "amount": 6,
+      "scope": "SINGLE",
+      "type": "DISCOUNT",
+      "merchant_contribute": 6,
+      "other_contribute": "0",
+      "goods_detail": [
+        {
+          "goods_id": "tea-03_X",
+          "quantity": 2,
+          "price": 50,
+          "discount_amount": 6,
+          "goods_remark": "第二杯"
+        }
+      ]
+    }
+  ]
+}

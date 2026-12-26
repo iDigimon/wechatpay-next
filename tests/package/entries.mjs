@@ -11,21 +11,33 @@ for (const [name, entries] of [
       'WeChatPay',
       'PartnerClient',
       'PayV2Client',
+      'parseV2Promotions',
+      'V2SandboxClient',
       'APIPromise',
       'isPaidTransaction',
       'matchesRefundAmount',
     ],
   ],
+  ['wechatpay-next/x402', ['X402Client', 'X402APIError', 'APIPromise']],
   ['wechatpay-next/callbacks', ['Notifications']],
   [
     'wechatpay-next/v2',
-    ['PayV2Client', 'V2Notifications', 'APIPromise', 'findV2Refund', 'validateV2Bill'],
+    [
+      'PayV2Client',
+      'parseV2Promotions',
+      'V2SandboxClient',
+      'V2Notifications',
+      'APIPromise',
+      'findV2Refund',
+      'validateV2Bill',
+      'parseV2SharingReceivers',
+    ],
   ],
 ]) {
   const esm = await import(name)
   const cjs = require(name)
   if (name !== 'wechatpay-next/callbacks') {
-    const main = name === 'wechatpay-next' ? 'WeChatPay' : 'PayV2Client'
+    const main = entries[0]
     assert.equal(esm.default, esm[main])
     assert.equal(cjs.default, cjs[main])
   }

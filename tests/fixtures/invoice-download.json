@@ -1,0 +1,67 @@
+{
+  "query": {
+    "sub_mchid": "1900000123",
+    "fapiao_apply_id": "apply-001",
+    "fapiao_id": "invoice-001"
+  },
+  "application": {
+    "total_count": 1,
+    "fapiao_information": [
+      {
+        "fapiao_id": "invoice-001",
+        "status": "ISSUED",
+        "blue_fapiao": {
+          "fapiao_code": "010123456789",
+          "fapiao_number": "00000001",
+          "check_code": "12345678901234567890",
+          "password": "synthetic",
+          "fapiao_time": "2026-12-25T19:40:01+08:00"
+        },
+        "card_information": {
+          "card_appid": "wx1234567890123456",
+          "card_openid": "synthetic-openid",
+          "card_status": "INSERTED",
+          "card_id": "synthetic-card",
+          "card_code": "123456"
+        },
+        "seller_information": {
+          "name": "测试商户",
+          "taxpayer_id": "911101080000000000"
+        },
+        "buyer_information": { "type": "INDIVIDUAL", "name": "测试用户", "fapiao_bill_type": "COMM_FAPIAO" },
+        "extra_information": { "drawer": "测试开票员" },
+        "amount": 100,
+        "tax_amount": 6,
+        "total_amount": 106
+      }
+    ]
+  },
+  "files": {
+    "fapiao_download_info_list": [
+      {
+        "fapiao_id": "invoice-001",
+        "status": "ISSUED",
+        "download_url": "https://pay.wechatpay.cn/invoicing/fapiao/fapiao-file?token=grant%2fA+B%3D"
+      }
+    ]
+  },
+  "download": {
+    "fapiao_id": "invoice-001",
+    "openid": "synthetic-openid",
+    "invoice_code": "010123456789",
+    "invoice_no": "00000001"
+  },
+  "target": "/invoicing/fapiao/fapiao-file?token=grant%2fA+B%3D&mchid=1900000001&sub_mchid=1900000123&openid=synthetic-openid&invoice_code=010123456789&invoice_no=00000001&fapiao_id=invoice-001",
+  "success": {
+    "headers": {
+      "Content-Type": "application/octet-stream",
+      "SM3-Digest": "F64B2C645DEC705DAD0588F4381995BDDD50B0C1B0F2D3B0A39E83B32763B320",
+      "Request-ID": "invoice-1"
+    },
+    "base64": "JVBERi0xLjcKJeLjz9MKc3ludGhldGljIGludm9pY2UKJSVFT0YK"
+  },
+  "failure": {
+    "code": "INVALID_REQUEST",
+    "message": "链接已失效，请重新获取"
+  }
+}

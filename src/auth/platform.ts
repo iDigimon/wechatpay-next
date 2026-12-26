@@ -1,6 +1,13 @@
-import { createPublicKey, KeyObject, verify, X509Certificate } from 'node:crypto'
+import {
+  constants,
+  createPublicKey,
+  KeyObject,
+  publicEncrypt,
+  verify,
+  X509Certificate,
+} from 'node:crypto'
 import { decodeBase64 } from './shared.js'
-import { ConfigurationError, SignatureError } from '../core/errors.js'
+import { ConfigurationError, RequestValidationError, SignatureError } from '../core/errors.js'
 
 export type PlatformKey =
   | { kind: 'publicKey'; id: string; publicKey: string | Buffer | KeyObject }
@@ -76,6 +83,18 @@ export class TrustStore {
     if (!selected || !entry || !effective(entry, now))
       throw new ConfigurationError('activePlatformId')
     return selected
+  }
+  /** 敏感字段始终用本次 Wechatpay-Serial 指定的密钥加密。 */
+  encrypt(operation: string, id: string, now: number, field: string, value: string) {
+    const { key } = this.#keys.get(this.active(id, now))!
+    try {
+      return publicEncrypt(
+        { key, padding: constants.RSA_PKCS1_OAEP_PADDING, oaepHash: 'sha1' },
+        Buffer.from(value),
+      ).toString('base64')
+    } catch {
+      throw new RequestValidationError(operation, field)
+    }
   }
   verify(operation: string, input: SignatureHeaders, raw: Uint8Array, now: number) {
     try {

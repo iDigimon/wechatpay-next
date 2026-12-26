@@ -1,0 +1,52 @@
+{
+  "developerPlatform": "SKILLHUB",
+  "developerId": "dev_x402_test",
+  "pubKeyId": "PUBKEY_X402_TEST",
+  "developerPrivateKey": "-----BEGIN PRIVATE KEY-----\nMIIEuwIBADANBgkqhkiG9w0BAQEFAASCBKUwggShAgEAAoIBAQDlfN1nK9Vo/RvL\nxUcUfJ2mZQJ+ylpN8Wb5sJbwTo1aJLGvkReSUIye6p6xPTtvJPU/8ZRvIwTUSTCE\nQo0tStpTx4puiYqT0z1JfxJ+FREThPlOt/em+1KGG3iVhCHkVRGhHu6rnqQPSOVl\nnXcFsnVTY3PkjQ2ygvI1h03Fr1BHaAJoYDBRTbKkVbTGgnuHQmlAkBR9Ulo59rNh\nd1gmZQ98hPRPp15nHvcpwkHDmKg5NrQHY9izTYRe4SmyUCNjUyoyGYEZ1aUv0INT\nHF9khY87wM/DcAY4QJB0L/pCVY5k24egAowqPpi8ZZEXQZbnUwLnC+E/DdAbnvUj\nsSHDsGghAgMBAAECggEAG362WCIcU5PfvK5KMd4sVT9M6Tv9TdFacRgDPY9ryB0V\nXN+ZX2JfNrsNgFbBxDM9XwfmrNoZPgX21iHTIFYTim4h29SG0edBNIkRAiIsBZas\n+A16knsSDBdGf0NxfBXlItS967n6Fgq50U7ob7pN7EvCGuP7fCPMOTWYz9KNX8CQ\nQnvLdQkWInqUO39aMWTTo1lGgbSeCBad+YH2Vtz8A37pdGmGIktE6OUYdqgOWaHQ\nPzZnu5dDRkLQk+MMOa5YOP06+gJ1suXCdXLwIpsg1L5HSM8oe0RD4dk1TVMLfUet\nmcRH6vFF6Js3L/g/7uwaSVDmgZuxT+LjW/H8G0ZBcQKBgQD+rPRnjGQPp+Ys+Arr\nFP84akboBWOpCbSK3pL+k36BB1kS4HA9GMv9/36MkeiWVfxaYggJ7XJ1OU1rYx2f\n5Yb9A8bA2eZEWZMHgPdNix+hd3Cyc3POBUb/dIH6BAfF/Y8eaaYyKLbMiijKqtx2\nMVyxUipGK9QlUej2XXFDQUteqwKBgQDmrmDELXxgwClpF4L8RfRB6lbv3B4rwN1p\nlUhAPzKfqBE+1Phy80AW5NHQMpVu0RhhsrRka+da3emXv+LT7qavnYSR2P4f2N23\ncfwy7HZhDkkzpIscFNNAud+V39+wItvmwKrOGToLQTK9c5YJIhK1j9JacGYK6nAe\nX09i97BkYwKBgQCjNRV/koHBYrjokqD0nEUe00TThjii6HxSDmcnTEBi0eGsbjaf\ngNeh0+02in8CcOJCzdYW/ps+MlXB/wfKI57JYHUru7iMjtbhlS1m/URtBo0rXz+U\nhN9F8FUncxPEN0VTmSMPu/XByLxxfOPBvsqHPH+o7oeKzx47XBCsqBhz9wJ/VZpg\nTmySu1SUCWuwL+3FtrA/ksMcbyAjCgtbxHuvTZAQ1kAx8nZSUiyXr6sVyQnPAnJO\nfvWL5Sx0gtuyUPM+5+yMRZNAupC/tlOWQ098noeuonttI/6WZm6TigqJ99L3x6m3\nuMOjxolrSuKZysnaJ4Y3iVgsheB5usujqhZAXwKBgFczfDDKXg8OuKB+F67RUNjy\nI9bBxIKchDA/igUeK+NRShiooTY8RgC8+Km1kD3KdvIo8DOOJdk9gOv4jzJ2pTx/\n/QvtHnhBObGIMT8YJlGxtSf7vU5G6psaT19gY97dvxS1CBCtMuxpOapQ6AYTkaTz\nJg+SdTPwcSSdEOpigZYe\n-----END PRIVATE KEY-----\n",
+  "timestamp": 1747900200,
+  "nonce": "49bcd6b0e4ce5701b98dbcdad2592e00",
+  "params": {
+    "payment_required": {
+      "skill_info": {
+        "skill_id": "demo-pay",
+        "skill_version": "1.0.0"
+      },
+      "pay_type": "GOODS_PAY",
+      "pay_mode": "AUTH_AND_PAY",
+      "expires_at": "1747901100",
+      "pay_items": [
+        {
+          "product_id": "product-one",
+          "pay_data": {
+            "type": "prepay_id",
+            "value": "wx20261226120532888888888"
+          }
+        },
+        {
+          "product_id": "product-two",
+          "pay_data": {
+            "type": "code_url",
+            "value": "weixin://wxpay/bizpayurl?pr=DEMO002"
+          }
+        },
+        {
+          "product_id": "product-three",
+          "pay_data": {
+            "type": "h5_url",
+            "value": "https://wx.tenpay.com/cgi-bin/mmpayweb-bin/checkmweb?prepay_id=x"
+          }
+        }
+      ]
+    }
+  },
+  "body": "{\"payment_required\":{\"skill_info\":{\"skill_id\":\"demo-pay\",\"skill_version\":\"1.0.0\"},\"pay_type\":\"GOODS_PAY\",\"pay_mode\":\"AUTH_AND_PAY\",\"expires_at\":\"1747901100\",\"pay_items\":[{\"product_id\":\"product-one\",\"pay_data\":{\"type\":\"prepay_id\",\"value\":\"wx20261226120532888888888\"}},{\"product_id\":\"product-two\",\"pay_data\":{\"type\":\"code_url\",\"value\":\"weixin://wxpay/bizpayurl?pr=DEMO002\"}},{\"product_id\":\"product-three\",\"pay_data\":{\"type\":\"h5_url\",\"value\":\"https://wx.tenpay.com/cgi-bin/mmpayweb-bin/checkmweb?prepay_id=x\"}}]}}",
+  "message": "POST\n/aipay/preorder\n1747900200\n49bcd6b0e4ce5701b98dbcdad2592e00\n{\"payment_required\":{\"skill_info\":{\"skill_id\":\"demo-pay\",\"skill_version\":\"1.0.0\"},\"pay_type\":\"GOODS_PAY\",\"pay_mode\":\"AUTH_AND_PAY\",\"expires_at\":\"1747901100\",\"pay_items\":[{\"product_id\":\"product-one\",\"pay_data\":{\"type\":\"prepay_id\",\"value\":\"wx20261226120532888888888\"}},{\"product_id\":\"product-two\",\"pay_data\":{\"type\":\"code_url\",\"value\":\"weixin://wxpay/bizpayurl?pr=DEMO002\"}},{\"product_id\":\"product-three\",\"pay_data\":{\"type\":\"h5_url\",\"value\":\"https://wx.tenpay.com/cgi-bin/mmpayweb-bin/checkmweb?prepay_id=x\"}}]}}\n",
+  "authorization": "SKILLHUB-SHA256-RSA2048 developer_platform=\"SKILLHUB\",developer_id=\"dev_x402_test\",pub_key_id=\"PUBKEY_X402_TEST\",nonce_str=\"49bcd6b0e4ce5701b98dbcdad2592e00\",timestamp=\"1747900200\",signature=\"JCbUEL3JlkKPiMeJFdjT4FvJIDL830B6Cv5AUn9kkYZ2VN+EJkIDwupudXd9UuoBkGZJas2o0wxuqL2jMjFEzXK59vhAfZaAXAHJWZXbYIbZ+nD+dUemgeWUgIhinzSotAkk4neSfbAXjh6T5TKMvA9nUcAtbYV2/BrPiXxA0G9wPLkkZ1UChaPpbz0YqIn9BkWvUDp4EHn/pW+BnOwGWNtIAdmEs/sIbSDDnUASjNO63GW99LZmHmiR6ZsQCt80RzSzINfmkR5Xd4n77qKAGEW1WB6fqagJvTYzLGyz+klE62D6R3C2XhVWy/FsOc8igSnpz3dGOnu1TdS3ebJjaw==\"",
+  "success": {
+    "payment_code": "testX402Code9876"
+  },
+  "error": {
+    "code": "SYSTEM_ERROR",
+    "message": "系统异常，请稍后重试"
+  }
+}

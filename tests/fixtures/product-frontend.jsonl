@@ -1,0 +1,4 @@
+{"mode":"single","action":"receive","params":{"token":"jjA21-A%+/=3"},"expected":{"businessType":"wxpayCouponUse","extraData":{"action":"receiveCoupon","token":"jjA21-A%+/=3"}}}
+{"mode":"bundle","action":"receive","params":{"token":"p3-Dfr4nR_91"},"expected":{"businessType":"wxpayCouponUse","extraData":{"action":"receiveCoupon","token":"p3-Dfr4nR_91"}}}
+{"mode":"single","action":"use","params":{"couponCode":"Tea_107-8","stockId":"1000000013001","authState":"verified"},"expected":{"businessType":"wxpayCouponUse","extraData":{"couponCode":"Tea_107-8","stockId":"1000000013001","authState":"verified"}}}
+{"mode":"bundle","action":"use","params":{"couponCode":"T111","stockId":"1000000014001_1","authState":"invalidCredentials"},"expected":{"businessType":"wxpayCouponUse","extraData":{"couponCode":"T111","stockId":"1000000014001_1","authState":"invalidCredentials"}}}

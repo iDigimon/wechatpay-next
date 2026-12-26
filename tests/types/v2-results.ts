@@ -12,8 +12,8 @@ const unsigned: V2Result<'bills.trade' | 'transactions.close'> = {
   return_code: 'SUCCESS',
   result_code: 'SUCCESS',
 }
-// @ts-expect-error 所有操作都需要业务参数
-const empty: V2Params<V2Operation> = {}
+// @ts-expect-error 除取公钥外，其他操作都有业务必填字段
+const empty: V2Params<Exclude<V2Operation, 'bankTransfers.getPublicKey'>> = {}
 const common = {
   out_trade_no: 'ORDER01',
   total_fee: 100,

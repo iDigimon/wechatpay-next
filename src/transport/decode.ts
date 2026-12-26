@@ -1,12 +1,17 @@
 import { APIError, HTTPError, ResponseValidationError, SignatureError } from '../core/errors.js'
 import { discard, readBody } from './body.js'
 import { parseJSON } from '../core/json.js'
+import { complaintImageResponse } from '../resources/complaint-images.js'
+import { acceptSecurity } from '../resources/security.js'
 import { matchesRequest } from '../resources/response.js'
 import { isRecord } from '../resources/input.js'
 import type { Operation } from '../core/operation.js'
 import type { Merchant } from '../auth/merchant.js'
 import type { TrustStore } from '../auth/platform.js'
 import type { Deadline } from '../core/deadline.js'
+
+// 开户意愿申请使用 uint64，普通进件继续按 int64 解析。
+const openingIds = new Set(['applyment_id'])
 
 export { discard } from './body.js'
 export async function decode(
@@ -25,22 +30,38 @@ export async function decode(
     discard(response)
     throw new HTTPError(op.id, status, requestId)
   }
-  if (
-    !['serial', 'nonce', 'timestamp', 'signature', 'signature-type'].some((k) =>
-      headers.has('wechatpay-' + k),
-    )
-  ) {
+  const hasSignature = ['serial', 'nonce', 'timestamp', 'signature', 'signature-type'].some((k) =>
+    headers.has('wechatpay-' + k),
+  )
+  // 官方文件/图片下载通常不携带验签头。仅此路由的 200 二进制正文例外，有任一签名头仍校验原始字节。
+  if (op.verify === 'imageStream' && status === 200) {
+    const bytes = await readBody(op.id, response, d, 10 * 1024 * 1024)
+    d.check()
+    if (hasSignature) trust.verify(op.id, headers, bytes, now())
+    return complaintImageResponse(op.id, bytes, headers, requestId)
+  }
+  // 代金券流水链接的 200 响应按协议可能没有签名。部分签名头仍须完整验签。
+  if (!hasSignature && !(op.verify === 'favorFlow' && status === 200)) {
     discard(response)
     if (!response.ok) throw new HTTPError(op.id, status, requestId)
     throw new SignatureError(op.id)
   }
   const raw = await readBody(op.id, response, d)
   d.check()
-  trust.verify(op.id, headers, raw, now())
+  if (hasSignature) trust.verify(op.id, headers, raw, now())
   let parsed: ReturnType<typeof parseJSON> | undefined
   if (raw.length) {
     try {
-      parsed = parseJSON(new TextDecoder('utf-8', { fatal: true }).decode(raw))
+      parsed = parseJSON(
+        new TextDecoder('utf-8', { fatal: true }).decode(raw),
+        op.result.startsWith('OpeningApplication')
+          ? openingIds
+          : op.result === 'SubApplicationCreated' ||
+              op.result === 'SubApplication' ||
+              op.result.startsWith('EcommerceApplication')
+            ? 'applyment_id'
+            : undefined,
+      )
     } catch {
       if (response.ok) throw new ResponseValidationError(op.id)
     }
@@ -54,6 +75,7 @@ export async function decode(
   if (status !== op.status) throw new HTTPError(op.id, status, requestId)
   if (op.result === 'void' ? raw.length !== 0 : !matchesRequest(op.result, data, merchant, params))
     throw new ResponseValidationError(op.id)
+  acceptSecurity(op, data, params, merchant)
   parsed?.restoreExtensions()
   const safe = new Headers()
   if (requestId) safe.set('request-id', requestId)

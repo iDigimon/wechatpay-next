@@ -43,7 +43,11 @@ pay.reports.submit({ ...common, trades, sub_mch_id, sub_appid })
 pay.reports.submit({ ...common, trades })
 pay.reports.submit(partner)
 pay.reports.submit({ ...partner, sub_appid, err_code: 'SYSTEMERROR', time: '20261201123456' })
-// @ts-expect-error 按次上报需要子商户号
+const directReport = { ...report, return_msg: 'OK' }
+pay.reports.submit(directReport)
+// @ts-expect-error 直连单笔不能传子商户应用
+pay.reports.submit({ ...directReport, sub_appid })
+// @ts-expect-error 直连按次上报要求返回信息
 pay.reports.submit(report)
 // @ts-expect-error 缺少耗时
 pay.reports.submit({ ...common, ...statuses, sub_mch_id })

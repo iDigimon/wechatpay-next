@@ -2,7 +2,12 @@ import { createRequire } from 'node:module'
 import { writeFile } from 'node:fs/promises'
 import { defineConfig } from 'tsup'
 
-const entry = { index: 'src/index.ts', callbacks: 'src/callbacks/index.ts', v2: 'src/v2/index.ts' }
+const entry = {
+  index: 'src/index.ts',
+  callbacks: 'src/callbacks/index.ts',
+  v2: 'src/v2/index.ts',
+  x402: 'src/x402/index.ts',
+}
 export default defineConfig([
   {
     entry,

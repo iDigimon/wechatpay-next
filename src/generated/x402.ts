@@ -1,0 +1,21 @@
+// 根据 spec 自动生成。请运行 pnpm api:generate 更新。
+export const x402Route = {
+  id: 'x402.preorder',
+  role: 'developer',
+  developerPlatform: 'SKILLHUB',
+  method: 'POST',
+  origin: 'https://aipay.wxpapp.weixin.qq.com',
+  path: '/aipay/preorder',
+  auth: 'SKILLHUB-SHA256-RSA2048',
+  verify: 'https',
+  status: 200,
+  retry: false,
+  payType: 'GOODS_PAY',
+  payMode: 'AUTH_AND_PAY',
+  payDataTypes: ['prepay_id', 'code_url', 'h5_url'],
+  maxLength: 64,
+  ttlSeconds: 900,
+  header: 'WeixinPay-Required',
+  url: 'https://pay.weixin.qq.com/doc/v3/merchant/4035576740.md',
+  checked: '2026-12-26',
+} as const

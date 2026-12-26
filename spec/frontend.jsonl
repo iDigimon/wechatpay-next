@@ -2,3 +2,5 @@
 {"role":"merchant","channel":"miniapp","evidence":"official","url":"https://pay.wechatpay.cn/doc/v3/merchant/4012791898","checked":"2026-12-25"}
 {"role":"partner","channel":"jsapi","evidence":"official","url":"https://pay.wechatpay.cn/doc/v3/partner/4012069855","checked":"2026-12-25"}
 {"role":"partner","channel":"miniapp","evidence":"official","url":"https://pay.wechatpay.cn/doc/v3/partner/4012085827","checked":"2026-12-25"}
+{"role":"merchant","channel":"app","evidence":"official","url":"https://pay.weixin.qq.com/doc/v3/merchant/4013070351.md","checked":"2026-12-26"}
+{"role":"partner","channel":"app","evidence":"official","url":"https://pay.weixin.qq.com/doc/v3/partner/4013080233.md","checked":"2026-12-26"}

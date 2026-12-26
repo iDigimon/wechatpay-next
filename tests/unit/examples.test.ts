@@ -36,8 +36,16 @@ const order = {
 }
 const request = (i: number, id?: string) => {
   const sample = samples[i]!
+  const { scenario } = sample
+  if (
+    scenario !== 'payment' &&
+    scenario !== 'refund' &&
+    scenario !== 'partner_payment' &&
+    scenario !== 'partner_refund'
+  )
+    throw new Error('需要普通支付或退款通知')
   const raw = id ? JSON.stringify({ ...JSON.parse(sample.raw), id }) : sample.raw
-  return { scenario: sample.scenario, headers: headersFor(raw), rawBody: Buffer.from(raw) }
+  return { scenario, headers: headersFor(raw), rawBody: Buffer.from(raw) }
 }
 test('并发通知只入账一次，退款先到可重投，终态不倒退', async () => {
   let writes = 0
@@ -165,7 +173,7 @@ test('网关超时和平台服务异常后查原退款单，不重复退款', as
 })
 test('示例覆盖下单、调起、查单和关单', async () => {
   const replies = [
-    reply({ code_url: 'weixin://demo' }),
+    reply({ code_url: 'weixin://wxpay/bizpayurl/up?pr=demo&groupid=00' }),
     reply({ prepay_id: 'prepay' }),
     reply(unpaid),
     reply(null, 204),
@@ -185,7 +193,7 @@ test('示例覆盖下单、调起、查单和关单', async () => {
     description: '示例',
     notify_url: 'https://merchant.example/pay',
   }
-  assert.equal(await native(pay, item), 'weixin://demo')
+  assert.equal(await native(pay, item), 'weixin://wxpay/bizpayurl/up?pr=demo&groupid=00')
   assert.equal(
     (await miniapp(pay, { ...item, out_trade_no: 'ORDER02' }, 'openid')).package,
     'prepay_id=prepay',

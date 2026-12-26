@@ -2,6 +2,8 @@ import { test, type TestContext } from 'node:test'
 import { createServer, type RequestListener } from 'node:http'
 import assert from 'node:assert/strict'
 import { once } from 'node:events'
+import { createHash } from 'node:crypto'
+import { gzipSync } from 'node:zlib'
 import type { AddressInfo } from 'node:net'
 import pkg from '../../package.json' with { type: 'json' }
 import WeChatPay, {
@@ -11,12 +13,24 @@ import WeChatPay, {
   ConnectionError,
   HTTPError,
   PartnerClient,
+  type ClientOptions,
+  type PartnerType,
   type RequestDetails,
   ResponseValidationError,
   TimeoutError,
 } from '../../src/index.js'
 import { RequestsTransport } from '../../src/transport/requests.js'
-import { config, headersFor, query, reply, routes, run, unpaid, verifyRequest } from '../helpers.js'
+import {
+  config,
+  contracts,
+  headersFor,
+  query,
+  reply,
+  routes,
+  run,
+  unpaid,
+  verifyRequest,
+} from '../helpers.js'
 
 async function local(t: TestContext, handle: RequestListener) {
   const server = createServer(handle)
@@ -31,26 +45,105 @@ async function local(t: TestContext, handle: RequestListener) {
 
 const userAgent = 'wechatpay-next/' + pkg.version
 
+// 依据每个样例的实际签名身份选择客户端，避免让渠道商和从业机构沿用默认服务商。
+function clientForRoute(options: ClientOptions) {
+  const merchant = new WeChatPay(options)
+  const partners = new Map<PartnerType, PartnerClient>()
+  return ({ id, partnerType = 'service_provider' }: (typeof routes)[number]) => {
+    if (!id.startsWith('v3.partner.')) return merchant
+    let client = partners.get(partnerType)
+    if (!client) {
+      client = new PartnerClient({ ...options, partnerType })
+      partners.set(partnerType, client)
+    }
+    return client
+  }
+}
+
+function transportCase(row: (typeof routes)[number]) {
+  return row.variant === 'default' || row.id.startsWith('v3.partner.openingConfirmations.')
+}
+
 test('全部直连和服务商路由在 HTTP 接收端携带当前包版本', async (t) => {
-  const defaults = routes.filter((row) => row.variant === 'default')
+  const samples = routes.filter(transportCase)
+  assert.deepEqual(new Set(samples.map((r) => r.id)), new Set(contracts.map((c) => c.id)))
   const observed: (string | undefined)[] = []
   const transport = await local(t, (req, res) => {
     req.resume()
-    const row = defaults[observed.length]!
+    const row = samples[observed.length]!
     observed.push(req.headers['user-agent'])
+    if (row.binary) {
+      res
+        .writeHead(200, { 'Content-Type': row.binary })
+        .end(Buffer.from(row.success!.base64 as string, 'base64'))
+      return
+    }
     const raw = row.success === null ? '' : JSON.stringify(row.success)
-    res.writeHead(raw ? 200 : 204, headersFor(raw)).end(raw)
+    res.writeHead(contracts.find((c) => c.id === row.id)!.status, headersFor(raw)).end(raw)
   })
-  const merchant = new WeChatPay({ ...config, transport })
-  const partner = new PartnerClient({ ...config, transport })
-  for (const row of defaults) {
-    const pay = row.id.startsWith('v3.partner.') ? partner : merchant
-    await run(pay, row.id, row.params)
+  const clientFor = clientForRoute({ ...config, transport })
+  for (const row of samples) {
+    await run(clientFor(row), row.id, row.params)
   }
   assert.deepEqual(
     observed,
-    defaults.map(() => userAgent),
+    samples.map(() => userAgent),
   )
+})
+
+test('授权查询和解约经实际 HTTP 传输保留单号编码、布尔值和空正文', async (t) => {
+  const requests: { method: string; url: string; size: number }[] = []
+  const out_authorization_no = 'KA +@一'
+  const transport = await local(t, async (req, res) => {
+    let size = 0
+    for await (const chunk of req) size += chunk.length
+    requests.push({ method: req.method!, url: req.url!, size })
+    const method = req.method === 'GET' ? 'get' : 'close'
+    const row = routes.find(
+      (x) => x.id === 'v3.transfers.authorizations.' + method && x.variant === 'default',
+    )!
+    const raw = JSON.stringify({ ...row.success, out_authorization_no })
+    res.writeHead(200, headersFor(raw)).end(raw)
+  })
+  const { authorizations } = new WeChatPay({ ...config, transport }).transfers
+  await authorizations.get({ out_authorization_no, is_display_authorization: false })
+  await authorizations.close({ out_authorization_no })
+  const path =
+    '/v3/fund-app/mch-transfer/user-confirm-authorization/out-authorization-no/KA%20%2B%40%E4%B8%80'
+  assert.deepEqual(requests, [
+    { method: 'GET', url: path + '?is_display_authorization=false', size: 0 },
+    { method: 'POST', url: path + '/close', size: 0 },
+  ])
+})
+
+test('动态账单回环保留签名路径，按字节读取无平台签名的压缩文件', async (t) => {
+  const target = '/v3/billdownload/file?token=synthetic%2F%2B%3D&x=1&x=2'
+  const content = Buffer.from('交易,金额\r\nORDER01,1.25\r\n')
+  const compressed = gzipSync(content)
+  const metadata = JSON.stringify({
+    hash_type: 'SHA1',
+    hash_value: createHash('sha1').update(content).digest('hex'),
+    download_url: 'https://api.mch.weixin.qq.com' + target,
+  })
+  const requests: string[] = []
+  const transport = await local(t, (req, res) => {
+    req.resume()
+    requests.push(req.url!)
+    if (requests.length === 1) {
+      res.writeHead(200, headersFor(metadata)).end(metadata)
+    } else {
+      res.writeHead(200, {
+        'Content-Type': 'application/octet-stream',
+        'Content-Length': compressed.length,
+      })
+      res.write(compressed.subarray(0, 5))
+      res.end(compressed.subarray(5))
+    }
+  })
+  const pay = new WeChatPay({ ...config, transport })
+  const bill = await pay.bills.trade({ bill_date: '2026-12-24', tar_type: 'GZIP' })
+  assert.deepEqual(await pay.bills.download(bill), content)
+  assert.deepEqual(requests, ['/v3/bill/tradebill?bill_date=2026-12-24&tar_type=GZIP', target])
 })
 
 test('回环端验证原始路径、UTF-8 正文和真实签名', async (t) => {
@@ -65,7 +158,10 @@ test('回环端验证原始路径、UTF-8 正文和真实签名', async (t) => {
       method: req.method!,
       body: Buffer.concat(parts),
     })
-    const body = req.method === 'GET' ? JSON.stringify(unpaid) : '{"code_url":"weixin://test-pay"}'
+    const body =
+      req.method === 'GET'
+        ? JSON.stringify(unpaid)
+        : '{"code_url":"weixin://wxpay/bizpayurl/up?pr=demo&groupid=00"}'
     res.writeHead(200, headersFor(body))
     res.end(body)
   })
@@ -75,7 +171,7 @@ test('回环端验证原始路径、UTF-8 正文和真实签名', async (t) => {
   const native = routes.find((x) => x.id.includes('native'))!
   assert.equal(
     (await pay.transactions.native.prepay(native.params as never)).code_url,
-    'weixin://test-pay',
+    'weixin://wxpay/bizpayurl/up?pr=demo&groupid=00',
   )
   assert.equal(received.length, 2)
   for (const [i, r] of received.entries()) {
@@ -227,7 +323,7 @@ test('单次选项覆盖默认配置，网络错误后重试再签名', async ()
 })
 
 for (const failure of [421, 307, 'disconnect'] as const) {
-  test('回环端每次写操作只收到一次 POST，故障为 ' + failure, async (t) => {
+  test('回环端每次写操作只收到一次请求，故障为 ' + failure, async (t) => {
     const received: string[] = []
     const observed: number[] = []
     const transport = await local(t, async (req, res) => {
@@ -243,20 +339,22 @@ for (const failure of [421, 307, 'disconnect'] as const) {
       transport,
       onRequest: (x: RequestDetails) => observed.push(x.attempt),
     }
-    const merchant = new WeChatPay(options)
-    const partner = new PartnerClient(options)
-    const writes = routes.filter((r) => r.body && r.variant === 'default')
-    assert.equal(writes.length, 8)
+    const clientFor = clientForRoute(options)
+    // 撤销转账与解除授权没有正文，也必须逐条验证写请求不重放。
+    const writeIds = new Map(
+      contracts.filter((c) => c.method !== 'GET').map((c) => [c.id, c.method]),
+    )
+    const writes = routes.filter((r) => transportCase(r) && writeIds.has(r.id))
+    assert.deepEqual(new Set(writes.map((r) => r.id)), new Set(writeIds.keys()))
     for (const row of writes) {
       for (const maxRetries of [0, 2]) {
         const before = received.length
-        const pay = row.id.startsWith('v3.partner.') ? partner : merchant
-        const call = run(pay, row.id, row.params, { maxRetries })
+        const call = run(clientFor(row), row.id, row.params, { maxRetries })
         await assert.rejects(
           call,
           failure === 'disconnect' ? ConnectionError : { name: 'HTTPError', status: failure },
         )
-        assert.deepEqual(received.slice(before), ['POST ' + row.target])
+        assert.deepEqual(received.slice(before), [writeIds.get(row.id) + ' ' + row.target])
         assert.deepEqual(observed.slice(before), [1])
       }
     }

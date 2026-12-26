@@ -1,3 +1,5 @@
+import type X402Client from 'wechatpay-next/x402'
+import type * as CommonX402 from 'wechatpay-next/x402' with { 'resolution-mode': 'require' }
 import type WeChatPay from 'wechatpay-next'
 import type PayV2Client from 'wechatpay-next/v2'
 import type * as SDK from 'wechatpay-next'
@@ -10,6 +12,7 @@ import type * as CommonV2 from 'wechatpay-next/v2' with { 'resolution-mode': 're
 
 // 同一安装包中经 require 和 import 创建的实例必须可以双向传递。
 type ESM = [
+  X402Client,
   WeChatPay,
   SDK.PartnerClient,
   PayV2Client,
@@ -17,8 +20,14 @@ type ESM = [
   Callbacks.Notifications,
   SDK.APIPromise<SDK.Transaction>,
   SDK.V2Notifications,
+  SDK.V2PapayResource,
+  SDK.V2PapayFrontend,
+  SDK.V2PapayContractNotification,
+  SDK.V2PapayPaymentNotification,
+  SDK.PapayNotifyParams,
 ]
 type CJS = [
+  CommonX402.X402Client,
   Common.WeChatPay,
   Common.PartnerClient,
   Common.PayV2Client,
@@ -26,6 +35,11 @@ type CJS = [
   CommonCallbacks.Notifications,
   Common.APIPromise<Common.Transaction>,
   CommonV2.V2Notifications,
+  CommonV2.V2PapayResource,
+  CommonV2.V2PapayFrontend,
+  CommonV2.V2PapayContractNotification,
+  CommonV2.V2PapayPaymentNotification,
+  Common.PapayNotifyParams,
 ]
 declare const esm: ESM
 declare const cjs: CJS

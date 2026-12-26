@@ -20,32 +20,59 @@ function resourceTrees(operations) {
   return trees
 }
 
+export const partnerLabels = {
+  service_provider: '普通服务商',
+  platform: '平台商户',
+  channel: '渠道商',
+  bank: '银行',
+  payment_institution: '支付机构',
+  clearing: '清算机构',
+}
 const retryPolicy = (route) => (route.retry ? '可显式开启瞬时故障重试' : '不自动重试')
 
 function renderMethod(method, routes, definitions) {
   const first = routes[0]
   assert(routes.every((route) => route.params === first.params))
-  const response = routes
-    .map((route) => (route.result === 'void' ? 'void' : 'Types.' + route.result))
-    .join('|')
+  const response = [
+    ...new Set(
+      routes.map((route) =>
+        ['void', 'Buffer'].includes(route.result) ? route.result : 'Types.' + route.result,
+      ),
+    ),
+  ].join('|')
   const requestType = `${JSON.stringify(first.name)}: {params:Types.${first.params}, result:${response}}`
   const members = []
   if (routes.length > 1) {
     for (const route of routes) {
-      const selector = route.path.match(/\{(\w+)\}/)?.[1]
+      const selector = route.selector ?? route.path.match(/\{(\w+)\}/)?.[1]
       assert(definitions[first.params].oneOf?.includes(selector), route.id)
       members.push(`/** ${route.title}。${retryPolicy(route)}。
          * @see ${route.url}
          */
-        ${method}(params: Extract<Types.${first.params}, {${selector}:string}>, options?:RequestOptions): APIPromise<Types.${route.result}>`)
+        ${method}(params: Extract<Types.${first.params}, {${selector}:${definitions[first.params].fields[selector + '?']?.kind === 'int64Id' ? 'string | number' : 'string'}}>, options?:RequestOptions): APIPromise<Types.${route.result}>`)
     }
   }
   const signature = `${method}(params: Types.${first.params}, options?:RequestOptions)`
   const title = routes.map((route) => route.title).join('或')
-  const role = first.role === 'merchant' ? '普通商户' : '服务商'
-  members.push(`/** ${title}。${role}，${retryPolicy(first)}。
-   * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
-   ${routes.map((route) => '* @see ' + route.url).join('\n')}
+  const migration = first.name.startsWith('transferBatches.')
+    ? '仅限保有旧版权限的普通商户。新转账请使用 transfers。'
+    : first.name.includes('marketing.payGifts.')
+      ? '支付有礼旧入口逐步停止新增。新投放请评估投放计划。'
+      : first.name.startsWith('partner.ecommerce.legacyCancellations.')
+        ? '注销旧流程将逐步下线。新接入优先使用 ecommerce.cancellations。'
+        : first.name.startsWith('partner.legacyViolationCallbacks.')
+          ? '旧通知地址已无法新建或修改。先核对合作伙伴订阅及未覆盖的旧事件。'
+          : ''
+  const role =
+    first.role === 'merchant'
+      ? '普通商户'
+      : (first.partnerTypes?.map((t) => partnerLabels[t]).join('、') ?? '服务商')
+  members.push(`/** ${title}。${role}，${retryPolicy(first)}。${first.status === 202 ? '\n   * HTTP 202 仅表示请求已受理。等待结果通知或使用 applications.get 按原申请单核实。' : ''}${first.verify === 'imageStream' ? '\n   * 以原始媒体标识下载图片，返回二进制 Buffer。下载流最多 10 MiB，图片响应可不含签名。' : ''}
+   ${migration ? '* @deprecated ' + migration + '\n   ' : ''}* @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
+   ${routes
+     .flatMap((route) => [route.url, ...(route.relatedDocs ?? [])])
+     .map((url) => '* @see ' + url)
+     .join('\n')}
    */`)
   if (routes.length > 1) members.push(`${signature}: APIPromise<${response}>`)
   members.push(`${signature}{
@@ -61,6 +88,8 @@ export function renderResources(operations, definitions) {
     `import type * as Types from './models.js'
 import type {APIPromise} from '../core/api-promise.js'
 import type {Executor} from '../core/execute.js'
+import type { InvoiceDownloadOptions, InvoiceDownloadParams } from '../resources/invoice-download.js'
+import type {BillDownloadOptions} from '../resources/bill-download.js'
 import type {RequestOptions} from '../core/operation.js'`,
   ]
   function renderClass(tree, name) {
@@ -81,6 +110,72 @@ import type {RequestOptions} from '../core/operation.js'`,
         // 具名接口继承私有成员的类型身份及全部重载，不导出运行时构造函数。
         api.push(`export interface ${child}Resource extends ${child} {}`)
       }
+    }
+    if (name === 'PartnerInvoiceFiles') {
+      bindings.push('this.download=this.download.bind(this)')
+      body.push(`/** 仅接受同一客户端最近验签的查询结果。下载时不使用普通 API 请求头，返回已核对 SM3 的文件。 */
+      download(files:Types.InvoiceFiles,params:InvoiceDownloadParams,options?:InvoiceDownloadOptions):Promise<Buffer>{
+        return this.#executor.invoiceDownloader.download(files,params,options)
+      }`)
+    }
+    // 签名验证后的申请结果决定下载路径；两个入口共享同一资源的账单权限。
+    if (['Bills', 'PartnerBills', 'PartnerEcommerceBills'].includes(name)) {
+      const scope = name === 'PartnerEcommerceBills' ? ", 'ecommerceBill'" : ''
+      const bill = name === 'Bills' ? 'Types.Bill' : 'Types.Bill | Types.SubMerchantBill'
+      bindings.push(
+        'this.download=this.download.bind(this)',
+        'this.downloadToFile=this.downloadToFile.bind(this)',
+      )
+      body.push(`/** 下载同一客户端申请的账单，按序解密、解压并校验摘要后返回原文。 */
+        download(bill:${bill}, options?: BillDownloadOptions): APIPromise<Buffer> {
+          return this.#executor.billDownloader.download(bill, options${scope})
+        }
+        /** 流式下载到本地，全部校验通过后创建目标文件并返回字节数。已有文件不会被覆盖。 */
+        downloadToFile(bill:${bill}, path:string, options?: BillDownloadOptions): APIPromise<number> {
+          return this.#executor.billDownloader.downloadToFile(bill, path, options${scope})
+        }`)
+    }
+    if (name === 'MarketingFavorFlows' || name === 'PartnerMarketingFavorFlows') {
+      bindings.push(
+        'this.download=this.download.bind(this)',
+        'this.downloadToFile=this.downloadToFile.bind(this)',
+      )
+      body.push(`/** 在 30 秒内下载本客户端申请的代金券明细，校验文件摘要后返回原文。 */
+      download(flow:Types.FavorFlow,options?:BillDownloadOptions):APIPromise<Buffer>{
+        return this.#executor.billDownloader.downloadFlow(flow,options)
+      }
+      /** 流式校验明细后创建文件，返回字节数，拒绝覆盖已有文件。 */
+      downloadToFile(flow:Types.FavorFlow,path:string,options?:BillDownloadOptions):APIPromise<number>{
+        return this.#executor.billDownloader.downloadFlowToFile(flow,path,options)
+      }`)
+    }
+    if (name === 'TransferBatchesReceipts') {
+      bindings.push(
+        'this.download=this.download.bind(this)',
+        'this.downloadToFile=this.downloadToFile.bind(this)',
+      )
+      body.push(`/** 仅接收本客户端验签的已完成批次或明细回单，十分钟内校验原文摘要。 */
+      download(receipt:Types.LegacyBatchReceipt|Types.LegacyDetailReceipt,options?:BillDownloadOptions):APIPromise<Buffer>{
+        return this.#executor.billDownloader.downloadBatchReceipt(receipt,options)
+      }
+      /** 下载旧版回单到新文件，校验后返回字节数。 */
+      downloadToFile(receipt:Types.LegacyBatchReceipt|Types.LegacyDetailReceipt,path:string,options?:BillDownloadOptions):APIPromise<number>{
+        return this.#executor.billDownloader.downloadBatchReceiptToFile(receipt,path,options)
+      }`)
+    }
+    if (name === 'TransfersReceipts') {
+      bindings.push(
+        'this.download=this.download.bind(this)',
+        'this.downloadToFile=this.downloadToFile.bind(this)',
+      )
+      body.push(`/** 在十分钟内下载同一客户端查询到的电子回单，核对摘要后返回文件原文。 */
+      download(receipt:Types.TransferReceipt,options?:BillDownloadOptions):APIPromise<Buffer>{
+        return this.#executor.billDownloader.downloadReceipt(receipt,options)
+      }
+      /** 下载电子回单到新文件，校验通过后返回字节数。 */
+      downloadToFile(receipt:Types.TransferReceipt,path:string,options?:BillDownloadOptions):APIPromise<number>{
+        return this.#executor.billDownloader.downloadReceiptToFile(receipt,path,options)
+      }`)
     }
     api.push(`export class ${name}{
       readonly #executor:Executor

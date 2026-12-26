@@ -13,15 +13,19 @@ import { observeRequest, requestDefaults, requestOptions } from '../core/request
 import { v2Routes, type V2Operation } from '../generated/v2.js'
 import { discard, readBody } from '../transport/body.js'
 import { connectionFailure } from '../transport/failure.js'
+import { BankTransferKeys } from './bank-transfers.js'
+import type { MiniRedPacketGrants } from './mini-red-packet.js'
 import { billLimit } from './bills.js'
 import type { V2ClientOptions, V2RequestOptions } from './client.js'
+import { entrustQuery } from './papay-fields.js'
 import { validateParams, type V2Params } from './params.js'
 import { decodeV2, type V2Result } from './response.js'
+import { validateNativeUrl } from './short-url.js'
 import { sign, workSign, type V2Credentials } from './sign.js'
 import { V2Sender } from './transport.js'
 import { encodeXml, xmlLimit, type Fields } from './xml.js'
 
-function prepare(
+export function prepare(
   name: V2Operation,
   fields: Fields,
   config: Required<V2Credentials>,
@@ -30,12 +34,31 @@ function prepare(
   const route = v2Routes[name]
   const { profile } = route
   const operation = 'v2.' + name
-  const algorithm = route.algorithm === 'select' ? config.signType : route.algorithm
-  fields[profile === 'redPacket' || profile === 'workRedPacket' ? 'wxappid' : 'appid'] =
-    config.appId
+  // 直连按次上报可选签名算法。批量及服务商上报沿用各自的固定配置。
+  const policy =
+    name === 'reports.submit' && !fields.trades && !fields.sub_mch_id ? 'select' : route.algorithm
+  const algorithm = policy === 'select' ? config.signType : policy
+  if (name === 'tools.shortUrl') validateNativeUrl(fields.long_url!, config)
+  if (profile !== 'merchantOnly')
+    fields[profile === 'redPacket' || profile === 'workRedPacket' ? 'wxappid' : 'appid'] =
+      config.appId
   fields.mch_id = config.mchId
-  if (profile !== 'customs') fields.nonce_str = systemSources.nonce()
-  if (route.algorithm !== 'MD5') fields.sign_type = algorithm
+  if (profile === 'papayEntrust' || profile === 'papayContract') {
+    fields.version = '1.0'
+    if (profile === 'papayEntrust') fields.timestamp = String(systemSources.now())
+  } else if (profile !== 'customs') {
+    const nonce = systemSources.nonce()
+    // 取钥和查款的字段表要求少于 32 位，付款允许 32 位。
+    fields.nonce_str =
+      name === 'bankTransfers.getPublicKey' || name === 'bankTransfers.get'
+        ? nonce.slice(0, 31)
+        : nonce
+  }
+  if (profile === 'papayOrder') {
+    fields.contract_appid = config.appId
+    fields.contract_mchid = config.mchId
+  }
+  if (policy !== 'MD5') fields.sign_type = algorithm
   if (profile === 'face') {
     fields.now = String(systemSources.now())
     fields.version = '1'
@@ -51,15 +74,26 @@ function prepare(
     throw new SigningError(operation)
   }
   try {
-    return { body: encodeXml(fields), fields, algorithm }
+    if ('method' in route && route.method === 'GET')
+      return { body: Buffer.alloc(0), query: entrustQuery(fields), fields, algorithm }
+    // 短链只在传输时对 long_url 做 URL 编码，签名和身份核对均基于原串。
+    const wire =
+      name === 'tools.shortUrl'
+        ? { ...fields, long_url: encodeURIComponent(fields.long_url!) }
+        : fields
+    return { body: encodeXml(wire), fields, algorithm }
   } catch {
     throw new RequestValidationError(operation, 'params')
   }
 }
 
-async function sendOnce(send: ReturnType<V2Sender['select']>, body: Buffer, deadline: Deadline) {
+async function sendOnce(
+  send: ReturnType<V2Sender['select']>,
+  request: ReturnType<typeof prepare>,
+  deadline: Deadline,
+) {
   try {
-    const pending = send(body, deadline.signal).then((response) => {
+    const pending = send(request.body, deadline.signal, request.query).then((response) => {
       if (deadline.signal.aborted) discard(response)
       return response
     })
@@ -84,12 +118,22 @@ function responseHeaders(response: Response, digest: string | null) {
 
 export class V2Executor {
   readonly #config: Required<V2Credentials>
+  readonly #h5Config: Required<V2Credentials>
   readonly #workSecret: string | undefined
   readonly #sender: V2Sender
+  readonly #packets: MiniRedPacketGrants
+  readonly #bankKeys = new BankTransferKeys()
   readonly #defaults
 
-  constructor(options: V2ClientOptions, config: Required<V2Credentials>) {
+  constructor(
+    options: V2ClientOptions,
+    config: Required<V2Credentials>,
+    packets: MiniRedPacketGrants,
+  ) {
+    this.#packets = packets
     this.#config = config
+    this.#h5Config =
+      options.signType === undefined ? { ...config, signType: 'HMAC-SHA256' } : config
     this.#workSecret = options.workSecret
     if (
       this.#workSecret !== undefined &&
@@ -114,9 +158,17 @@ export class V2Executor {
     const deadline = new Deadline(operation, timeout, signal)
     try {
       deadline.check()
-      const fields = validateParams(name, params)
+      const fields =
+        name === 'bankTransfers.create'
+          ? this.#bankKeys.prepare(params)
+          : validateParams(name, params, this.#config.mchId)
       const send = this.#sender.select(name)
-      const request = prepare(name, fields, this.#config, this.#workSecret)
+      const request = prepare(
+        name,
+        fields,
+        name === 'papay.h5' ? this.#h5Config : this.#config,
+        this.#workSecret,
+      )
       deadline.check()
       return await this.#attempt(name, request, send, deadline)
     } catch (error) {
@@ -138,7 +190,7 @@ export class V2Executor {
     const start = performance.now()
     let status: number | undefined
     try {
-      const response = await sendOnce(send, request.body, deadline)
+      const response = await sendOnce(send, request, deadline)
       status = response.status
       if (response.redirected || status !== 200) {
         discard(response)
@@ -152,6 +204,9 @@ export class V2Executor {
         decodeV2(name, raw, request.fields, this.#config.apiV2Key, request.algorithm, digest),
       )
       deadline.check()
+      // 只登记通过响应校验的原对象，不能跨客户端复用或替换。
+      if (name === 'bankTransfers.getPublicKey') this.#bankKeys.remember(data)
+      if (name === 'redPackets.sendMiniProgram') this.#packets.remember(data)
       return { data, response: { status, headers: responseHeaders(response, digest) } }
     } finally {
       observeRequest(this.#defaults.onRequest, 'v2', operation, 1, start, status)

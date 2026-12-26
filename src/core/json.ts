@@ -15,7 +15,7 @@ function integerToken(source: string) {
 // 在类型校验前保持数值与 JSON 字符串可区分。校验通过后，剩下的标记
 // 只存在于未声明的扩展字段中，此时才把原始数值文本交给调用方。
 const imprecise = Symbol('imprecise number')
-export function parseJSON(input: string) {
+export function parseJSON(input: string, int64Key?: string | ReadonlySet<string>) {
   const pending: { parent: Record<string, unknown>; key: string; source: string }[] = []
   const value: unknown = JSON.parse(
     input,
@@ -32,6 +32,16 @@ export function parseJSON(input: string) {
         (Number.isSafeInteger(number) && integerToken(context.source))
       )
         return number
+      // 兑券积分、开户意愿申请单号和医保回调金额按 uint64 解析，保留超过安全整数范围的原始十进制数。
+      if (
+        (typeof int64Key === 'string'
+          ? int64Key === 'deduct_points' && key === int64Key
+          : int64Key?.has(key)) &&
+        /^[1-9]\d{0,19}$/.test(context.source)
+      )
+        return context.source
+      // 进件单号是 int64。保留原始十进制词元，随后仍须通过该字段的范围检查。
+      if (key === int64Key && /^[1-9]\d{0,18}$/.test(context.source)) return context.source
       pending.push({ parent: this, key, source: context.source })
       return imprecise
     },

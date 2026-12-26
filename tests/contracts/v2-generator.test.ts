@@ -23,6 +23,28 @@ test('V2 删除退款单号、重复必填字段或改变注入策略时，生�
     ['"refund_id",', '', 'refunds.create.refund_id'],
     ['"refund_id",', '"refund_id","refund_id",', 'refunds.create.required'],
     ['"profile":"redPacket"', '"profile":"standard"', 'redPackets.send.profile'],
+    ['"method":"GET"', '"method":"POST"', 'papay.h5.method'],
+    ['"format":"xml"', '"format":"json"', 'papay.h5.format'],
+    ['"profile":"papayOrder"', '"profile":"standard"', 'papay.contractOrder.profile'],
+    ['"singleCode":true', '"singleCode":false', 'profitSharing.getAmounts.singleCode'],
+    ['"profile":"merchantOnly"', '"profile":"standard"', 'profitSharing.get.profile'],
+    [
+      '/secapi/pay/profitsharing","cert":true',
+      '/secapi/pay/profitsharing","cert":false',
+      'profitSharing.create.cert',
+    ],
+    [
+      '"origin":"https://fraud.mch.weixin.qq.com"',
+      '"origin":"https://example.com"',
+      'bankTransfers.getPublicKey.origin',
+    ],
+    ['"true_name_md5",', '', 'bankTransfers.get.true_name_md5'],
+    [
+      '/mmpaymkttransfers/sendminiprogramhb","cert":true',
+      '/mmpaymkttransfers/sendminiprogramhb","cert":false',
+      'redPackets.sendMiniProgram.cert',
+    ],
+    ['"short_url"', '"long_url"', 'tools.shortUrl.short_url'],
     ['"doc":"4011936530",', '', 'transactions.prepay.doc'],
     ['"title":"统一下单"', '"title":" "', 'transactions.prepay.title'],
     ['/pay/unifiedorder', '/pay/unifiedorderr', 'transactions.prepay.path'],
@@ -76,6 +98,11 @@ test('生成器在检查和写入模式下都拒绝路径漂移，渲染或替�
   writeFileSync(file, spec.replace('"title":"统一下单",', ''))
   failure('transactions.prepay.title')
   writeFileSync(file, spec)
+  const samplePath = join(cwd, 'tests/fixtures/v2-sharing.jsonl')
+  const samples = readFileSync(samplePath, 'utf8')
+  writeFileSync(samplePath, samples.replace('"unsplit_amount"', '"other_amount"'))
+  failure('profitSharing.getAmounts.unsplit_amount')
+  writeFileSync(samplePath, samples)
   const stale = join(cwd, 'src/generated/stale.ts')
   writeFileSync(stale, '// existing')
   failure('stale.ts')

@@ -3,6 +3,7 @@ import { validAppId, validMerchant } from '../auth/shared.js'
 import { RequestValidationError } from '../core/errors.js'
 import { paymentDateTime, validPrepayId } from '../resources/formats.js'
 import { checkInput, isRecord, notificationURL } from '../resources/input.js'
+import { validPapaySerial } from './papay-formats.js'
 import type { Fields } from './xml.js'
 
 export function compactDate(value: string, time: boolean) {
@@ -15,12 +16,19 @@ export function compactDate(value: string, time: boolean) {
 }
 
 const textRules = {
+  contractPlan: (value) => /^[0-9]{1,128}$/.test(value),
+  planId: (value) => /^[0-9]{1,28}$/.test(value),
+  contractCode: (value) => /^[a-zA-Z0-9]{1,128}$/.test(value),
+  displayAccount: (value) => value.length <= 128 && !/[\u{10000}-\u{10ffff}]/u.test(value),
+  papayOrder: (value) => /^[A-Za-z0-9_|*-]{1,32}$/.test(value),
+  clientIp: (value) => value.length <= 32 && isIP(value) !== 0,
   merchant: validMerchant,
   app: validAppId,
   date: (value) => compactDate(value, false),
   time: (value) => compactDate(value, true),
   ip: (value) => isIP(value) !== 0,
   reportIp: (value) => value.length <= 16 && isIP(value) !== 0,
+  papayIp: (value) => value.length <= 16 && isIP(value) !== 0,
   packetIp: (value) => value.length <= 15 && isIP(value) !== 0,
   reportUrl: (value) => value.length <= 127 && notificationURL(value),
   url: (value) => value.length <= 256 && notificationURL(value),
@@ -40,21 +48,32 @@ const textRules = {
 
 // 除下列规则外，数字表示文本长度上限，数组表示枚举值。字段名末尾的问号表示可选。
 type Values = {
+  serial: number | string
+  positiveInt32: number
   amount: number
   uint: number
   one: 1
   json: string | Record<string, unknown>
-  scene: string | Record<string, unknown>
+  scene: string | V2PaymentScene
+  micropayDetail: string | Record<string, unknown>
   h5: string | V2H5Scene
   trades: readonly V2ReportTrade[]
 }
-type Rule = number | readonly string[] | keyof Values | keyof typeof textRules | 'errMsg'
+/** 结构化输入按实际序列化的 JSON 验证，类型与业务校验由同一条规则给出。 */
+export interface JsonField<T = unknown> {
+  maxBytes: number
+  validate(operation: string, field: string, value: unknown, mchId?: string): asserts value is T
+}
+type Rule =
+  number | readonly string[] | keyof Values | keyof typeof textRules | 'errMsg' | JsonField
 export type Shape = Record<string, Rule>
 type Value<R> = R extends readonly string[]
   ? R[number]
   : R extends keyof Values
     ? Values[R]
-    : string
+    : R extends JsonField<infer T>
+      ? T
+      : string
 export type Input<S extends Shape> = {
   [K in keyof S as K extends `${string}?` ? never : K]: Value<S[K]>
 } & {
@@ -76,9 +95,14 @@ const h5Info = {
   IOS: { type: ['IOS'], app_name: 256, bundle_id: 256 },
   Android: { type: ['Android'], app_name: 256, package_name: 256 },
 } as const
+const storeInfo = { id: 32, 'name?': 64, 'area_code?': 6, 'address?': 128 } as const
+/** 线下门店信息。传入 store_info 时必须提供门店 ID。 */
+export type V2StoreInfo = Input<typeof storeInfo>
+/** 商户可上报自定义场景，标准 store_info 按文档校验。 */
+export type V2PaymentScene = { store_info?: V2StoreInfo; [key: string]: unknown }
 export type V2H5Scene = {
   h5_info: { [K in keyof typeof h5Info]: Input<(typeof h5Info)[K]> }[keyof typeof h5Info]
-  store_info?: Record<string, unknown>
+  store_info?: V2StoreInfo
 }
 
 function validateTrades(operation: string, field: string, value: unknown) {
@@ -99,14 +123,20 @@ function validateH5(operation: string, field: string, scene: Record<string, unkn
   if (type !== 'Wap' && type !== 'IOS' && type !== 'Android')
     throw new RequestValidationError(operation, path + '.type')
   validateFields(operation, h5Info[type], info, path)
-  if (scene.store_info !== undefined && !isRecord(scene.store_info))
-    throw new RequestValidationError(operation, field + '.store_info')
 }
 
-const jsonLimits = { json: 6144, scene: 256, h5: 256, trades: 1024 }
+const jsonLimits = { json: 6144, micropayDetail: 6000, scene: 256, h5: 256, trades: 1024 }
 
 // 按实际发送的 UTF-8 文本计长并校验内容，保留调用方 JSON 文本的空白与键顺序。
-function jsonText(operation: string, field: string, rule: keyof typeof jsonLimits, value: unknown) {
+function jsonText(
+  operation: string,
+  field: string,
+  rule: keyof typeof jsonLimits | JsonField,
+  value: unknown,
+  mchId?: string,
+) {
+  if (typeof rule === 'object' && typeof value === 'string')
+    throw new RequestValidationError(operation, field)
   if (rule === 'trades' && !Array.isArray(value)) throw new RequestValidationError(operation, field)
   const text =
     typeof value === 'string'
@@ -116,19 +146,31 @@ function jsonText(operation: string, field: string, rule: keyof typeof jsonLimit
             throw new RequestValidationError(operation, field)
           return item
         })
-  if (!text || !text.isWellFormed() || Buffer.byteLength(text) > jsonLimits[rule])
+  const limit = typeof rule === 'object' ? rule.maxBytes : jsonLimits[rule]
+  if (!text || !text.isWellFormed() || Buffer.byteLength(text) > limit)
     throw new RequestValidationError(operation, field)
   const parsed: unknown = JSON.parse(text)
   checkInput(parsed)
-  if (rule === 'trades') validateTrades(operation, field, parsed)
+  if (typeof rule === 'object') {
+    const validator: JsonField = rule
+    validator.validate(operation, field, parsed, mchId)
+  } else if (rule === 'trades') validateTrades(operation, field, parsed)
   else {
     if (!isRecord(parsed)) throw new RequestValidationError(operation, field)
     if (rule === 'h5') validateH5(operation, field, parsed)
+    if ((rule === 'scene' || rule === 'h5') && parsed.store_info !== undefined)
+      validateFields(operation, storeInfo, parsed.store_info, field + '.store_info')
   }
   return text
 }
 
-function validScalar(value: unknown, rule: Exclude<Rule, keyof typeof jsonLimits>) {
+function validScalar(value: unknown, rule: Exclude<Rule, keyof typeof jsonLimits | JsonField>) {
+  if (rule === 'serial')
+    return typeof value === 'number'
+      ? Number.isSafeInteger(value) && value > 0
+      : typeof value === 'string' && validPapaySerial(value)
+  if (rule === 'positiveInt32')
+    return typeof value === 'number' && Number.isInteger(value) && value > 0 && value <= 2147483647
   if (rule === 'one') return value === 1
   if (rule === 'uint' || rule === 'amount')
     return (
@@ -146,6 +188,7 @@ export function validateFields(
   rules: Shape | ((input: Record<string, unknown>) => Shape),
   input: unknown,
   parent = '',
+  mchId?: string,
 ): Fields {
   let field = parent || 'params'
   try {
@@ -161,8 +204,15 @@ export function validateFields(
       const value = Object.hasOwn(input, key) ? input[key] : undefined
       if (value === undefined && label !== key) continue
       field = parent ? parent + '.' + key : key
-      if (rule === 'json' || rule === 'scene' || rule === 'h5' || rule === 'trades') {
-        fields[key] = jsonText(operation, field, rule, value)
+      if (
+        rule === 'json' ||
+        rule === 'micropayDetail' ||
+        rule === 'scene' ||
+        rule === 'h5' ||
+        rule === 'trades' ||
+        (typeof rule === 'object' && 'validate' in rule)
+      ) {
+        fields[key] = jsonText(operation, field, rule, value, mchId)
       } else {
         if (!validScalar(value, rule)) throw new RequestValidationError(operation, field)
         fields[key] = String(value)

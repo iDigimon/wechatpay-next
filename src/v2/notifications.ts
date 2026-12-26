@@ -2,9 +2,19 @@ import { createDecipheriv, createHash } from 'node:crypto'
 import { decodeBase64, validAppId, validMerchant } from '../auth/shared.js'
 import { CallbackError, ConfigurationError } from '../core/errors.js'
 import { hasOnlyDataFields } from '../resources/input.js'
+import {
+  parsePapayNotification,
+  type V2PapayContractNotification,
+  type V2PapayPaymentNotification,
+} from './papay-notifications.js'
 import { consistentPaymentAmounts, validAmounts } from './response.js'
 import { credentials, verify, type V2Credentials } from './sign.js'
 import { parseXml, xmlLimit, type Fields } from './xml.js'
+
+export type {
+  V2PapayContractNotification,
+  V2PapayPaymentNotification,
+} from './papay-notifications.js'
 
 type Order = Record<string, string | undefined> & {
   appid: string
@@ -25,12 +35,18 @@ export type V2RefundNotification = Order & {
   refund_fee: string
   refund_status: 'SUCCESS' | 'CHANGE' | 'REFUNDCLOSE'
 }
+type NotificationMap = {
+  payment: V2PaymentNotification
+  refund: V2RefundNotification
+  papay_contract: V2PapayContractNotification
+  papay_payment: V2PapayPaymentNotification
+}
 export type V2NotificationRequest = {
-  scenario: 'payment' | 'refund'
   rawBody: Uint8Array
 } & (
-  | { subMchId?: never; subAppId?: never }
+  | { scenario: keyof NotificationMap; subMchId?: never; subAppId?: never }
   | {
+      scenario: 'payment' | 'refund'
       /** 服务商回调必传预期子商户号，来自可信配置。 */
       subMchId: string
       /** 仅当设置了预期子商户号时可指定。 */
@@ -71,12 +87,11 @@ export class V2Notifications {
       throw new ConfigurationError('v2.notifications', 'options', 'unknown_field')
   }
 
+  /** 按服务端入口区分普通支付、退款、委托代扣签解约和扣款结果。 */
   async parse<S extends V2NotificationRequest['scenario']>(
     request: V2NotificationRequest & { scenario: S },
-  ): Promise<S extends 'payment' ? V2PaymentNotification : V2RefundNotification>
-  async parse(
-    request: V2NotificationRequest,
-  ): Promise<V2PaymentNotification | V2RefundNotification> {
+  ): Promise<NotificationMap[S]>
+  async parse(request: V2NotificationRequest): Promise<NotificationMap[keyof NotificationMap]> {
     if (
       !hasOnlyDataFields(request, ['scenario', 'rawBody', 'subMchId', 'subAppId']) ||
       (Object.hasOwn(request, 'subMchId') && !validMerchant(request.subMchId)) ||
@@ -85,9 +100,12 @@ export class V2Notifications {
       !(request.rawBody instanceof Uint8Array) ||
       !request.rawBody.length ||
       request.rawBody.length > xmlLimit ||
-      !['payment', 'refund'].includes(request.scenario)
+      !['payment', 'refund', 'papay_contract', 'papay_payment'].includes(request.scenario)
     )
       throw callbackError('INPUT')
+    const { scenario } = request
+    const papay = scenario === 'papay_contract' || scenario === 'papay_payment'
+    if (papay && request.subMchId !== undefined) throw callbackError('INPUT')
     let data: Fields
     try {
       data = parseXml(request.rawBody).fields
@@ -95,13 +113,15 @@ export class V2Notifications {
       throw callbackError('ENVELOPE')
     }
     const { appId, mchId, apiV2Key, signType } = this.#config
-    if (request.scenario === 'payment' || data.sign !== undefined) {
+    if (scenario !== 'refund' || data.sign !== undefined) {
       try {
-        verify('v2.notifications', data, apiV2Key, signType)
+        // 两份委托代扣通知契约是 32 位 MD5，独立于普通支付的 signType。
+        verify('v2.notifications', data, apiV2Key, papay ? 'MD5' : signType)
       } catch {
         throw callbackError('SIGNATURE')
       }
     }
+    if (papay) return parsePapayNotification(scenario, data, appId, mchId)
     if (
       data.return_code !== 'SUCCESS' ||
       data.appid !== appId ||
@@ -113,9 +133,12 @@ export class V2Notifications {
       (request.subAppId !== undefined && data.sub_appid !== request.subAppId)
     )
       throw callbackError('RESOURCE')
-    if (request.scenario === 'payment') {
+    if (scenario === 'payment') {
       if (
         data.result_code !== 'SUCCESS' ||
+        data.trade_type === 'PAP' ||
+        data.contract_id !== undefined ||
+        data.change_type !== undefined ||
         data.req_info !== undefined ||
         !validOrder(data) ||
         !consistentPaymentAmounts(data) ||

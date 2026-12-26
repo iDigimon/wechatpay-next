@@ -5,13 +5,14 @@ import type {
   NotificationReply,
 } from 'wechatpay-next/callbacks'
 
-export type Event = EventMap[keyof EventMap]
+type OrderScenario = 'payment' | 'refund' | 'partner_payment' | 'partner_refund'
+export type Event = EventMap[OrderScenario]
 export interface Repository {
   /** 生产实现须在数据库事务中锁定订单，持久化通知、状态变更和待处理的业务任务。 */
   commitOnce(event: Event): Promise<void>
 }
 /** HTTP 路由应固定选择场景，限制请求体大小并拒绝重复签名头。 */
-export async function receive<R extends NotificationRequest>(
+export async function receive<R extends NotificationRequest<OrderScenario>>(
   notifications: Pick<Notifications, 'acknowledge' | 'reject'> & {
     parse: (request: NoInfer<R>) => Promise<Event>
   },

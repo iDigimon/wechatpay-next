@@ -1,0 +1,8 @@
+{"purpose":"transfer","platform":"jsapi","role":"merchant","url":"https://pay.weixin.qq.com/doc/v3/merchant/4012716430.md","checked":"2026-12-26","evidence":"official"}
+{"purpose":"transfer","platform":"android","role":"merchant","url":"https://pay.weixin.qq.com/doc/v3/merchant/4012719576.md","checked":"2026-12-26","evidence":"official"}
+{"purpose":"transfer","platform":"ios","role":"merchant","url":"https://pay.weixin.qq.com/doc/v3/merchant/4012719578.md","checked":"2026-12-26","evidence":"official"}
+{"purpose":"transfer","platform":"harmony","role":"merchant","url":"https://pay.weixin.qq.com/doc/v3/merchant/4019670774.md","checked":"2026-12-26","evidence":"official"}
+{"purpose":"authorization","platform":"jsapi","role":"merchant","url":"https://pay.weixin.qq.com/doc/v3/merchant/4015930512.md","checked":"2026-12-26","evidence":"official"}
+{"purpose":"authorization","platform":"android","role":"merchant","url":"https://pay.weixin.qq.com/doc/v3/merchant/4020320167.md","checked":"2026-12-26","evidence":"official"}
+{"purpose":"authorization","platform":"ios","role":"merchant","url":"https://pay.weixin.qq.com/doc/v3/merchant/4020320150.md","checked":"2026-12-26","evidence":"official"}
+{"purpose":"authorization","platform":"harmony","role":"merchant","url":"https://pay.weixin.qq.com/doc/v3/merchant/4020320137.md","checked":"2026-12-26","evidence":"official"}

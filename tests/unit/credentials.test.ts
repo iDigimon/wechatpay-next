@@ -48,26 +48,19 @@ test('独立签名向量覆盖 GET 的空行、查询串和 POST 的原始正文
   }
   assert.equal(requests.length, 2)
 })
-for (const launch of lines<{
-  role: 'merchant' | 'partner'
-  sub_appid?: string
-  channel: 'jsapi' | 'miniapp'
-  prepay_id: string
-  expected: object
-  invalid: string
-}>('frontend')) {
+for (const launch of lines<
+  PartnerPaymentParams & {
+    role: 'merchant' | 'partner'
+    expected: object
+    invalid: string
+  }
+>('frontend')) {
   test('独立向量 ' + launch.role + ' ' + launch.channel, async () => {
-    const frontend = new Frontend<PartnerPaymentParams>(new Merchant(config, launch.role), fixed)
-    const params = {
-      channel: launch.channel,
-      ...(launch.sub_appid ? { sub_appid: launch.sub_appid } : {}),
-    }
-    assert.deepEqual(
-      await frontend.payment({ ...params, prepay_id: launch.prepay_id }),
-      launch.expected,
-    )
+    const { role, expected, invalid, ...params } = launch
+    const frontend = new Frontend<PartnerPaymentParams>(new Merchant(config, role), fixed)
+    assert.deepEqual(await frontend.payment(params), expected)
     await assert.rejects(
-      frontend.payment({ ...params, prepay_id: launch.invalid }),
+      frontend.payment({ ...params, prepay_id: invalid }),
       RequestValidationError,
     )
   })

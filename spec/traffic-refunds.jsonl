@@ -1,0 +1,12 @@
+{"route":"v3.refunds.create","product":"payScore","title":"支付分申请退款，使用收款明细中的扣款单号","url":"https://pay.weixin.qq.com/doc/v3/merchant/4012587971.md","checked":"2026-12-26","params":"PayScoreRefundCreateParams","result":"PayScoreRefund"}
+{"route":"v3.refunds.get","product":"payScore","title":"支付分按商户退款单号查退款","url":"https://pay.weixin.qq.com/doc/v3/merchant/4012587973.md","checked":"2026-12-26","result":"PayScoreRefund"}
+{"route":"v3.partner.refunds.create","product":"payScore","title":"支付分申请退款，使用收款明细中的扣款单号","url":"https://pay.weixin.qq.com/doc/v3/partner/4013138987.md","checked":"2026-12-26","params":"PartnerPayScoreRefundCreateParams","result":"PartnerPayScoreRefund"}
+{"route":"v3.partner.refunds.get","product":"payScore","title":"支付分按商户退款单号查退款","url":"https://pay.weixin.qq.com/doc/v3/partner/4013139077.md","checked":"2026-12-26","result":"PartnerPayScoreRefund"}
+{"route":"v3.refunds.create","product":"mobilePlus","title":"高速手机免密申请退款","url":"https://pay.weixin.qq.com/doc/v3/merchant/4071039135.md","checked":"2026-12-26","result":"TrafficRefund"}
+{"route":"v3.refunds.get","product":"mobilePlus","title":"高速手机免密按商户退款单号查退款","url":"https://pay.weixin.qq.com/doc/v3/merchant/4071039243.md","checked":"2026-12-26","result":"TrafficRefund"}
+{"route":"v3.partner.refunds.create","product":"mobilePlus","title":"高速手机免密申请退款","url":"https://pay.weixin.qq.com/doc/v3/partner/4071039590.md","checked":"2026-12-26","result":"TrafficRefund"}
+{"route":"v3.partner.refunds.get","product":"mobilePlus","title":"高速手机免密按商户退款单号查退款","url":"https://pay.weixin.qq.com/doc/v3/partner/4071039633.md","checked":"2026-12-26","result":"TrafficRefund"}
+{"route":"v3.refunds.create","product":"parking","title":"支付分停车申请退款","url":"https://pay.weixin.qq.com/doc/v3/merchant/4012557131.md","checked":"2026-12-26","result":"TrafficRefund"}
+{"route":"v3.refunds.get","product":"parking","title":"支付分停车按商户退款单号查退款","url":"https://pay.weixin.qq.com/doc/v3/merchant/4012557161.md","checked":"2026-12-26","result":"TrafficRefund"}
+{"route":"v3.partner.refunds.create","product":"parking","title":"支付分停车申请退款","url":"https://pay.weixin.qq.com/doc/v3/partner/4012760545.md","checked":"2026-12-26","result":"TrafficRefund"}
+{"route":"v3.partner.refunds.get","product":"parking","title":"支付分停车按商户退款单号查退款","url":"https://pay.weixin.qq.com/doc/v3/partner/4012760554.md","checked":"2026-12-26","result":"TrafficRefund"}

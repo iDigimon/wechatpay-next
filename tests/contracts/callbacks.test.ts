@@ -24,15 +24,159 @@ for (const sample of samples) {
     await assert.rejects(
       notifications.parse({
         ...input,
-        scenario: scenario.endsWith('payment') ? 'refund' : 'payment',
+        scenario:
+          scenario.endsWith('payment') || scenario.endsWith('parking_entry') ? 'refund' : 'payment',
       }),
-      { code: 'ENVELOPE' },
+      { code: scenario.endsWith('combine') ? 'RESOURCE' : 'ENVELOPE' },
     )
     const partner = scenario.startsWith('partner_')
-    const other = (partner ? scenario.slice(8) : 'partner_' + scenario) as Scenario
-    await assert.rejects(notifications.parse({ ...input, scenario: other }), { code: 'RESOURCE' })
-    if (scenario === 'partner_payment' || scenario === 'partner_refund') {
-      const subMchId = String(sample.plaintext.sub_mchid)
+    const other = (
+      partner ? scenario.replace(/^partner_(?:ecommerce_|brand_)?/, '') : 'partner_' + scenario
+    ) as Scenario
+    if (scenario === 'medical_payment' || scenario === 'partner_medical_payment') {
+      // 医保通知不含接收方商户号，须按可信入口配置验签解密，并核对应用。
+      await assert.rejects(notifications.parse({ ...input, scenario: other }), { code: 'RESOURCE' })
+      await assert.rejects(
+        new Notifications({ ...notificationConfig, appId: 'wxOther' }).parse(input),
+        { code: 'RESOURCE' },
+      )
+    } else if (scenario.startsWith('partner_invoice_')) {
+      const alternate =
+        scenario === 'partner_invoice_title' ? 'partner_invoice_issue' : 'partner_invoice_title'
+      await assert.rejects(notifications.parse({ ...input, scenario: alternate }), {
+        code: 'ENVELOPE',
+      })
+      await assert.rejects(
+        new Notifications({ ...notificationConfig, mchId: '999' }).parse(input),
+        { code: 'RESOURCE' },
+      )
+    } else if (scenario === 'partner_parking_fee') {
+      // 查费是同步请求，明文没有商户身份。只能通过可信入口选择查费商户。
+      await assert.rejects(notifications.parse({ ...input, scenario: 'partner_parking_entry' }), {
+        code: 'ENVELOPE',
+      })
+    } else if (scenario === 'parking_entry' && sample.event === 'TRANSACTION.SUCCESS') {
+      // 直连示例沿用交易成功的事件名，必须同时校验明文内容。
+      await assert.rejects(notifications.parse({ ...input, scenario: 'parking_payment' }), {
+        code: 'RESOURCE',
+      })
+      await assert.rejects(notifications.parse({ ...input, scenario: 'partner_parking_entry' }), {
+        code: 'ENVELOPE',
+      })
+      await assert.rejects(
+        new Notifications({ ...notificationConfig, mchId: '999' }).parse(input),
+        { code: 'RESOURCE' },
+      )
+    } else if (
+      scenario === 'transfer' ||
+      scenario === 'transfer_authorization' ||
+      scenario === 'transfer_batch'
+    ) {
+      const alternate = scenario === 'transfer' ? 'transfer_authorization' : 'transfer'
+      await assert.rejects(notifications.parse({ ...input, scenario: alternate }), {
+        code: 'ENVELOPE',
+      })
+      const mismatch =
+        scenario === 'transfer_authorization' ? { appId: 'wxOther' } : { mchId: '999' }
+      await assert.rejects(new Notifications({ ...notificationConfig, ...mismatch }).parse(input), {
+        code: 'RESOURCE',
+      })
+    } else if (scenario === 'partner_ecommerce_withdrawal') {
+      await assert.rejects(notifications.parse({ ...input, scenario: 'partner_refund' }), {
+        code: 'ENVELOPE',
+      })
+      await assert.rejects(
+        new Notifications({ ...notificationConfig, mchId: '999' }).parse(input),
+        { code: 'RESOURCE' },
+      )
+    } else if (scenario === 'partner_delivery_plan' || scenario === 'partner_product_coupon') {
+      const alternate =
+        scenario === 'partner_delivery_plan' ? 'partner_product_coupon' : 'partner_delivery_plan'
+      await assert.rejects(notifications.parse({ ...input, scenario: alternate }), {
+        code: 'ENVELOPE',
+      })
+      if (sample.event === 'PRODUCT_COUPON_SP.SEND')
+        await assert.rejects(
+          new Notifications({ ...notificationConfig, appId: 'wxOther' }).parse(input),
+          {
+            code: 'RESOURCE',
+          },
+        )
+    } else if (scenario === 'partner_brand_member') {
+      // 四种事件共用会员模板回调地址。明文不带服务商号，兑券额外核对模板应用。
+      await assert.rejects(
+        notifications.parse({ ...input, scenario: 'partner_brand_profitsharing' }),
+        { code: 'ENVELOPE' },
+      )
+      if (sample.plaintext.appid !== undefined)
+        await assert.rejects(
+          new Notifications({ ...notificationConfig, appId: 'wxOther' }).parse(input),
+          { code: 'RESOURCE' },
+        )
+    } else if (scenario === 'partner_legacy_violation') {
+      for (const other of ['partner_merchant_notify', 'partner_complaint'] as const)
+        await assert.rejects(notifications.parse({ ...input, scenario: other }), {
+          code: 'ENVELOPE',
+        })
+    } else if (scenario === 'partner_merchant_notify') {
+      // 订阅通知无直连场景，且官方示例明文不含服务商号。
+      await assert.rejects(notifications.parse({ ...input, scenario: 'partner_payment' }), {
+        code: 'ENVELOPE',
+      })
+    } else if (scenario.endsWith('favor_use') || scenario.includes('business_circle_')) {
+      // 两种角色的通知结构相同。可信配置须绑定实际商圈或批次创建方。
+      assert.deepEqual(await notifications.parse({ ...input, scenario: other }), data)
+      await assert.rejects(
+        new Notifications({ ...notificationConfig, mchId: '999' }).parse(input),
+        { code: 'RESOURCE' },
+      )
+    } else if (scenario.endsWith('security') || scenario.endsWith('complaint')) {
+      // 安全测试和投诉通知都不含商户号，场景与密钥由可信路由确定。
+      assert.deepEqual(await notifications.parse({ ...input, scenario: other }), data)
+    } else {
+      await assert.rejects(notifications.parse({ ...input, scenario: other }), { code: 'RESOURCE' })
+      await assert.rejects(
+        new Notifications({ ...notificationConfig, mchId: '999' }).parse(input),
+        {
+          code: 'RESOURCE',
+        },
+      )
+    }
+    if (
+      scenario === 'partner_invoice_title' ||
+      scenario === 'partner_invoice_issue' ||
+      scenario === 'partner_invoice_reverse' ||
+      scenario === 'partner_invoice_insert' ||
+      scenario === 'partner_invoice_discard' ||
+      scenario === 'partner_medical_payment' ||
+      scenario === 'partner_mobile_plus_contract' ||
+      scenario === 'partner_mobile_plus_payment' ||
+      scenario === 'partner_parking_entry' ||
+      scenario === 'partner_parking_payment' ||
+      scenario === 'partner_pay_score_order' ||
+      scenario === 'partner_traffic_refund' ||
+      scenario === 'partner_payment' ||
+      scenario === 'partner_ecommerce_payment' ||
+      scenario === 'partner_ecommerce_refund' ||
+      scenario === 'partner_ecommerce_profitsharing' ||
+      scenario === 'partner_brand_profitsharing' ||
+      scenario === 'partner_ecommerce_withdrawal' ||
+      scenario === 'partner_refund' ||
+      scenario === 'partner_profitsharing' ||
+      scenario === 'partner_legacy_violation' ||
+      scenario === 'partner_merchant_notify' ||
+      scenario === 'partner_business_circle_authorization' ||
+      scenario === 'partner_business_circle_payment' ||
+      scenario === 'partner_business_circle_refund'
+    ) {
+      const subMchId =
+        scenario === 'partner_merchant_notify'
+          ? (sample.plaintext.message_content as { merchant_code: string }).merchant_code
+          : String(
+              scenario.startsWith('partner_business_circle_')
+                ? sample.plaintext.mchid
+                : sample.plaintext.sub_mchid,
+            )
       const request = { ...input, scenario }
       assert.deepEqual(await notifications.parse({ ...request, subMchId }), data)
       await assert.rejects(notifications.parse({ ...request, subMchId: '999' }), {
@@ -58,16 +202,17 @@ for (const sample of samples) {
       await assert.rejects(parse({ ...request, sub_mchid: '999' } as never), { code: 'INPUT' })
       assert.deepEqual(bound.acknowledge(), notifications.acknowledge())
       assert.deepEqual(bound.reject(), notifications.reject())
+    } else if (scenario === 'partner_combine' || scenario === 'partner_ecommerce_combine') {
+      await assert.rejects(notifications.forSubMerchant('999').parse({ ...input, scenario }), {
+        code: 'RESOURCE',
+      })
     } else {
-      // @ts-expect-error 直连通知不接受子商户号，仍须覆盖 JavaScript 调用。
+      // @ts-expect-error 此类场景不接受子商户号。
       await assert.rejects(notifications.parse({ ...input, subMchId: '999' }), { code: 'INPUT' })
       await assert.rejects(notifications.forSubMerchant('999').parse(input as never), {
         code: 'INPUT',
       })
     }
-    await assert.rejects(new Notifications({ ...notificationConfig, mchId: '999' }).parse(input), {
-      code: 'RESOURCE',
-    })
     await assert.rejects(
       new Notifications({ ...notificationConfig, apiV3Key: 'a'.repeat(32) }).parse(input),
       { code: 'DECRYPTION' },
@@ -221,8 +366,79 @@ function parseResource(sample: (typeof samples)[number], plain: string) {
   )
 }
 
+test('存量商家转账到零钱按事件选择明文，核对批次终态、商户及明细汇总', async () => {
+  const finished = samples.find((item) => item.event === 'MCHTRANSFER.BATCH.FINISHED')!
+  const closed = samples.find((item) => item.event === 'MCHTRANSFER.BATCH.CLOSED')!
+  for (const sample of [finished, closed]) {
+    const send = (patch: object) =>
+      parseResource(sample, JSON.stringify({ ...sample.plaintext, ...patch }))
+    for (const patch of [
+      { mchid: '999' },
+      { mch_id: v.mchId },
+      { sub_mchid: '999' },
+      { sp_mchid: v.mchId },
+      { appid: 'wxOther' },
+      { out_batch_no: 'A'.repeat(33) },
+      { batch_id: '1'.repeat(65) },
+      { batch_status: 'PROCESSING' },
+      { total_num: 0 },
+      { total_num: 3001 },
+      { total_amount: 12.1 },
+      { total_amount: 0 },
+      { update_time: '2026-02-30T12:30:00Z' },
+    ])
+      await assert.rejects(send(patch), { code: 'RESOURCE' })
+    // 另一张明文表本身合法，仍要校验外层事件与解密后的状态是否一致。
+    const other = sample === finished ? closed : finished
+    await assert.rejects(parseResource(sample, JSON.stringify(other.plaintext)), {
+      code: 'RESOURCE',
+    })
+    if (sample === finished) {
+      for (const patch of [
+        { success_amount: undefined },
+        { success_num: undefined },
+        { fail_amount: undefined },
+        { fail_num: undefined },
+        { fail_amount: -1 },
+        { success_num: '2' },
+        { total_num: 4 },
+        { fail_amount: 129 },
+        { close_reason: 'OVERDUE_CLOSE' },
+        { success_num: 0, fail_num: 3 },
+        { success_num: 3, fail_num: 0 },
+      ])
+        await assert.rejects(send(patch), { code: 'RESOURCE' })
+      // 完成表未列 mchid，示例有该字段。全部失败也属于处理完成。
+      const event = await send({
+        mchid: undefined,
+        success_num: 0,
+        success_amount: 0,
+        fail_num: 3,
+        fail_amount: 450,
+      })
+      assert.equal(event.plaintext.mchid, undefined)
+      assert.equal(event.plaintext.batch_status, 'FINISHED')
+    } else {
+      for (const patch of [
+        { mchid: undefined },
+        { close_reason: undefined },
+        { close_reason: 'X'.repeat(65) },
+        { success_num: 0 },
+        { fail_amount: 0 },
+      ])
+        await assert.rejects(send(patch), { code: 'RESOURCE' })
+      assert.equal(
+        (await send({ close_reason: 'NEW_REASON' })).plaintext.close_reason,
+        'NEW_REASON',
+      )
+    }
+  }
+})
+
 test('服务商通知拒绝缺失、混用或冲突的身份及异常金额', async () => {
-  for (const sample of samples.filter((s) => s.scenario.startsWith('partner_'))) {
+  for (const sample of samples.filter(
+    (s) => s.scenario === 'partner_payment' || s.scenario === 'partner_refund',
+  )) {
     for (const patch of [
       { sp_mchid: undefined },
       { sub_mchid: undefined },
@@ -308,4 +524,115 @@ test('通知明文按原 JSON 校验金额和标识，拒绝舍入，保留扩�
     ).event_type,
     'TRANSACTION.SUCCESS',
   )
+})
+
+test('APP 与 H5 复用普通支付和退款通知，按角色、订单与交易号关联', async () => {
+  for (const prefix of ['', 'partner_']) {
+    const payment = samples.find((x) => x.scenario === prefix + 'payment')!
+    const refund = samples.find(
+      (x) => x.scenario === prefix + 'refund' && x.event === 'REFUND.SUCCESS',
+    )!
+    for (const trade_type of ['APP', 'MWEB']) {
+      const order = await parseResource(
+        payment,
+        JSON.stringify({ ...payment.plaintext, trade_type }),
+      )
+      assert.equal(order.plaintext.trade_type, trade_type)
+      const event = await parseResource(refund, JSON.stringify(refund.plaintext))
+      for (const key of [
+        'out_trade_no',
+        'transaction_id',
+        ...(prefix ? ['sub_mchid', 'sp_mchid'] : ['mchid']),
+      ])
+        assert.equal(event.plaintext[key], order.plaintext[key])
+    }
+  }
+})
+
+for (const prefix of ['', 'partner_'] as const) {
+  test(prefix + '普通与合单支付核对接收端指定的发起方 AppID，兼容按商户号接收', async () => {
+    const { appId, ...merchant } = notificationConfig
+    const byMerchant = new Notifications(merchant)
+    const other = new Notifications({ ...merchant, appId: 'wxOther' })
+    for (const kind of ['payment', 'combine'] as const) {
+      const scenario = `${prefix}${kind}` as const
+      const { raw } = samples.find((item) => item.scenario === scenario)!
+      const request = { scenario, headers: headersFor(raw), rawBody: Buffer.from(raw) }
+      const received = await byMerchant.parse(request)
+      const field = kind === 'combine' ? 'combine_appid' : prefix ? 'sp_appid' : 'appid'
+      assert.equal(received.plaintext[field], appId)
+      assert.deepEqual(await notifications.parse(request), received)
+      await assert.rejects(other.parse(request), { code: 'RESOURCE' })
+    }
+  })
+
+  test(prefix + '普通支付拒绝越界标识、畸形完成时间及超长附加信息', async () => {
+    const sample = samples.find((s) => s.scenario === prefix + 'payment')!
+    const send = (patch: object) =>
+      parseResource(sample, JSON.stringify({ ...sample.plaintext, ...patch }))
+    for (const patch of [
+      { out_trade_no: 'T'.repeat(33) },
+      { transaction_id: '2'.repeat(33) },
+      { trade_type: 'x'.repeat(17) },
+      { trade_state_desc: 'x'.repeat(257) },
+      { bank_type: 'x'.repeat(33) },
+      { success_time: '2026-02-29T00:30:45Z' },
+      { attach: 'x'.repeat(129) },
+      { payer: { [prefix ? 'sp_openid' : 'openid']: 'x'.repeat(129) } },
+    ])
+      await assert.rejects(send(patch), { code: 'RESOURCE' })
+    assert.equal((await send({ attach: 'x'.repeat(128) })).plaintext.attach, 'x'.repeat(128))
+  })
+
+  test(prefix + '普通退款成功时间与状态同步，验证原单号和到账账户的上限', async () => {
+    for (const sample of samples.filter((s) => s.scenario === prefix + 'refund')) {
+      const send = (patch: object) =>
+        parseResource(sample, JSON.stringify({ ...sample.plaintext, ...patch }))
+      const success = sample.event === 'REFUND.SUCCESS'
+      for (const patch of [
+        { success_time: success ? undefined : '2026-12-25T19:45:00+08:00' },
+        { success_time: '2026-13-31T19:00:00Z' },
+        { out_trade_no: 'T'.repeat(33) },
+        { out_refund_no: 'R'.repeat(65) },
+        { transaction_id: '4'.repeat(33) },
+        { refund_id: '5'.repeat(33) },
+        { user_received_account: 'x'.repeat(65) },
+      ])
+        await assert.rejects(send(patch), { code: 'RESOURCE' })
+      const max = 'R'.repeat(64)
+      assert.equal((await send({ out_refund_no: max })).plaintext.out_refund_no, max)
+    }
+  })
+}
+
+test('按通知场景核对普通回调信封的编号、时间与摘要，分别验证上下界', async () => {
+  for (const scenario of [
+    'payment',
+    'partner_payment',
+    'combine',
+    'partner_combine',
+    'refund',
+    'partner_refund',
+    'security',
+    'partner_security',
+    'profitsharing',
+    'partner_profitsharing',
+    'transfer',
+    'transfer_authorization',
+  ] as const) {
+    const env = JSON.parse(samples.find((s) => s.scenario === scenario)!.raw)
+    const send = (patch: object) => parse(JSON.stringify({ ...env, ...patch }), scenario)
+    const limit = scenario.endsWith('refund') ? 16 : 64
+    const summary = '验'.repeat(limit)
+    const id = 'i'.repeat(36)
+    const create_time = '2026-12-25T19:40:00.123456+08:00'
+    assert.equal((await send({ summary, id, create_time })).summary, summary)
+    for (const patch of [
+      { id: id + 'x' },
+      { summary: summary + 'x' },
+      { create_time: 'not a date' },
+      { create_time: '2026-12-25T19:40:00.1234567+08:00' },
+    ])
+      await assert.rejects(send(patch), { code: 'ENVELOPE' })
+  }
 })

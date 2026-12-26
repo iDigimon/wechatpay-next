@@ -1,0 +1,71 @@
+{
+  "origin": "https://api.mch.weixin.qq.com",
+  "nonce": "1d4b5704ee421a8af533ad895bc81393",
+  "open": {
+    "target": "/xdc/apiv2getsignkey/sign/getsignkey",
+    "cert": false,
+    "request": {
+      "mch_id": "1900000001",
+      "nonce_str": "1d4b5704ee421a8af533ad895bc81393",
+      "sign": "48FB2CB529A2B3BFF4C3651F89F8229F"
+    },
+    "response": "<xml><return_code>SUCCESS</return_code><mch_id>1900000001</mch_id><sandbox_signkey>abcdef0123456789abcdef0123456789</sandbox_signkey></xml>"
+  },
+  "micropay": {
+    "target": "/xdc/apiv2sandbox/pay/micropay",
+    "cert": false,
+    "params": {
+      "body": "测试-茶",
+      "out_trade_no": "TEST_1234",
+      "total_fee": 2,
+      "spbill_create_ip": "127.0.0.1",
+      "auth_code": "120000000000000000"
+    },
+    "request": {
+      "body": "测试-茶",
+      "out_trade_no": "TEST_1234",
+      "total_fee": 2,
+      "spbill_create_ip": "127.0.0.1",
+      "auth_code": "120000000000000000",
+      "mch_id": "1900000001",
+      "appid": "wxExample",
+      "nonce_str": "1d4b5704ee421a8af533ad895bc81393",
+      "sign_type": "MD5",
+      "sign": "DA9DE05DDE6FD4ECEC49DD32E23F9EB4"
+    },
+    "response": "<xml><mch_id>1900000001</mch_id><appid>wxExample</appid><nonce_str>1d4b5704ee421a8af533ad895bc81393</nonce_str><return_code>SUCCESS</return_code><result_code>SUCCESS</result_code><out_trade_no>TEST_1234</out_trade_no><transaction_id>TEST_TX</transaction_id><time_end>20261226090000</time_end><cash_fee>1</cash_fee><total_fee>2</total_fee><coupon_fee>1</coupon_fee><coupon_count>1</coupon_count><coupon_type_0>CASH</coupon_type_0><coupon_fee_0>1</coupon_fee_0><coupon_id_0>C1</coupon_id_0><fee_type>CNY</fee_type><cash_fee_type>CNY</cash_fee_type><openid>test-payer</openid><trade_type>MICROPAY</trade_type><bank_type>CFT</bank_type><is_subscribe>N</is_subscribe><sign>60C1AE4D037CFEF93AC171165B5AC876</sign></xml>"
+  },
+  "get": {
+    "target": "/xdc/apiv2sandbox/pay/orderquery",
+    "cert": false,
+    "params": {
+      "out_trade_no": "TEST_1234"
+    },
+    "request": {
+      "out_trade_no": "TEST_1234",
+      "mch_id": "1900000001",
+      "appid": "wxExample",
+      "nonce_str": "1d4b5704ee421a8af533ad895bc81393",
+      "sign_type": "MD5",
+      "sign": "5BB88F7C04DC0775BCF6612F383DF614"
+    },
+    "response": "<xml><mch_id>1900000001</mch_id><appid>wxExample</appid><nonce_str>1d4b5704ee421a8af533ad895bc81393</nonce_str><return_code>SUCCESS</return_code><result_code>SUCCESS</result_code><out_trade_no>TEST_1234</out_trade_no><transaction_id>TEST_TX</transaction_id><time_end>20261226090000</time_end><cash_fee>1</cash_fee><total_fee>2</total_fee><coupon_fee>1</coupon_fee><coupon_count>1</coupon_count><coupon_type_0>CASH</coupon_type_0><coupon_fee_0>1</coupon_fee_0><coupon_id_0>C1</coupon_id_0><fee_type>CNY</fee_type><cash_fee_type>CNY</cash_fee_type><openid>test-payer</openid><trade_type>MICROPAY</trade_type><bank_type>CFT</bank_type><is_subscribe>N</is_subscribe><trade_state>SUCCESS</trade_state><sign>0C424EDD9DF8E09EB3F286AAD52041A0</sign></xml>"
+  },
+  "reverse": {
+    "target": "/xdc/apiv2sandbox/secapi/pay/reverse",
+    "cert": true,
+    "params": {
+      "transaction_id": "TEST_TX"
+    },
+    "request": {
+      "transaction_id": "TEST_TX",
+      "mch_id": "1900000001",
+      "appid": "wxExample",
+      "nonce_str": "1d4b5704ee421a8af533ad895bc81393",
+      "sign_type": "MD5",
+      "sign": "50E21ECCA8CB3E781B78ECBBE09FE636"
+    },
+    "response": "<xml><mch_id>1900000001</mch_id><appid>wxExample</appid><nonce_str>1d4b5704ee421a8af533ad895bc81393</nonce_str><return_code>SUCCESS</return_code><result_code>SUCCESS</result_code><recall>N</recall><sign>84E6EB4CFC7FD19CED88FC9322DA3185</sign></xml>"
+  },
+  "userpaying": "<xml><mch_id>1900000001</mch_id><appid>wxExample</appid><nonce_str>1d4b5704ee421a8af533ad895bc81393</nonce_str><return_code>SUCCESS</return_code><result_code>FAIL</result_code><err_code>USERPAYING</err_code><sign>DDFC78D9AAF1C4BCBCEDE9C0DAC6F8EA</sign></xml>"
+}

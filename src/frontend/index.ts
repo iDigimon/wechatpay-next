@@ -1,21 +1,30 @@
 import type { Merchant } from '../auth/merchant.js'
-import { systemSources, validAppId, type Sources } from '../auth/shared.js'
+import { systemSources, validAppId, validMerchant, type Sources } from '../auth/shared.js'
 import { ConfigurationError, RequestValidationError } from '../core/errors.js'
 import { validPrepayId } from '../resources/formats.js'
-import { hasOnlyDataFields, isRecord } from '../resources/input.js'
+import { hasOnlyDataFields } from '../resources/input.js'
 
-export type PaymentChannel = 'jsapi' | 'miniapp'
-export interface PaymentParams<C extends PaymentChannel = PaymentChannel> {
+export type PaymentChannel = 'jsapi' | 'miniapp' | 'app'
+export type AppPlatform = 'ios' | 'android' | 'harmony'
+type Launch<C extends PaymentChannel> = {
   channel: C
   /** 下单响应中的预支付标识。 */
   prepay_id: string
 }
-export interface PartnerPaymentParams<
-  C extends PaymentChannel = PaymentChannel,
-> extends PaymentParams<C> {
-  /** 由子商户应用调起时传下单使用的 sub_appid，省略时使用服务商 AppID。 */
-  sub_appid?: string
-}
+type NoSubMerchant = { sub_appid?: never; sub_mchid?: never }
+type AppIdentity = { sub_appid: string; sub_mchid: string } | NoSubMerchant
+type LaunchParams<C extends PaymentChannel, Partner extends boolean> = C extends 'app'
+  ? Launch<C> & {
+      /** iOS 使用 package，Android 和鸿蒙使用 packageValue。 */
+      platform: AppPlatform
+    } & (Partner extends true ? AppIdentity : NoSubMerchant)
+  : Launch<C> & { platform?: never; sub_mchid?: never } & (Partner extends true
+        ? { sub_appid?: string }
+        : { sub_appid?: never })
+export type PaymentParams<C extends PaymentChannel = PaymentChannel> = LaunchParams<C, false>
+/** 子商户 APP 调起时同时提供下单使用的子商户号与应用 ID。 */
+export type PartnerPaymentParams<C extends PaymentChannel = PaymentChannel> = LaunchParams<C, true>
+
 export interface MiniappPayment {
   timeStamp: string
   nonceStr: string
@@ -26,45 +35,124 @@ export interface MiniappPayment {
 export interface JsapiPayment extends MiniappPayment {
   appId: string
 }
-export type PaymentResult<C extends PaymentChannel> = C extends 'jsapi'
-  ? JsapiPayment
-  : MiniappPayment
+type ChooseParams<P extends PartnerPaymentParams> = Pick<P, 'prepay_id' | 'sub_appid'> & {
+  channel?: never
+  platform?: never
+  sub_mchid?: never
+}
+/** 公众号 JS-SDK 直连调起参数。 */
+export type ChooseWXPayParams = ChooseParams<PaymentParams<'jsapi'>>
+/** 使用子商户公众号下单时，调起传相同的 sub_appid。 */
+export type PartnerChooseWXPayParams = ChooseParams<PartnerPaymentParams<'jsapi'>>
+/** 交给 wx.chooseWXPay。该方法从 wx.config 获取 appId，时间戳字段为全小写。 */
+export type ChooseWXPayPayment = Omit<MiniappPayment, 'timeStamp'> & { timestamp: string }
+/** APP 客户端接收的调起字段。iOS 的 package 与其他平台的 packageValue 值相同。 */
+export type AppPayment<A extends AppPlatform = AppPlatform> = {
+  appId: string
+  partnerId: string
+  prepayId: string
+  timeStamp: string
+  nonceStr: string
+  sign: string
+} & (A extends 'ios' ? { package: 'Sign=WXPay' } : { packageValue: 'Sign=WXPay' })
+export type PaymentResult<
+  C extends PaymentChannel,
+  A extends AppPlatform = AppPlatform,
+> = C extends 'jsapi' ? JsapiPayment : C extends 'app' ? AppPayment<A> : MiniappPayment
 
-export class Frontend<P extends PaymentParams = PaymentParams> {
+export class Frontend<P extends PartnerPaymentParams = PaymentParams> {
   readonly #merchant
   readonly #sources
   constructor(merchant: Merchant, sources: Sources = systemSources) {
     this.#merchant = merchant
     this.#sources = sources
     this.payment = this.payment.bind(this)
+    this.chooseWXPay = this.chooseWXPay.bind(this)
+  }
+  /**
+   * 生成公众号 JS-SDK 的 wx.chooseWXPay 参数。前端需使用同一应用完成 wx.config，
+   * 在 wx.ready 后调用。JS-SDK 页面权限签名由公众号服务端单独提供。
+   * @see https://pay.weixin.qq.com/doc/v3/merchant/4054250943.md
+   * @see https://pay.weixin.qq.com/doc/v3/partner/4054250946.md
+   */
+  async chooseWXPay(params: ChooseParams<P>): Promise<ChooseWXPayPayment> {
+    const operation =
+      this.#merchant.role === 'partner' ? 'partner.frontend.chooseWXPay' : 'frontend.chooseWXPay'
+    if (!hasOnlyDataFields(params, ['prepay_id', 'sub_appid']))
+      throw new RequestValidationError(operation, 'params', 'unknown_field')
+    const { timeStamp, nonceStr, pkg, signature } = this.#signed(
+      {
+        channel: 'jsapi',
+        prepay_id: params.prepay_id,
+        ...(Object.hasOwn(params, 'sub_appid') ? { sub_appid: params.sub_appid! } : {}),
+      },
+      operation,
+    )
+    return { timestamp: timeStamp, nonceStr, package: pkg, signType: 'RSA', paySign: signature }
   }
   /** 在服务端生成调起参数，不发送网络请求。支付结果以验签后的查单或通知为准。 */
-  async payment<C extends PaymentChannel>(params: P & PaymentParams<C>): Promise<PaymentResult<C>> {
+  async payment<C extends PaymentChannel, A extends AppPlatform = AppPlatform>(
+    params: P & { channel: C; platform?: A },
+  ): Promise<PaymentResult<C, A>>
+  async payment(params: PartnerPaymentParams): Promise<PaymentResult<PaymentChannel>> {
     const partner = this.#merchant.role === 'partner'
     const operation = partner ? 'partner.frontend.payment' : 'frontend.payment'
+    const { channel, platform, appId, partnerId, timeStamp, nonceStr, pkg, signature } =
+      this.#signed(params, operation)
+    if (channel === 'app') {
+      const app = { appId, partnerId, prepayId: pkg, timeStamp, nonceStr, sign: signature }
+      return platform === 'ios'
+        ? { ...app, package: 'Sign=WXPay' }
+        : { ...app, packageValue: 'Sign=WXPay' }
+    }
+    const common: MiniappPayment = {
+      timeStamp,
+      nonceStr,
+      package: pkg,
+      signType: 'RSA',
+      paySign: signature,
+    }
+    return channel === 'jsapi' ? { appId, ...common } : common
+  }
+
+  #signed(params: PartnerPaymentParams, operation: string) {
+    const partner = this.#merchant.role === 'partner'
     let appId = this.#merchant.appId
+    let partnerId = this.#merchant.mchId
     if (!appId) throw new ConfigurationError(operation, 'appId', 'missing_app_id')
-    if (!isRecord(params)) throw new RequestValidationError(operation, 'params')
-    const fields = partner ? ['channel', 'prepay_id', 'sub_appid'] : ['channel', 'prepay_id']
+    const fields = ['channel', 'prepay_id', 'platform']
+    if (partner) fields.push('sub_appid', 'sub_mchid')
     if (!hasOnlyDataFields(params, fields))
       throw new RequestValidationError(operation, 'params', 'unknown_field')
-    if (partner && Object.hasOwn(params, 'sub_appid')) {
-      const subAppId = params.sub_appid
-      if (!validAppId(subAppId)) throw new RequestValidationError(operation, 'sub_appid')
-      appId = subAppId
-    }
-    const { channel, prepay_id } = params
-    if (channel !== 'jsapi' && channel !== 'miniapp')
+    const { channel, prepay_id, platform } = params
+    if (channel !== 'app' && channel !== 'jsapi' && channel !== 'miniapp')
       throw new RequestValidationError(operation, 'channel')
     if (!validPrepayId(prepay_id)) throw new RequestValidationError(operation, 'prepay_id')
+    const hasSubApp = Object.hasOwn(params, 'sub_appid')
+    const hasSubMerchant = Object.hasOwn(params, 'sub_mchid')
+    if (channel === 'app') {
+      if (platform !== 'ios' && platform !== 'android' && platform !== 'harmony')
+        throw new RequestValidationError(operation, 'platform')
+      if (hasSubMerchant || hasSubApp) {
+        if (!validMerchant(params.sub_mchid))
+          throw new RequestValidationError(operation, 'sub_mchid')
+        if (!hasSubApp) throw new RequestValidationError(operation, 'sub_appid')
+        partnerId = params.sub_mchid
+      }
+    } else if (Object.hasOwn(params, 'platform') || hasSubMerchant) {
+      throw new RequestValidationError(operation, 'params', 'unknown_field')
+    }
+    if (hasSubApp) {
+      if (!validAppId(params.sub_appid)) throw new RequestValidationError(operation, 'sub_appid')
+      appId = params.sub_appid
+    }
     const timeStamp = String(this.#sources.now()),
       nonceStr = this.#sources.nonce(),
-      pkg = 'prepay_id=' + prepay_id
-    const paySign = this.#merchant.sign(
+      pkg = channel === 'app' ? prepay_id : 'prepay_id=' + prepay_id
+    const signature = this.#merchant.sign(
       operation,
       Buffer.from(`${appId}\n${timeStamp}\n${nonceStr}\n${pkg}\n`),
     )
-    const common: MiniappPayment = { timeStamp, nonceStr, package: pkg, signType: 'RSA', paySign }
-    return (channel === 'jsapi' ? { appId, ...common } : common) as PaymentResult<C>
+    return { channel, platform, appId, partnerId, timeStamp, nonceStr, pkg, signature }
   }
 }

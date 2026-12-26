@@ -14,3 +14,27 @@ export function paymentDateTime(value: string) {
 export function validPrepayId(value: unknown): value is string {
   return typeof value === 'string' && /^[!-~]{1,64}$/.test(value)
 }
+
+// 普通下单、收付通和调起页的主机与路径有差异。只校验，保留原查询串和转义。
+export function validNativeCodeUrl(value: unknown): value is string {
+  if (
+    typeof value !== 'string' ||
+    !/^weixin:\/\/(?:wxpay|pay\.weixin\.qq\.com|pay\.wechatpay\.cn)\/bizpayurl(?:\/up)?\?[!-~]+$/.test(
+      value,
+    ) ||
+    /[\\#]|%(?![0-9a-f]{2})/i.test(value)
+  )
+    return false
+  const query = new URL(value).searchParams
+  const tokens = [...query.getAll('pr'), ...query.getAll('sr')]
+  return tokens.length === 1 && !!tokens[0]?.trim()
+}
+
+/** uint64 超出 JS 安全整数范围时只接受原始十进制字符串。 */
+export function validUint64(x: unknown): x is string | number {
+  return typeof x === 'number'
+    ? Number.isSafeInteger(x) && x >= 0
+    : typeof x === 'string' &&
+        /^(?:0|[1-9]\d{0,19})$/.test(x) &&
+        (x.length < 20 || x <= '18446744073709551615')
+}

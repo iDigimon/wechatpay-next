@@ -1,0 +1,92 @@
+import type {
+  APIPromise,
+  PartnerClient,
+  PartnerProfitSharingOrder,
+  ProfitSharingBill,
+  ProfitSharingOrder,
+  ProfitSharingRemaining,
+  WeChatPay,
+} from 'wechatpay-next'
+
+declare const pay: WeChatPay
+declare const partner: PartnerClient
+const sub_mchid = '1900000109'
+const transaction_id = '4200000000202612250000000001'
+const base = { transaction_id, out_order_no: 'PS20261226' }
+const personal = {
+  type: 'PERSONAL_OPENID',
+  account: 'user',
+  amount: 50,
+  description: '服务费',
+} as const
+const merchant = {
+  ...personal,
+  type: 'MERCHANT_ID',
+  account: '1900000100',
+  name: '示例商户',
+} as const
+const sub = { ...personal, type: 'PERSONAL_SUB_OPENID' } as const
+const params = { ...base, unfreeze_unsplit: false }
+const { create, get, remaining, unfreeze } = pay.profitSharing
+const query: APIPromise<ProfitSharingOrder> = get(base)
+const money: APIPromise<ProfitSharingRemaining> = remaining({ transaction_id })
+const order: ProfitSharingOrder = await create({ ...params, receivers: [merchant, personal] })
+const sp: PartnerProfitSharingOrder = await partner.profitSharing.create({
+  ...params,
+  sub_mchid,
+  receivers: [merchant, personal],
+})
+await partner.profitSharing.create({
+  ...params,
+  sub_mchid,
+  sub_appid: 'wxSub',
+  receivers: [merchant, sub],
+})
+await partner.profitSharing.create({
+  ...params,
+  sub_mchid,
+  receivers: [
+    {
+      type: 'MERCHANT_ID',
+      account: '1900000100',
+      name: '示例商户',
+      amount: 25,
+      description: '配送费',
+    },
+  ],
+})
+const ratio: number = (await partner.profitSharing.maxRatio({ sub_mchid })).max_ratio
+await partner.profitSharing.remaining({ transaction_id })
+await partner.profitSharing.get({ ...base, sub_mchid })
+await partner.profitSharing.unfreeze({ ...base, sub_mchid, description: '完结' })
+await unfreeze({ ...base, description: '完结' })
+const bill: ProfitSharingBill = await pay.bills.profitSharing({ bill_date: '2026-12-24' })
+const content: Buffer = await pay.bills.download(bill)
+await partner.bills.profitSharing({ bill_date: '2026-12-24', sub_mchid, tar_type: 'GZIP' })
+void [query, money, order, sp, ratio, content]
+// @ts-expect-error 直连没有查询最大比例接口
+pay.profitSharing.maxRatio({ sub_mchid })
+// @ts-expect-error 服务商剩余金额查询按交易号，无子商户查询参数
+partner.profitSharing.remaining({ transaction_id, sub_mchid })
+// @ts-expect-error 查分账单要传原微信订单号
+get({ out_order_no: 'PS1' })
+// @ts-expect-error 服务商查分账单要指定出资方
+partner.profitSharing.get(base)
+// @ts-expect-error 商户接收方需要实名
+create({ ...params, receivers: [{ ...personal, type: 'MERCHANT_ID', account: sub_mchid }] })
+// @ts-expect-error 子商户应用下的个人接收方需要 sub_appid
+partner.profitSharing.create({ ...params, sub_mchid, receivers: [sub] })
+// @ts-expect-error 直连不接受子商户的 OpenID
+create({ ...params, receivers: [sub] })
+// @ts-expect-error 由客户端注入 appid
+create({ ...params, receivers: [personal], appid: 'wxOther' })
+// @ts-expect-error 须明确是否解冻
+create({ ...base, receivers: [personal] })
+// @ts-expect-error 解冻仅需原交易号、新单号以及描述
+unfreeze({ ...base, description: '完结', receivers: [personal] })
+// @ts-expect-error 直连不按子商户筛选分账账单
+pay.bills.profitSharing({ bill_date: '2026-12-24', sub_mchid })
+// @ts-expect-error 服务商需有意省略子商户号才能申请全量账单
+partner.bills.profitSharing({ bill_date: '2026-12-24', sub_mchid: undefined })
+// @ts-expect-error 分账账单没有交易账单类型
+pay.bills.profitSharing({ bill_date: '2026-12-24', bill_type: 'ALL' })

@@ -13,8 +13,8 @@ const sub = { sub_mch_id: '1900000109', sub_appid: 'wxSub' }
 const query: V2Params<'transactions.get' | 'bills.trade'> = { ...id, ...sub }
 const bill: V2Params<'transactions.get' | 'bills.trade'> = { bill_date: '20261201' }
 const anyParams: V2Params<V2Operation> = { transaction_id: 'TX123' }
-// @ts-expect-error 每个操作都有业务必填字段
-const empty: V2Params<V2Operation> = {}
+// @ts-expect-error 除取公钥外，其他操作都有业务必填字段
+const empty: V2Params<Exclude<V2Operation, 'bankTransfers.getPublicKey'>> = {}
 // @ts-expect-error 不能丢失其中一个操作对单号的要求
 const incomplete: V2Params<'transactions.get' | 'bills.trade'> = { sub_mch_id: '1900000109' }
 void [query, bill, anyParams, empty, incomplete]

@@ -9,7 +9,7 @@ export interface V2Credentials {
   mchId: string
   /** 32 字节的 APIv2 密钥。 */
   apiV2Key: string
-  /** 可选择算法的接口及支付通知共用，默认 MD5。 */
+  /** 可选签名接口及普通支付通知共用。省略时 H5 纯签约默认 HMAC-SHA256，其余默认 MD5。 */
   signType?: V2SignType
 }
 

@@ -17,7 +17,7 @@ import { PartnerResources } from '../../src/generated/api.js'
 import { config, query, reply, routes, run, v, verifyRequest } from '../helpers.js'
 
 const sub = { sub_mchid: '1900000109' }
-const partnerRoutes = routes.filter((r) => r.id.startsWith('v3.partner.'))
+const partnerRoutes = routes.filter((r) => /^v3\.partner\.(transactions|refunds)\./.test(r.id))
 const lookup = partnerRoutes.find((r) => r.id.endsWith('.getByOutTradeNo'))!
 const refund = partnerRoutes.find((r) => r.id.endsWith('.refunds.create'))!
 const jsapi = partnerRoutes.find((r) => r.id.endsWith('.jsapi.prepay'))!

@@ -5,6 +5,8 @@ import type { Operation } from '../core/operation.js'
 
 const origin = 'https://api.mch.weixin.qq.com'
 export interface TransportRequest {
+  /** 仅发票文件下载使用独立域名，禁止附加普通 API 凭据。 */
+  readonly origin?: 'https://pay.wechatpay.cn'
   readonly method: Operation['method']
   /** 已编码的相对路径与原始查询串。传输层不得重新编码。 */
   readonly target: string
@@ -54,11 +56,28 @@ export class RequestsTransport implements Transport {
       throw new ConfigurationError('transport')
     this.#prefix = prefix
   }
-  send({ method, target, headers, body, signal }: TransportRequest): Promise<Response> {
-    const url = new URL(target, origin)
+  send({
+    origin: destination,
+    method,
+    target,
+    headers,
+    body,
+    signal,
+  }: TransportRequest): Promise<Response> {
     if (
-      !target.startsWith('/v3/') ||
-      url.origin !== origin ||
+      destination !== undefined &&
+      (destination !== 'https://pay.wechatpay.cn' ||
+        method !== 'GET' ||
+        body !== undefined ||
+        !target.startsWith('/invoicing/fapiao/fapiao-file?token=') ||
+        Object.keys(headers).some((k) => !['accept', 'user-agent'].includes(k.toLowerCase())))
+    )
+      throw new ConfigurationError('transport')
+    const host = destination ?? origin
+    const url = new URL(target, host)
+    if (
+      (!destination && !target.startsWith('/v3/')) ||
+      url.origin !== host ||
       url.pathname + url.search !== target ||
       /[%]2f|[%]5c/i.test(url.pathname)
     )
@@ -67,11 +86,16 @@ export class RequestsTransport implements Transport {
     const client = this.#prefix === origin ? https : http
     return new Promise((resolve, reject) => {
       const request = client.request(
-        this.#prefix,
+        this.#prefix === origin ? host : this.#prefix,
         {
           method,
           path: target,
-          headers: { ...headers, 'Accept-Encoding': 'identity' },
+          // Node 对 DELETE 不默认使用分块传输，门店删除必须发送完整的签名正文。
+          headers: {
+            ...headers,
+            'Accept-Encoding': 'identity',
+            ...(method === 'DELETE' && body ? { 'Content-Length': String(body.length) } : {}),
+          },
           signal,
         },
         (message) => {
