@@ -14,7 +14,7 @@ SDK 负责参数校验、请求签名、响应验签和通知解密。应用负�
 
 ## 安装
 
-需要 Node.js 22 或更高版本。**本文示例适用于 SDK 2.x**，涵盖微信支付 API v2 和 v3。已安装 `wechatpay-next@1.0.0` 的项目请使用 [1.0.0 文档](https://github.com/iDigimon/wechatpay-next/blob/v1.0.0/README.md)。升级前请核对[方法名和监控操作名的变化](CHANGELOG.md#从-100-升级)。
+需要 Node.js 22 或更高版本。**本文示例适用于 SDK 1.1.0**，涵盖微信支付 API v2 和 v3。已安装 `wechatpay-next@1.0.0` 的项目请使用 [1.0.0 文档](https://github.com/iDigimon/wechatpay-next/blob/v1.0.0/README.md)。升级前请核对[方法名和监控操作名的变化](CHANGELOG.md#从-100-升级)。
 
 **从当前源码安装**　在 SDK 仓库根目录使用 pnpm 12.3.4 构建本地安装包。开发期间可直接使用这个包运行下文示例。
 
@@ -27,13 +27,13 @@ pnpm pack --pack-destination package-output
 在应用目录里用上一步实际生成的 `.tgz` 路径安装 SDK 和 Zod 4。请将以下示例路径替换为本地文件的绝对路径。
 
 ```sh
-npm install /path/to/wechatpay-next/package-output/wechatpay-next-2.0.0-dev.0.tgz zod@4
+npm install /path/to/wechatpay-next/package-output/wechatpay-next-1.1.0.tgz zod@4
 ```
 
-**从 npm 安装**　2.x 正式版发布后，在应用目录指定主版本，避免误装接口不同的 1.x。
+**从 npm 安装**　1.1.0 发布后，在应用目录运行以下命令。
 
 ```sh
-npm install wechatpay-next@2 zod@4
+npm install wechatpay-next@1.1.0 zod@4
 ```
 
 支持 [ESM 和 CommonJS](#模块与类型)。私钥和 API 密钥只保存在服务端。

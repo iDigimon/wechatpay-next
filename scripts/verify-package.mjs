@@ -142,10 +142,9 @@ try {
       assert(members.includes(target), path + ' 引用了未打包的文件 ' + link)
     }
     if (path === 'package/README.md') {
-      const major = pkg.version.split('.')[0]
       assert(
-        contents.includes('npm install wechatpay-next@' + major + ' zod@4'),
-        '安装命令与打包主版本不符',
+        contents.includes('npm install wechatpay-next@' + pkg.version + ' zod@4'),
+        '安装命令与打包版本不符',
       )
       assert.doesNotMatch(contents, /^npm install wechatpay-next\s/m)
     }

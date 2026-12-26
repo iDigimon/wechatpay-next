@@ -11,19 +11,18 @@ const { checkRelease, compareVersions } = await import(
 )
 const name = 'wechatpay-next'
 
-test('开发分支标明 SDK 主版本、本地安装方法和旧版文档，避免安装到不兼容的入口', () => {
+test('安装说明和变更记录与 SDK 版本一致，并保留旧版文档入口', () => {
   const { version } = JSON.parse(readFileSync('package.json', 'utf8')) as { version: string }
-  const major = version.split('.')[0]
   const readme = readFileSync('README.md', 'utf8')
   const changelog = readFileSync('CHANGELOG.md', 'utf8')
-  assert.equal(major, '2')
+  assert(readme.includes('本文示例适用于 SDK ' + version))
   assert.match(readme, /v1\.0\.0\/README\.md/)
   assert.match(readme, /^pnpm pack --pack-destination package-output$/m)
   assert(readme.includes('wechatpay-next-' + version + '.tgz zod@4'))
-  assert(readme.includes('npm install wechatpay-next@' + major + ' zod@4'))
+  assert(readme.includes('npm install wechatpay-next@' + version + ' zod@4'))
   assert.doesNotMatch(readme, /^npm install wechatpay-next\s/m)
   assert.match(changelog, /^## 1\.0\.0$/m)
-  assert.match(changelog, /^## 2\.0\.0/m)
+  assert.equal(/^## ([^（\s]+)/m.exec(changelog)?.[1], version)
   assert.match(changelog, /^### 从 1\.0\.0 升级$/m)
 })
 

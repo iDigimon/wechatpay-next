@@ -1,10 +1,10 @@
 # 变更记录
 
-## 2.0.0（未发布）
+## 1.1.0（未发布）
 
 ### 从 1.0.0 升级
 
-SDK 2.x 调整了公开方法名。微信支付 API v2 和 v3 仍可并用。安装与开发版验证见 [README](README.md#安装)。
+**兼容性提醒**　SDK 1.1.0 调整了公开方法名，部分 1.0.0 调用需要迁移。微信支付 API v2 和 v3 仍可并用。安装与本地验证见 [README](README.md#安装)。
 
 - 直连和服务商的 V3 查单从 `transactions.get(params)` 改为 `transactions(params)`。下单从 `transactions.jsapi.prepay(params)`、`transactions.native.prepay(params)` 改为 `transaction.jsapi(params)`、`transaction.native(params)`。关单方法仍为 `transactions.close`。
 - 同步更新 `onRequest`、异常日志和监控规则。V3 下单操作名从 `v3.transactions.jsapi.prepay` 改为 `v3.transaction.jsapi`，Native 和带 `partner.` 的服务商操作同理。查单操作标识保持不变。
