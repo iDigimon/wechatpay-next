@@ -34,8 +34,8 @@ test('银行列表仅限普通服务商，分页、城市及银行别名编码�
   }
   for (const partnerType of ['channel', 'bank', 'payment_institution', 'platform'] as const) {
     const { banks } = new PartnerClient({ ...config, partnerType, transport })
-    await assert.rejects(banks.personal({ limit: 1 }), PermissionError)
-    await assert.rejects(banks.corporate({ limit: 1 }), PermissionError)
+    await assert.rejects(banks.personalBanking({ limit: 1 }), PermissionError)
+    await assert.rejects(banks.corporateBanking({ limit: 1 }), PermissionError)
     await assert.rejects(banks.branches({ ...city, limit: 1 }), PermissionError)
   }
   const { banks } = new PartnerClient({ ...config, transport })
@@ -50,8 +50,8 @@ test('银行列表仅限普通服务商，分页、城市及银行别名编码�
     { limit: 1, offset: '0' },
     { limit: 1, sub_mchid: '1' },
   ]) {
-    await assert.rejects(banks.personal(bad as never), RequestValidationError)
-    await assert.rejects(banks.corporate(bad as never), RequestValidationError)
+    await assert.rejects(banks.personalBanking(bad as never), RequestValidationError)
+    await assert.rejects(banks.corporateBanking(bad as never), RequestValidationError)
     await assert.rejects(banks.branches({ ...city, ...bad } as never), RequestValidationError)
   }
   for (const bank_alias_code of ['', 'a1', '1/2', 123, '1'.repeat(33), undefined])
@@ -91,11 +91,11 @@ test('拒收分页错位、条数矛盾、无效银行与其他城市或别名�
     { data: [{ ...bank, account_bank_code: '1099' }] },
   ]) {
     value = { ...page, ...patch }
-    await assert.rejects(banks.personal({ limit }), ResponseValidationError)
-    await assert.rejects(banks.corporate({ limit }), ResponseValidationError)
+    await assert.rejects(banks.personalBanking({ limit }), ResponseValidationError)
+    await assert.rejects(banks.corporateBanking({ limit }), ResponseValidationError)
   }
   value = { ...page, offset: 1 }
-  await assert.rejects(banks.personal({ limit, offset: 1 }), ResponseValidationError)
+  await assert.rejects(banks.personalBanking({ limit, offset: 1 }), ResponseValidationError)
   for (const patch of [
     { offset: 1 },
     { city_code: 11 },
@@ -108,7 +108,7 @@ test('拒收分页错位、条数矛盾、无效银行与其他城市或别名�
     await assert.rejects(banks.branches({ ...city, limit }), ResponseValidationError)
   }
   value = { count: 0, total_count: 0, offset: 0, links: { next: '', prev: '' } }
-  assert.deepEqual(await banks.corporate({ limit }), value)
+  assert.deepEqual(await banks.corporateBanking({ limit }), value)
   value = reply({ code: 'NOT_FOUND', message: '查询结果为空' }, 404)
   await assert.rejects(
     banks.branches({ ...city, limit }),

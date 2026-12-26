@@ -1,5 +1,5 @@
-{"model":"NativePrepayResponse","resource":"prepay","routes":["v3.transactions.native.prepay","v3.partner.transactions.native.prepay","v3.combineTransactions.native.prepay","v3.partner.combineTransactions.native.prepay"],"fields":["code_url"]}
-{"model":"JsapiPrepayResponse","resource":"prepay","routes":["v3.transactions.jsapi.prepay","v3.partner.transactions.jsapi.prepay","v3.combineTransactions.jsapi.prepay","v3.partner.combineTransactions.jsapi.prepay"],"fields":["prepay_id"]}
+{"model":"NativePrepayResponse","resource":"prepay","routes":["v3.transaction.native","v3.partner.transaction.native","v3.combineTransaction.native","v3.partner.combineTransaction.native"],"fields":["code_url"]}
+{"model":"JsapiPrepayResponse","resource":"prepay","routes":["v3.transaction.jsapi","v3.partner.transaction.jsapi","v3.combineTransaction.jsapi","v3.partner.combineTransaction.jsapi"],"fields":["prepay_id"]}
 {"model":"Transaction","resource":"transaction","routes":["v3.transactions.getByOutTradeNo"],"fields":["appid","mchid","out_trade_no","trade_state","transaction_id?","amount?"]}
 {"model":"TransactionById","resource":"transaction","routes":["v3.transactions.getByTransactionId"],"fields":["appid","mchid","out_trade_no","trade_state","transaction_id","amount?"]}
 {"model":"PartnerTransaction","resource":"partnerTransaction","routes":["v3.partner.transactions.getByOutTradeNo"],"fields":["sp_appid","sp_mchid","sub_mchid","out_trade_no","trade_state","transaction_id?","amount?"]}
@@ -13,8 +13,8 @@
 {"model":"PaidAmount","fields":["total","payer_total","currency","payer_currency"]}
 {"model":"RefundNotificationAmount","fields":["total","refund","payer_total","payer_refund"]}
 {"model":"RefundAmount","fields":["total","refund","payer_total","payer_refund","settlement_total","settlement_refund","discount_refund","currency"]}
-{"model":"AppPrepayResponse","resource":"prepay","routes":["v3.transactions.app.prepay","v3.partner.transactions.app.prepay","v3.combineTransactions.app.prepay","v3.partner.combineTransactions.app.prepay"],"fields":["prepay_id"]}
-{"model":"H5PrepayResponse","resource":"prepay","routes":["v3.transactions.h5.prepay","v3.partner.transactions.h5.prepay","v3.combineTransactions.h5.prepay","v3.partner.combineTransactions.h5.prepay"],"fields":["h5_url"]}
+{"model":"AppPrepayResponse","resource":"prepay","routes":["v3.transaction.app","v3.partner.transaction.app","v3.combineTransaction.app","v3.partner.combineTransaction.app"],"fields":["prepay_id"]}
+{"model":"H5PrepayResponse","resource":"prepay","routes":["v3.transaction.h5","v3.partner.transaction.h5","v3.combineTransaction.h5","v3.partner.combineTransaction.h5"],"fields":["h5_url"]}
 {"model":"CombineTransaction","resource":"combine","routes":["v3.combineTransactions.get"],"fields":["combine_appid","combine_mchid","combine_out_trade_no","sub_orders?","combine_payer_info?"]}
 {"model":"PaidCombineTransaction","resource":"combine","scenario":"combine","fields":["combine_appid","combine_mchid","combine_out_trade_no","sub_orders","combine_payer_info"]}
 {"model":"PaidCombineOrder","fields":["mchid","out_trade_no","transaction_id","trade_state","trade_type","amount","attach"]}

@@ -71,7 +71,7 @@ export interface V2RedPacketLaunch {
   /** 小写十六进制签名，signType 不参与签名。 */
   paySign: string
 }
-type Packet = V2Result<'redPackets.sendMiniProgram'>
+type Packet = V2Result<'mmpaymkttransfers.sendMiniProgramHb'>
 
 /** 发放响应可以无签名。仅允许同一客户端经证书通道取得并校验过的原始响应调起。 */
 export class MiniRedPacketGrants {

@@ -31,7 +31,7 @@ users.send({
   send_request_no,
   coupon_tag_info: { coupon_tag_list: ['MEMBER_ACTIVITY'] },
 })
-users.preSend({ ...holder, send_request_no }) satisfies APIPromise<ProductUserPreSendToken>
+users.preSendCoupon({ ...holder, send_request_no }) satisfies APIPromise<ProductUserPreSendToken>
 users.confirm({ ...holder, out_request_no }) satisfies APIPromise<ProductUserConfirmed>
 users.use({ ...use, associated_order_info: order, saved_amount: 0 })
 users.use({ ...use, associated_order_info: { ...order, out_trade_no: 'T1', mchid: '1' } })
@@ -72,7 +72,10 @@ userBundles.send({ ...multiple, send_request_no }).then((group) => {
   group.user_product_coupon_list[0]!.user_product_coupon_bundle_info.total_count satisfies number
   group.user_product_coupon_list[0]!.product_coupon.usage_mode satisfies 'PROGRESSIVE_BUNDLE'
 })
-userBundles.preSend({ ...multiple, send_request_no }) satisfies APIPromise<ProductUserPreSendToken>
+userBundles.preSendCouponBundle({
+  ...multiple,
+  send_request_no,
+}) satisfies APIPromise<ProductUserPreSendToken>
 userBundles.deactivate({
   ...multiple,
   user_coupon_bundle_id: '1',
@@ -86,9 +89,9 @@ users.send({ ...multiple, send_request_no })
 // @ts-expect-error 券组不接受分配券码
 userBundles.send({ ...multiple, send_request_no, coupon_code: 'AAA' })
 // @ts-expect-error 发券标签不属于预发券请求
-users.preSend({ ...single, send_request_no, coupon_tag_info: {} })
+users.preSendCoupon({ ...single, send_request_no, coupon_tag_info: {} })
 // @ts-expect-error 券组预发必须提供批次组 ID
-userBundles.preSend({ ...single, send_request_no })
+userBundles.preSendCouponBundle({ ...single, send_request_no })
 // @ts-expect-error 确认发券必须逐张指定券码
 users.confirm({ ...single, out_request_no })
 // @ts-expect-error 支付单与支付分服务单必须二选一

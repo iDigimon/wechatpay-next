@@ -1,6 +1,6 @@
 // 根据 spec 自动生成。请运行 pnpm api:generate 更新。
 export const v2Routes = {
-  'transactions.prepay': {
+  'pay.unifiedOrder': {
     title: '统一下单',
     path: '/pay/unifiedorder',
     cert: false,
@@ -10,7 +10,7 @@ export const v2Routes = {
     doc: '4011936530',
     profile: 'standard',
   },
-  'transactions.get': {
+  'pay.orderQuery': {
     title: '查询订单',
     path: '/pay/orderquery',
     cert: false,
@@ -20,7 +20,7 @@ export const v2Routes = {
     doc: '4011937320',
     profile: 'standard',
   },
-  'transactions.close': {
+  'pay.closeOrder': {
     title: '关闭订单',
     path: '/pay/closeorder',
     cert: false,
@@ -30,7 +30,7 @@ export const v2Routes = {
     doc: '4011935216',
     profile: 'standard',
   },
-  'transactions.micropay': {
+  'pay.microPay': {
     title: '付款码支付',
     path: '/pay/micropay',
     cert: false,
@@ -40,7 +40,7 @@ export const v2Routes = {
     doc: '4011937125',
     profile: 'standard',
   },
-  'transactions.reverse': {
+  'secapi.pay.reverse': {
     title: '撤销付款码订单',
     path: '/secapi/pay/reverse',
     cert: true,
@@ -50,7 +50,7 @@ export const v2Routes = {
     doc: '4011937361',
     profile: 'standard',
   },
-  'refunds.create': {
+  'secapi.pay.refund': {
     title: '申请退款',
     path: '/secapi/pay/refund',
     cert: true,
@@ -67,7 +67,7 @@ export const v2Routes = {
     doc: '4011937624',
     profile: 'standard',
   },
-  'refunds.get': {
+  'pay.refundQuery': {
     title: '查询退款',
     path: '/pay/refundquery',
     cert: false,
@@ -77,7 +77,7 @@ export const v2Routes = {
     doc: '4011939577',
     profile: 'standard',
   },
-  'bills.trade': {
+  'pay.downloadBill': {
     title: '下载交易账单',
     path: '/pay/downloadbill',
     cert: false,
@@ -87,7 +87,7 @@ export const v2Routes = {
     doc: '4011939627',
     profile: 'standard',
   },
-  'bills.fundFlow': {
+  'pay.downloadFundFlow': {
     title: '下载资金账单',
     path: '/pay/downloadfundflow',
     cert: true,
@@ -107,7 +107,7 @@ export const v2Routes = {
     doc: '4011940944',
     profile: 'standard',
   },
-  'reports.submit': {
+  'payitil.report': {
     title: '交易保障上报',
     path: '/payitil/report',
     cert: false,
@@ -117,7 +117,7 @@ export const v2Routes = {
     doc: '4011939966',
     profile: 'standard',
   },
-  'redPackets.send': {
+  'mmpaymkttransfers.sendRedPack': {
     title: '发放普通红包',
     path: '/mmpaymkttransfers/sendredpack',
     cert: true,
@@ -127,7 +127,7 @@ export const v2Routes = {
     doc: '4011974053',
     profile: 'redPacket',
   },
-  'redPackets.get': {
+  'mmpaymkttransfers.getHbInfo': {
     title: '查询红包记录',
     path: '/mmpaymkttransfers/gethbinfo',
     cert: true,
@@ -137,7 +137,7 @@ export const v2Routes = {
     doc: '4011981612',
     profile: 'standard',
   },
-  'work.redPackets.send': {
+  'mmpaymkttransfers.sendWorkWxRedPack': {
     title: '发放企业红包',
     path: '/mmpaymkttransfers/sendworkwxredpack',
     cert: true,
@@ -147,7 +147,7 @@ export const v2Routes = {
     doc: '90275',
     profile: 'workRedPacket',
   },
-  'work.redPackets.get': {
+  'mmpaymkttransfers.queryWorkWxRedPack': {
     title: '查询企业红包',
     path: '/mmpaymkttransfers/queryworkwxredpack',
     cert: true,
@@ -157,7 +157,7 @@ export const v2Routes = {
     doc: '90276',
     profile: 'standard',
   },
-  'work.payments.create': {
+  'mmpaymkttransfers.promotion.payWwSpTrans2Pocket': {
     title: '向员工付款',
     path: '/mmpaymkttransfers/promotion/paywwsptrans2pocket',
     cert: true,
@@ -167,7 +167,7 @@ export const v2Routes = {
     doc: '90278',
     profile: 'workPayment',
   },
-  'work.payments.get': {
+  'mmpaymkttransfers.promotion.queryWwSpTrans2Pocket': {
     title: '查询员工付款',
     path: '/mmpaymkttransfers/promotion/querywwsptrans2pocket',
     cert: true,
@@ -177,7 +177,7 @@ export const v2Routes = {
     doc: '90279',
     profile: 'standard',
   },
-  'customs.declare': {
+  'cgiBin.mch.customs.customDeclareOrder': {
     title: '提交报关',
     path: '/cgi-bin/mch/customs/customdeclareorder',
     cert: false,
@@ -187,7 +187,7 @@ export const v2Routes = {
     doc: '4011985151',
     profile: 'customs',
   },
-  'customs.get': {
+  'cgiBin.mch.customs.customDeclareQuery': {
     title: '查询报关',
     path: '/cgi-bin/mch/customs/customdeclarequery',
     cert: false,
@@ -197,7 +197,7 @@ export const v2Routes = {
     doc: '4011985273',
     profile: 'customs',
   },
-  'customs.redeclare': {
+  'cgiBin.mch.newCustoms.customDeclareRedeclare': {
     title: '重新报关',
     path: '/cgi-bin/mch/newcustoms/customdeclareredeclare',
     cert: false,
@@ -207,7 +207,7 @@ export const v2Routes = {
     doc: '4011985318',
     profile: 'customs',
   },
-  'face.getAuthInfo': {
+  'face.getWxPayFaceAuthInfo': {
     title: '获取刷脸终端调用凭证',
     path: '/face/get_wxpayface_authinfo',
     cert: false,
@@ -227,7 +227,7 @@ export const v2Routes = {
     doc: '4011937195',
     profile: 'standard',
   },
-  'profitSharing.create': {
+  'secapi.pay.profitSharing': {
     title: '请求单次分账',
     path: '/secapi/pay/profitsharing',
     cert: true,
@@ -237,7 +237,7 @@ export const v2Routes = {
     doc: '4011941670',
     profile: 'standard',
   },
-  'profitSharing.createMulti': {
+  'secapi.pay.multiProfitSharing': {
     title: '请求多次分账',
     path: '/secapi/pay/multiprofitsharing',
     cert: true,
@@ -247,7 +247,7 @@ export const v2Routes = {
     doc: '4011983158',
     profile: 'standard',
   },
-  'profitSharing.get': {
+  'pay.profitSharingQuery': {
     title: '查询分账结果',
     path: '/pay/profitsharingquery',
     cert: false,
@@ -257,7 +257,7 @@ export const v2Routes = {
     doc: '4011983179',
     profile: 'merchantOnly',
   },
-  'profitSharing.receivers.add': {
+  'pay.profitSharingAddReceiver': {
     title: '添加分账接收方',
     path: '/pay/profitsharingaddreceiver',
     cert: false,
@@ -267,7 +267,7 @@ export const v2Routes = {
     doc: '4011983255',
     profile: 'standard',
   },
-  'profitSharing.receivers.remove': {
+  'pay.profitSharingRemoveReceiver': {
     title: '删除分账接收方',
     path: '/pay/profitsharingremovereceiver',
     cert: false,
@@ -277,7 +277,7 @@ export const v2Routes = {
     doc: '4011983295',
     profile: 'standard',
   },
-  'profitSharing.finish': {
+  'secapi.pay.profitSharingFinish': {
     title: '完结分账',
     path: '/secapi/pay/profitsharingfinish',
     cert: true,
@@ -287,7 +287,7 @@ export const v2Routes = {
     doc: '4011984076',
     profile: 'standard',
   },
-  'profitSharing.getAmounts': {
+  'pay.profitSharingOrderAmountQuery': {
     title: '查询订单待分账金额',
     path: '/pay/profitsharingorderamountquery',
     cert: false,
@@ -298,7 +298,7 @@ export const v2Routes = {
     profile: 'merchantOnly',
     singleCode: true,
   },
-  'profitSharing.returns.create': {
+  'secapi.pay.profitSharingReturn': {
     title: '分账回退',
     path: '/secapi/pay/profitsharingreturn',
     cert: true,
@@ -319,7 +319,7 @@ export const v2Routes = {
     profile: 'standard',
     singleCode: true,
   },
-  'profitSharing.returns.get': {
+  'pay.profitSharingReturnQuery': {
     title: '查询分账回退结果',
     path: '/pay/profitsharingreturnquery',
     cert: false,
@@ -340,7 +340,7 @@ export const v2Routes = {
     profile: 'standard',
     singleCode: true,
   },
-  'papay.preEntrust': {
+  'papay.preEntrustWeb': {
     title: 'APP 纯签约预签约',
     path: '/papay/preentrustweb',
     cert: false,
@@ -350,7 +350,7 @@ export const v2Routes = {
     doc: '4011986804',
     profile: 'papayEntrust',
   },
-  'papay.h5': {
+  'papay.h5EntrustWeb': {
     title: 'H5 纯签约',
     path: '/papay/h5entrustweb',
     method: 'GET',
@@ -362,7 +362,7 @@ export const v2Routes = {
     doc: '4011987295',
     profile: 'papayEntrust',
   },
-  'papay.contractOrder': {
+  'pay.contractOrder': {
     title: '支付中签约',
     path: '/pay/contractorder',
     cert: false,
@@ -372,7 +372,7 @@ export const v2Routes = {
     doc: '4011987320',
     profile: 'papayOrder',
   },
-  'papay.apply': {
+  'pay.papPayApply': {
     title: '申请扣款',
     path: '/pay/pappayapply',
     cert: false,
@@ -382,7 +382,7 @@ export const v2Routes = {
     doc: '4011987377',
     profile: 'standard',
   },
-  'papay.terminate': {
+  'papay.deleteContract': {
     title: '申请解约',
     path: '/papay/deletecontract',
     cert: false,
@@ -392,7 +392,7 @@ export const v2Routes = {
     doc: '4011987432',
     profile: 'papayContract',
   },
-  'papay.get': {
+  'papay.queryContract': {
     title: '查询签约关系',
     path: '/papay/querycontract',
     cert: false,
@@ -412,7 +412,7 @@ export const v2Routes = {
     doc: '4011987640',
     profile: 'papayContract',
   },
-  'redPackets.sendMiniProgram': {
+  'mmpaymkttransfers.sendMiniProgramHb': {
     title: '发放小程序红包（存量商户）',
     path: '/mmpaymkttransfers/sendminiprogramhb',
     cert: true,
@@ -430,7 +430,7 @@ export const v2Routes = {
     doc: '4011937425',
     profile: 'redPacket',
   },
-  'bankTransfers.getPublicKey': {
+  'risk.getPublicKey': {
     title: '获取银行卡付款 RSA 公钥',
     path: '/risk/getpublickey',
     origin: 'https://fraud.mch.weixin.qq.com',
@@ -441,7 +441,7 @@ export const v2Routes = {
     doc: '4011941097',
     profile: 'merchantOnly',
   },
-  'bankTransfers.create': {
+  'mmpaysptrans.payBank': {
     title: '付款到银行卡',
     path: '/mmpaysptrans/pay_bank',
     cert: true,
@@ -451,7 +451,7 @@ export const v2Routes = {
     doc: '4011939840',
     profile: 'merchantOnly',
   },
-  'bankTransfers.get': {
+  'mmpaysptrans.queryBank': {
     title: '查询付款到银行卡结果',
     path: '/mmpaysptrans/query_bank',
     cert: true,

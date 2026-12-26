@@ -27,14 +27,19 @@ export class Deadline {
     if (performance.now() >= this.#end) this.#timeout()
     this.signal.throwIfAborted()
   }
-  // 即使自定义传输忽略 signal，也要按时结束调用。
-  wait<T>(work: Promise<T>): Promise<T> {
+  // 即使传输忽略 signal，也要按时结束调用。已取消的调用不再接收迟到的响应。
+  wait<T>(work: Promise<T>, onLate?: (value: T) => void): Promise<T> {
     const signal = this.signal
     return new Promise((resolve, reject) => {
       const abort = () => reject(signal.reason)
       if (signal.aborted) abort()
       else signal.addEventListener('abort', abort, { once: true })
-      work.then(resolve, reject).finally(() => signal.removeEventListener('abort', abort))
+      work
+        .then((value) => {
+          if (signal.aborted) onLate?.(value)
+          else resolve(value)
+        }, reject)
+        .finally(() => signal.removeEventListener('abort', abort))
     })
   }
 }

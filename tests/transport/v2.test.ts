@@ -97,13 +97,13 @@ test('V2 仅向双向 TLS 端点发送证书，原生传输保留资金账单摘
   await connectLoopback(t, server)
   const pay = new PayV2Client({ ...credentials, certificate })
   const order = { out_trade_no: 'ORDER1' }
-  await Promise.all([pay.transactions.reverse(order), pay.transactions.get(order)])
-  await pay.transactions.close(order)
+  await Promise.all([pay.secapi.pay.reverse(order), pay.pay.orderQuery(order)])
+  await pay.pay.closeOrder(order)
   const options = { bill_date: '20261201', account_type: 'Basic' } as const
-  const { data, response } = await pay.bills.fundFlow(options).withResponse()
+  const { data, response } = await pay.pay.downloadFundFlow(options).withResponse()
   assert.deepEqual(data, bill)
   assert.equal(response.headers.get('digest'), digest)
-  await assert.rejects(pay.bills.fundFlow(options), ResponseValidationError)
+  await assert.rejects(pay.pay.downloadFundFlow(options), ResponseValidationError)
   assert.equal(downloads, 2)
   assert.equal(peer['/pay/downloadfundflow'], 'ABCD1234')
   assert.equal(peer['/secapi/pay/reverse'], 'ABCD1234')
@@ -173,14 +173,14 @@ test('V2 两个固定域名的取钥、付款、发放和两种查单均通过�
       const parts: Buffer[] = []
       for await (const chunk of req) parts.push(chunk)
       const { fields } = parseXml(Buffer.concat(parts))
-      const algorithm = row.name === 'bankTransfers.getPublicKey' ? 'HMAC-SHA256' : 'MD5'
+      const algorithm = row.name === 'risk.getPublicKey' ? 'HMAC-SHA256' : 'MD5'
       assert.equal(fields.sign, digest(fields, algorithm))
       res.end(xml(row.success, algorithm))
     },
   )
   await connectLoopback(t, server)
   const pay = new PayV2Client({ ...config, signType: 'HMAC-SHA256', certificate })
-  const key = await pay.bankTransfers.getPublicKey()
+  const key = await pay.risk.getPublicKey()
   const run = (name: string, params: object) =>
     (
       name.split('.').reduce((obj, k) => Reflect.get(obj, k), pay as object) as (
@@ -190,7 +190,7 @@ test('V2 两个固定域名的取钥、付款、发放和两种查单均通过�
   for (const { name, params, success } of rows.slice(1)) {
     const result = await run(
       name,
-      name === 'bankTransfers.create' ? { ...params, public_key: key } : params,
+      name === 'mmpaysptrans.payBank' ? { ...params, public_key: key } : params,
     )
     assert.deepEqual({ ...(result as object), sign: undefined }, { ...success, sign: undefined })
   }
@@ -233,10 +233,10 @@ test('V2 H5 签约通过普通 HTTPS GET 发送原值签名和单次编码的查
   )
   await connectLoopback(t, server)
   const pay = new PayV2Client({ ...config, certificate })
-  assert.equal((await pay.papay.h5(params)).redirect_url, redirect_url)
-  await assert.rejects(pay.papay.h5(params), {
+  assert.equal((await pay.papay.h5EntrustWeb(params)).redirect_url, redirect_url)
+  await assert.rejects(pay.papay.h5EntrustWeb(params), {
     name: 'HTTPError',
-    operation: 'v2.papay.h5',
+    operation: 'v2.papay.h5EntrustWeb',
     status: 302,
   })
   assert.equal(requests.length, 2)

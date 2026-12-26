@@ -23,7 +23,7 @@ const order = {
   notify_url: 'https://merchant.example/papay',
   body: '月卡',
 }
-const contract = papaySamples.find((s) => s.name === 'papay.get')!.success
+const contract = papaySamples.find((s) => s.name === 'papay.queryContract')!.success
 const accepted = {
   ...base,
   out_trade_no: order.out_trade_no,

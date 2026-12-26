@@ -27,8 +27,10 @@ export function refreshBanks(
   partner: PartnerClient,
   accountType: SubSettlementModifyParams['account_type'],
 ) {
-  const { personal, corporate } = partner.banks
-  return collect<BankInfo>(accountType === 'ACCOUNT_TYPE_PRIVATE' ? personal : corporate)
+  const { personalBanking, corporateBanking } = partner.banks
+  return collect<BankInfo>(
+    accountType === 'ACCOUNT_TYPE_PRIVATE' ? personalBanking : corporateBanking,
+  )
 }
 
 /**

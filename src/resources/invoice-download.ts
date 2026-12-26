@@ -234,12 +234,7 @@ export class InvoiceDownloader {
         headers: { Accept: 'application/octet-stream', 'User-Agent': this.#userAgent },
         signal: d.signal,
       })
-      response = await d.wait<Response>(
-        request.then((r) => {
-          if (d.signal.aborted) discard(r)
-          return r
-        }),
-      )
+      response = await d.wait(request, discard)
       // 下载响应免签，错误 JSON、文件名和响应头均不向调用方透传。
       if (response.redirected || response.status !== 200)
         throw new HTTPError(operation, response.status)

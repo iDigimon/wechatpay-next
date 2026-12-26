@@ -33,8 +33,8 @@ export async function availableForSharing(
   )
     throw new Error('本地金额不合法')
   const [{ unsplit_amount }, { max_ratio }] = await Promise.all([
-    pay.profitSharing.remaining({ transaction_id }),
-    pay.profitSharing.maxRatio({ sub_mchid }),
+    pay.profitSharing.amounts({ transaction_id }),
+    pay.profitSharing.merchantConfigs({ sub_mchid }),
   ])
   // 万分比，按整数分向下取整。不得把剩余待分金额直接当作本次可分额度。
   const cap = Number((BigInt(paid) * BigInt(max_ratio)) / 10000n)

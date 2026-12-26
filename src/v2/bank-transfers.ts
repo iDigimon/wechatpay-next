@@ -61,7 +61,7 @@ export type V2BankCode = (typeof bankCodes)[number]
 type TransferId = { partner_trade_no: string }
 type Create = TransferId & {
   /** 同一客户端 getPublicKey 返回的原对象，不能替换、复制或传入外部 PEM。 */
-  public_key: V2Result<'bankTransfers.getPublicKey'>
+  public_key: V2Result<'risk.getPublicKey'>
   /** 经用户授权的对私储蓄卡号明文，保留前导零。SDK 加密后发送。 */
   bank_no: string
   /** 经用户授权的收款户名明文。SDK 加密后发送。 */
@@ -73,13 +73,13 @@ type Create = TransferId & {
   desc?: string
 }
 
-export type BankTransferParams<N> = N extends 'bankTransfers.getPublicKey'
+export type BankTransferParams<N> = N extends 'risk.getPublicKey'
   ? Record<string, never>
-  : N extends 'bankTransfers.create'
+  : N extends 'mmpaysptrans.payBank'
     ? Create
     : TransferId
 
-export type BankTransferResult<N> = N extends 'bankTransfers.get'
+export type BankTransferResult<N> = N extends 'mmpaysptrans.queryBank'
   ? {
       /** 以查询状态核实付款。文档示例中的“处理中”与 PROCESSING 均需再查。成功后仍可能退票。 */
       status: 'PROCESSING' | '处理中' | 'SUCCESS' | 'FAILED' | 'BANK_FAIL'
@@ -113,9 +113,9 @@ function validatePayment(operation: string, fields: Fields) {
 }
 
 export const bankTransferRules = {
-  'bankTransfers.getPublicKey': { fields: {} },
-  'bankTransfers.create': { fields: payFields, check: validatePayment },
-  'bankTransfers.get': { fields: orderFields, check: validateOrder },
+  'risk.getPublicKey': { fields: {} },
+  'mmpaysptrans.payBank': { fields: payFields, check: validatePayment },
+  'mmpaysptrans.queryBank': { fields: orderFields, check: validateOrder },
 } as const
 
 function validCode(data: Fields) {
@@ -136,10 +136,10 @@ function validPayment(data: Fields) {
 
 // 已由通用解码器核对签名（如有）、商户号、商户订单号、金额及必填字段。
 export const bankTransferResponses = {
-  'bankTransfers.getPublicKey': (data: Fields) =>
+  'risk.getPublicKey': (data: Fields) =>
     validCode(data) && data.return_msg!.length <= 128 && data.pub_key!.length <= 2048,
-  'bankTransfers.create': (data: Fields) => validPayment(data) && data.nonce_str!.length <= 32,
-  'bankTransfers.get': (data: Fields) =>
+  'mmpaysptrans.payBank': (data: Fields) => validPayment(data) && data.nonce_str!.length <= 32,
+  'mmpaysptrans.queryBank': (data: Fields) =>
     validPayment(data) &&
     ['PROCESSING', '处理中', 'SUCCESS', 'FAILED', 'BANK_FAIL'].includes(data.status!) &&
     /^[\da-f]{32}$/i.test(data.bank_no_md5!) &&
@@ -170,7 +170,7 @@ function readKey(pem: string) {
   return key
 }
 
-const operation = 'v2.bankTransfers.create'
+const operation = 'v2.mmpaysptrans.payBank'
 function protect(key: KeyObject, field: string, value: string) {
   const bytes = Buffer.from(value)
   try {
@@ -191,11 +191,11 @@ export class BankTransferKeys {
 
   remember(data: unknown) {
     try {
-      const result = data as V2Result<'bankTransfers.getPublicKey'>
+      const result = data as V2Result<'risk.getPublicKey'>
       const key = readKey(result.pub_key)
       this.#keys.set(result, { key, snapshot: structuredClone(result) })
     } catch {
-      throw new ResponseValidationError('v2.bankTransfers.getPublicKey')
+      throw new ResponseValidationError('v2.risk.getPublicKey')
     }
   }
 

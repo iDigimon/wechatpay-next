@@ -22,7 +22,9 @@ export async function prepareProductReceive(
   if (!(await reserve(structuredClone(request)))) throw new Error('请先核实原发券单')
   const { users, userBundles } = client.marketing.productCoupons
   const token =
-    'stock_bundle_id' in request ? await userBundles.preSend(request) : await users.preSend(request)
+    'stock_bundle_id' in request
+      ? await userBundles.preSendCouponBundle(request)
+      : await users.preSendCoupon(request)
   return productCouponReceiveLaunch(token)
 }
 

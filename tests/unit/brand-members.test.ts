@@ -234,6 +234,23 @@ test('有效期互斥，导入相对有效期要求领取时间，响应仅按 t
   await userCards.update({ ...holder, valid_date_information: fixed })
   assert.equal((await cards.get(ref)).valid_date_information.type, 'PERMANENT')
 })
+test('导入、修改和回查统一拒绝无法作为路径段的会员卡号', async () => {
+  const { userCards, requests } = mock()
+  for (const code of ['MB/19', 'MB\\19', '.', '..']) {
+    const params = { ...holder, user_card_code: code }
+    for (const call of [
+      () => userCards.importByOpenid(params),
+      () => userCards.get(params),
+      () => userCards.update({ ...params, valid_date_information: fixed }),
+    ])
+      await assert.rejects(call(), { name: 'RequestValidationError', field: 'user_card_code' })
+    await assert.rejects(
+      mock({ ...user, user_card_code: code }).userCards.importByOpenid(holder),
+      ResponseValidationError,
+    )
+  }
+  assert.equal(requests.length, 0)
+})
 test('会员卡号只编码一次，签名前加密手机号和嵌套个人资料，验签后逐字段解密', async () => {
   const phone_number = '13800138001'
   const common = [
@@ -349,6 +366,8 @@ test('按用户和品牌查询时校验每一条结果、状态过滤、偏移�
       { user_card_state: 'EXPIRED' },
       { sub_appid: 'wxOther' },
       { user_card_code: 'bad code' },
+      { user_card_code: 'MB/19' },
+      { user_card_code: 'MB\\19' },
     ].map((row) => ({ data: [{ ...user, ...row }] })),
   ])
     await assert.rejects(

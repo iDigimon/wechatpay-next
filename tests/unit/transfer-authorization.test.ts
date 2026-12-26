@@ -84,7 +84,7 @@ test('免确认授权申请、查询、解约和授权后转账在参数错误�
   for (const patch of badInfo) {
     await assert.rejects(auth.create({ ...application, ...patch } as never), RequestValidationError)
     await assert.rejects(
-      transfers.createWithAuthorization({
+      transfers.preTransferWithAuthorization({
         ...withAuth,
         authorization_info: { ...info, ...patch },
       } as never),
@@ -137,18 +137,18 @@ test('免确认授权申请、查询、解约和授权后转账在参数错误�
     { transfer_scene_report_infos: common.transfer_scene_report_infos.slice(0, 1) },
   ])
     await assert.rejects(
-      transfers.createAuthorized({ ...payment, ...patch } as never),
+      transfers.transfer({ ...payment, ...patch } as never),
       RequestValidationError,
     )
   await assert.rejects(
-    transfers.createWithAuthorization({ ...withAuth, transfer_amount: 200_000 }),
+    transfers.preTransferWithAuthorization({ ...withAuth, transfer_amount: 200_000 }),
     RequestValidationError,
   )
   const { appId: _id, ...withoutApp } = config
   const noApp = new WeChatPay({ ...withoutApp, transport }).transfers
-  await assert.rejects(noApp.createWithAuthorization(withAuth), ConfigurationError)
+  await assert.rejects(noApp.preTransferWithAuthorization(withAuth), ConfigurationError)
   await assert.rejects(noApp.authorizations.create(application), ConfigurationError)
-  await assert.rejects(noApp.createAuthorized(payment), ConfigurationError)
+  await assert.rejects(noApp.transfer(payment), ConfigurationError)
   assert.equal(count, 0)
 })
 
@@ -199,11 +199,11 @@ test('转账附带授权、单独申请与解约均须核验归属及状态，�
     { out_bill_no: 'other' },
   ]) {
     data = { ...pre, ...patch }
-    await assert.rejects(transfers.createWithAuthorization(withAuth), ResponseValidationError)
+    await assert.rejects(transfers.preTransferWithAuthorization(withAuth), ResponseValidationError)
   }
   data = pre
   await assert.rejects(
-    transfers.createWithAuthorization({ ...withAuth, authorization_info: undefined } as never),
+    transfers.preTransferWithAuthorization({ ...withAuth, authorization_info: undefined } as never),
     ResponseValidationError,
   )
   for (const patch of [
@@ -276,9 +276,9 @@ test('授权后转账和附带授权的转账均在签名前加密实名，核�
     },
   })
   data = pre
-  await transfers.createWithAuthorization(preinput)
+  await transfers.preTransferWithAuthorization(preinput)
   data = { ...paid, transfer_amount: 200_000, user_name: encrypted }
-  assert.equal((await transfers.createAuthorized(input)).user_name, privateName)
+  assert.equal((await transfers.transfer(input)).user_name, privateName)
   assert.equal(input.user_name, privateName)
   assert.equal(preinput.user_name, privateName)
   for (const req of sent) {
@@ -308,7 +308,7 @@ test('授权后转账和附带授权的转账均在签名前加密实名，核�
     { user_name: publicEncrypt(merchantKey, Buffer.from('他人')).toString('base64') },
   ]) {
     data = { ...paid, transfer_amount: 200_000, ...patch }
-    await assert.rejects(transfers.createAuthorized(input), ResponseValidationError)
+    await assert.rejects(transfers.transfer(input), ResponseValidationError)
   }
 })
 

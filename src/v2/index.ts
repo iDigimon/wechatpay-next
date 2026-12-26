@@ -2,7 +2,9 @@ export {
   PayV2Client as default,
   PayV2Client,
   type V2ClientOptions,
-  type V2BankTransfersResource,
+  type V2PayResource,
+  type V2RiskResource,
+  type V2MmpaysptransResource,
   type V2FrontendResource,
   type V2PapayResource,
   type V2RequestOptions,
@@ -44,5 +46,12 @@ export type {
   V2PapayAppLaunch,
   V2PapayLegacyAppLaunch,
 } from './papay-frontend.js'
-export type { V2Coupon, V2CouponUrlParams, V2PaymentParams, V2PaymentResult } from './frontend.js'
+export type {
+  V2Coupon,
+  V2CouponUrlParams,
+  V2PaymentParams,
+  V2PaymentResult,
+  V2ContractPaymentParams,
+  V2ContractPaymentResult,
+} from './frontend.js'
 export * from '../core/errors.js'

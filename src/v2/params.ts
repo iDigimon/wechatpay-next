@@ -4,7 +4,7 @@ import { type Input, type Shape, type V2H5Scene, validateFields } from './fields
 import { bankTransferRules, type BankTransferParams } from './bank-transfers.js'
 import { validateItemDetail, type V2ItemDetail } from './item-discount.js'
 import { miniRedPacketRequest } from './mini-red-packet.js'
-import { entrustFields, validatePapayText } from './papay-fields.js'
+import { entrustFields, isPapayOperation, validatePapayText } from './papay-fields.js'
 import { sharingAccount, sharingAllocations, sharingReceiver } from './sharing-input.js'
 import type { Fields } from './xml.js'
 
@@ -118,7 +118,7 @@ const papayPurchase = {
 const orderKeys = ['out_trade_no', 'transaction_id'] as const
 const orderQuery = { fields: order, oneOf: orderKeys }
 const params = {
-  'transactions.prepay': {
+  'pay.unifiedOrder': {
     fields: { ...prepay, 'scene_info?': 'scene' },
     check(operation, fields) {
       if (fields.trade_type === 'JSAPI')
@@ -127,13 +127,13 @@ const params = {
       if (fields.sub_openid && !fields.sub_appid) invalid(operation, 'sub_appid')
     },
   },
-  'transactions.get': { fields: { ...order, 'version?': ['1.0'] }, oneOf: orderKeys },
-  'transactions.close': { fields: { ...sub, out_trade_no: 'order' } },
-  'transactions.micropay': {
+  'pay.orderQuery': { fields: { ...order, 'version?': ['1.0'] }, oneOf: orderKeys },
+  'pay.closeOrder': { fields: { ...sub, out_trade_no: 'order' } },
+  'pay.microPay': {
     fields: { ...purchase, 'detail?': 'micropayDetail', auth_code: 'auth', 'scene_info?': 'scene' },
   },
-  'transactions.reverse': orderQuery,
-  'refunds.create': {
+  'secapi.pay.reverse': orderQuery,
+  'secapi.pay.refund': {
     fields: {
       ...order,
       out_refund_no: 'refund',
@@ -149,31 +149,31 @@ const params = {
       if (Number(fields.refund_fee) > Number(fields.total_fee)) invalid(operation, 'refund_fee')
     },
   },
-  'refunds.get': {
+  'pay.refundQuery': {
     fields: { ...order, 'out_refund_no?': 'refund', 'refund_id?': 32, 'offset?': 'uint' },
     oneOf: [...orderKeys, 'out_refund_no', 'refund_id'],
     // 超过一年半的历史订单允许同时传微信订单号和微信退款单号。
     allowedPair: ['transaction_id', 'refund_id'],
   },
-  'bills.trade': {
+  'pay.downloadBill': {
     fields: {
       ...bill,
       'sub_mch_id?': 'merchant',
       'bill_type?': ['ALL', 'SUCCESS', 'REFUND', 'RECHARGE_REFUND'],
     },
   },
-  'bills.fundFlow': { fields: { ...bill, account_type: ['Basic', 'Operation', 'Fees'] } },
+  'pay.downloadFundFlow': { fields: { ...bill, account_type: ['Basic', 'Operation', 'Fees'] } },
   'tools.authCodeToOpenId': { fields: { ...sub, auth_code: 'auth' } },
   'tools.shortUrl': { fields: { long_url: 512 } },
-  'profitSharing.create': sharingRequest,
-  'profitSharing.createMulti': sharingRequest,
-  'profitSharing.get': { fields: sharingOrder },
-  'profitSharing.getAmounts': { fields: { transaction_id: 32 } },
-  'profitSharing.receivers.add': { fields: { receiver: sharingReceiver } },
-  'profitSharing.receivers.remove': { fields: { receiver: sharingAccount } },
-  'profitSharing.finish': { fields: { ...sharingOrder, description: 80 } },
-  'profitSharing.returns.get': { fields: sharingReturn, oneOf: sharingKeys },
-  'profitSharing.returns.create': {
+  'secapi.pay.profitSharing': sharingRequest,
+  'secapi.pay.multiProfitSharing': sharingRequest,
+  'pay.profitSharingQuery': { fields: sharingOrder },
+  'pay.profitSharingOrderAmountQuery': { fields: { transaction_id: 32 } },
+  'pay.profitSharingAddReceiver': { fields: { receiver: sharingReceiver } },
+  'pay.profitSharingRemoveReceiver': { fields: { receiver: sharingAccount } },
+  'secapi.pay.profitSharingFinish': { fields: { ...sharingOrder, description: 80 } },
+  'pay.profitSharingReturnQuery': { fields: sharingReturn, oneOf: sharingKeys },
+  'secapi.pay.profitSharingReturn': {
     fields: {
       ...sharingReturn,
       return_account_type: ['MERCHANT_ID'],
@@ -186,14 +186,16 @@ const params = {
       if (fields.return_account === mchId) invalid(operation, 'return_account')
     },
   },
-  'papay.preEntrust': { fields: { ...entrustFields, 'return_app?': ['Y'] } },
-  'papay.h5': { fields: { ...entrustFields, clientip: 'clientIp', 'return_appid?': 'app' } },
-  'papay.get': { fields: contractSelector, check: validateContract },
-  'papay.terminate': {
+  'papay.preEntrustWeb': { fields: { ...entrustFields, 'return_app?': ['Y'] } },
+  'papay.h5EntrustWeb': {
+    fields: { ...entrustFields, clientip: 'clientIp', 'return_appid?': 'app' },
+  },
+  'papay.queryContract': { fields: contractSelector, check: validateContract },
+  'papay.deleteContract': {
     fields: { ...contractSelector, contract_termination_remark: 512 },
     check: validateContract,
   },
-  'papay.apply': {
+  'pay.papPayApply': {
     fields: {
       ...papayPurchase,
       contract_id: 32,
@@ -205,7 +207,7 @@ const params = {
       fields.trade_type = 'PAP'
     },
   },
-  'papay.contractOrder': {
+  'pay.contractOrder': {
     fields: {
       ...papayPurchase,
       ...entrustFields,
@@ -228,7 +230,7 @@ const params = {
         invalid(operation, 'contract_display_account')
     },
   },
-  'reports.submit': {
+  'payitil.report': {
     fields: { ...report, ...sub, trades: 'trades' },
     check(operation, fields) {
       // 普通商户批量上报的地址固定。服务商按实际调用的接口上报。
@@ -239,8 +241,8 @@ const params = {
     },
   },
   ...bankTransferRules,
-  'redPackets.sendMiniProgram': miniRedPacketRequest,
-  'redPackets.send': {
+  'mmpaymkttransfers.sendMiniProgramHb': miniRedPacketRequest,
+  'mmpaymkttransfers.sendRedPack': {
     fields: {
       ...packet,
       total_num: 'one',
@@ -263,15 +265,17 @@ const params = {
       if ((amount < 100 || amount > 20_000) && !fields.scene_id) invalid(operation, 'scene_id')
     },
   },
-  'redPackets.get': {
+  'mmpaymkttransfers.getHbInfo': {
     fields: { mch_billno: 'bill', 'bill_type?': ['MCHT'] },
     check(_operation, fields) {
       fields.bill_type = 'MCHT'
     },
   },
-  'work.redPackets.send': { fields: { ...packet, 'sender_name?': 32, 'agentid?': 'uint' } },
-  'work.redPackets.get': { fields: { mch_billno: 'bill' } },
-  'work.payments.create': {
+  'mmpaymkttransfers.sendWorkWxRedPack': {
+    fields: { ...packet, 'sender_name?': 32, 'agentid?': 'uint' },
+  },
+  'mmpaymkttransfers.queryWorkWxRedPack': { fields: { mch_billno: 'bill' } },
+  'mmpaymkttransfers.promotion.payWwSpTrans2Pocket': {
     fields: {
       partner_trade_no: 32,
       openid: 128,
@@ -295,8 +299,8 @@ const params = {
         invalid(operation, 'approval_number')
     },
   },
-  'work.payments.get': { fields: { partner_trade_no: 32 } },
-  'customs.declare': {
+  'mmpaymkttransfers.promotion.queryWwSpTrans2Pocket': { fields: { partner_trade_no: 32 } },
+  'cgiBin.mch.customs.customDeclareOrder': {
     fields: {
       transaction_id: 32,
       out_trade_no: 'order',
@@ -315,16 +319,16 @@ const params = {
     },
     check: validateDeclaration,
   },
-  'customs.get': {
+  'cgiBin.mch.customs.customDeclareQuery': {
     fields: customs,
     oneOf: [...orderKeys, 'sub_order_no', 'sub_order_id'],
   },
-  'customs.redeclare': {
+  'cgiBin.mch.newCustoms.customDeclareRedeclare': {
     fields: { ...customs, 'mch_customs_no?': 32 },
     oneOf: orderKeys,
     check: validateCustoms,
   },
-  'face.getAuthInfo': {
+  'face.getWxPayFaceAuthInfo': {
     fields: {
       ...sub,
       store_id: 32,
@@ -367,7 +371,7 @@ type ParamsFor<R extends OperationRules> = Input<R['fields']> &
     : unknown)
 
 type Report =
-  | (ParamsFor<(typeof params)['reports.submit']> &
+  | (ParamsFor<(typeof params)['payitil.report']> &
       ({ sub_mch_id: string } | { interface_url: typeof batchReportUrl }) &
       Partial<Record<keyof Input<typeof reportResult> | 'return_msg', never>>)
   | (Input<typeof directReport> & { trades?: never; sub_mch_id?: never; sub_appid?: never })
@@ -376,27 +380,27 @@ type Report =
 type ContractSelector =
   | { contract_id: string; plan_id?: never; contract_code?: never }
   | { contract_id?: never; plan_id: string; contract_code: string }
-type PapayConstraint<N> = N extends 'papay.get' | 'papay.terminate'
+type PapayConstraint<N> = N extends 'papay.queryContract' | 'papay.deleteContract'
   ? ContractSelector
-  : N extends 'papay.contractOrder'
+  : N extends 'pay.contractOrder'
     ? | { trade_type: 'JSAPI'; openid: string }
       | { trade_type: 'NATIVE'; product_id: string }
       | { trade_type: 'APP' | 'MWEB' }
     : unknown
 
-type ItemDiscount<N> = N extends 'transactions.prepay' | 'transactions.micropay'
+type ItemDiscount<N> = N extends 'pay.unifiedOrder' | 'pay.microPay'
   ? { version?: never } | { version: '1.0'; detail: string | V2ItemDetail }
   : unknown
 
 type ParamsByOperation = {
-  [N in V2Operation]: N extends `bankTransfers.${string}`
+  [N in V2Operation]: N extends 'risk.getPublicKey' | `mmpaysptrans.${string}`
     ? BankTransferParams<N>
-    : N extends 'reports.submit'
+    : N extends 'payitil.report'
       ? Report
       : ParamsFor<(typeof params)[N]> &
           ItemDiscount<N> &
           PapayConstraint<N> &
-          (N extends 'transactions.prepay' ? Prepay : unknown)
+          (N extends 'pay.unifiedOrder' ? Prepay : unknown)
 }
 export type V2Params<N extends V2Operation> = ParamsByOperation[N]
 
@@ -440,8 +444,12 @@ function validateDeclaration(operation: string, fields: Fields) {
     invalid(operation, 'cert_id')
 }
 
-export function validateParams(name: V2Operation, input: unknown, mchId?: string) {
-  const operation = 'v2.' + name
+export function validateParams(
+  name: V2Operation,
+  input: unknown,
+  mchId?: string,
+  operation = 'v2.' + name,
+) {
   const rules: OperationRules = params[name]
   const fields = validateFields(
     operation,
@@ -451,8 +459,8 @@ export function validateParams(name: V2Operation, input: unknown, mchId?: string
         if (Object.hasOwn(data, key) && data[key] === undefined)
           throw new RequestValidationError(operation, key)
       }
-      if (name === 'transactions.prepay' && data.trade_type === 'MWEB') return h5Prepay
-      if (name === 'reports.submit' && !Object.hasOwn(data, 'trades'))
+      if (name === 'pay.unifiedOrder' && data.trade_type === 'MWEB') return h5Prepay
+      if (name === 'payitil.report' && !Object.hasOwn(data, 'trades'))
         return Object.hasOwn(data, 'sub_mch_id') || Object.hasOwn(data, 'sub_appid')
           ? partnerReport
           : directReport
@@ -462,8 +470,8 @@ export function validateParams(name: V2Operation, input: unknown, mchId?: string
     '',
     mchId,
   )
-  if (name.startsWith('papay.')) validatePapayText(operation, fields)
-  if ((name === 'transactions.prepay' || name === 'transactions.micropay') && fields.version) {
+  if (isPapayOperation(name)) validatePapayText(operation, fields)
+  if ((name === 'pay.unifiedOrder' || name === 'pay.microPay') && fields.version) {
     // H5 的统一下单专页仍标记单品优惠暂未上线。
     if (fields.trade_type === 'MWEB') invalid(operation, 'version')
     validateItemDetail(operation, fields.detail)

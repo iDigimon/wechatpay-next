@@ -6,18 +6,18 @@ import {
   type V2Params,
 } from 'wechatpay-next/v2'
 
-type Packet = V2Params<'redPackets.sendMiniProgram'>
+type Packet = V2Params<'mmpaymkttransfers.sendMiniProgramHb'>
 type SavedPacket = Pick<Packet, 'mch_billno' | 're_openid' | 'total_amount'> & {
   send_listid?: string
 }
 
 // 仅限已开通的直连商户。先按商户、活动和领取人锁定本地记录，持久化单号和原始参数。
 // 已核实小程序的扫码场景和当前用户 OpenID 后再调用。切勿打印凭据、报文或领取参数。
-export async function sendMiniRedPacket(pay: PayV2Client, input: Packet) {
+export async function sendMiniRedPacket(client: PayV2Client, input: Packet) {
   const original = { ...input }
   try {
-    const packet = await pay.redPackets.sendMiniProgram(original)
-    const launch = await pay.frontend.redPacket(packet)
+    const packet = await client.mmpaymkttransfers.sendMiniProgramHb(original)
+    const launch = await client.frontend.redPacket(packet)
     // 保存 send_listid。只将 launch 返回给本次领取人，原样交给真机 wx.sendBizRedPacket。
     // 前端回调成功、失败或取消均需按原单查询，不能据此再次发放。
     return { source: 'sent', send_listid: packet.send_listid, launch } as const
@@ -29,17 +29,17 @@ export async function sendMiniRedPacket(pay: PayV2Client, input: Packet) {
       error instanceof ConnectionError ||
       error instanceof V2APIError
     )
-      return queryMiniRedPacket(pay, original)
+      return queryMiniRedPacket(client, original)
     // 验签、解析等异常须保留原单，人工核实，禁止换号。
     throw error
   }
 }
 
 // 查询共用普通红包接口，限 30 天内。按发放时保存的原单逐项核对，不从前端取订单数据。
-export async function queryMiniRedPacket(pay: PayV2Client, original: SavedPacket) {
+export async function queryMiniRedPacket(client: PayV2Client, original: SavedPacket) {
   const { mch_billno, total_amount, re_openid, send_listid } = original
   try {
-    const result = await pay.redPackets.get({ mch_billno })
+    const result = await client.mmpaymkttransfers.getHbInfo({ mch_billno })
     const { detail_id, status, hblist } = result
     const refund = status === 'REFUND' || status === 'RFUND_ING'
     if (

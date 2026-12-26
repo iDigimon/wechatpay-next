@@ -1,7 +1,49 @@
 # 变更记录
 
-## 1.0.0（未发布）
+## 2.0.0（未发布）
 
+### 从 1.0.0 升级
+
+SDK 2.x 调整了公开方法名。微信支付 API v2 和 v3 仍可并用。安装与开发版验证见 [README](README.md#安装)。
+
+- 直连和服务商的 V3 查单从 `transactions.get(params)` 改为 `transactions(params)`。下单从 `transactions.jsapi.prepay(params)`、`transactions.native.prepay(params)` 改为 `transaction.jsapi(params)`、`transaction.native(params)`。关单方法仍为 `transactions.close`。
+- 同步更新 `onRequest`、异常日志和监控规则。V3 下单操作名从 `v3.transactions.jsapi.prepay` 改为 `v3.transaction.jsapi`，Native 和带 `partner.` 的服务商操作同理。查单操作标识保持不变。
+- 下表列出 1.0.0 中改名的 V2 方法。`V2Params`、`V2Result` 的字符串参数使用新名称，操作标识为 `v2.` 加方法名。`tools.authCodeToOpenId` 保持不变。
+
+| V2 旧入口               | V2 新入口                                           |
+| ----------------------- | --------------------------------------------------- |
+| `transactions.prepay`   | `pay.unifiedOrder`                                  |
+| `transactions.get`      | `pay.orderQuery`                                    |
+| `transactions.close`    | `pay.closeOrder`                                    |
+| `transactions.micropay` | `pay.microPay`                                      |
+| `transactions.reverse`  | `secapi.pay.reverse`                                |
+| `refunds.create`        | `secapi.pay.refund`                                 |
+| `refunds.get`           | `pay.refundQuery`                                   |
+| `bills.trade`           | `pay.downloadBill`                                  |
+| `bills.fundFlow`        | `pay.downloadFundFlow`                              |
+| `reports.submit`        | `payitil.report`                                    |
+| `redPackets.send`       | `mmpaymkttransfers.sendRedPack`                     |
+| `redPackets.get`        | `mmpaymkttransfers.getHbInfo`                       |
+| `work.redPackets.send`  | `mmpaymkttransfers.sendWorkWxRedPack`               |
+| `work.redPackets.get`   | `mmpaymkttransfers.queryWorkWxRedPack`              |
+| `work.payments.create`  | `mmpaymkttransfers.promotion.payWwSpTrans2Pocket`   |
+| `work.payments.get`     | `mmpaymkttransfers.promotion.queryWwSpTrans2Pocket` |
+| `customs.declare`       | `cgiBin.mch.customs.customDeclareOrder`             |
+| `customs.get`           | `cgiBin.mch.customs.customDeclareQuery`             |
+| `customs.redeclare`     | `cgiBin.mch.newCustoms.customDeclareRedeclare`      |
+| `face.getAuthInfo`      | `face.getWxPayFaceAuthInfo`                         |
+
+### 校验和可靠性
+
+- 品牌分账核对终态接收方，平台退款核对二级商户，普通退款核对状态和时间。补充 V2 单笔退款明细、V3 优惠出资、会员卡号、发票申请单号和异常成功响应校验。
+- V2 支付中签约使用 `frontend.contractPayment` 和 `contract_payment` 通知场景。仿真操作错误保留沙箱标识。
+- 读取连续分块时检查超时，账单解压超限后取消上游读取，取消请求后释放迟到的响应。
+
+### 新增功能与开发版迁移
+
+- V3 普通支付下单直接调用 `pay.transaction.jsapi(params)`、`pay.transaction.h5(params)` 等渠道方法，移除末尾的 `.prepay`。V3 下单的操作名同步调整，例如 H5 下单时 `onRequest` 收到的 `operation` 从 `v3.transactions.h5.prepay` 改为 `v3.transaction.h5`。查单直接调用 `pay.transactions(params)`，合单对应 `pay.combineTransaction` 和 `pay.combineTransactions(params)`。查单移除 `.get`，关单仍用 `.close`。服务商、平台收付通同步支持。
+- V3 部分方法按 URL 路径重命名，例如查询剩余待分金额用 `profitSharing.amounts`，申请交易账单用 `bills.tradeBill`，平台收付通退款用 `ecommerce.refunds.apply`。这些方法仅保留新名称，详见 [API 索引](API.md)。
+- V2 使用独立的 `PayV2Client`，按请求路径调用，例如 `client.pay.unifiedOrder(params)` 和 `client.secapi.pay.refund(params)`。`V2Params` 和 `V2Result` 使用相同的方法路径。仿真接口见[付款码仿真示例](examples/v2-sandbox.ts)。
 - 对照三份微信支付目录补齐[存量批次转账](README.md#存量批次转账)的 9 条路由、两种终态通知及回单下载。V3 共 418 条固定路由、89 类通知。补充新版回单下载地址、停车扣费时间和支付退款通知归属校验。
 - 31 条伙伴操作补齐身份限制，身份不符改为发送前拒绝。增加[公众号 JS-SDK 调起](README.md#微信内网页与-native-二维码)、Native 二维码变体、支付分 APP 详情参数和发票跳转示例。
 - 补充 [V2 单品优惠、门店、调起与付款码仿真](README.md#v2-调起单品优惠与仿真)。付款码 detail 以 6,000 字节为上限，仿真与生产客户端隔离。
@@ -44,9 +86,9 @@
 
 - 新增 [平台收付通商户管理](README.md#平台收付通商户管理) `PartnerClient.ecommerce`。14 条路由覆盖二级商户进件、双号查询及撤销，按主体查商户，注销资格校验、注销提现和修改主体。V3 按调用角色计共 128 条。
 - 支持敏感字段加密、进件汇款验证信息解密及申请单号精度保护。新增进件、主体变更和注销提现示例，演示撤销条件、原单补查和注销后核对打款结果。
-- 直连商户新增[委托代扣与预扣费通知](README.md#委托代扣与预扣费通知)。`PayV2Client.papay` 支持 APP 预签约、H5 纯签约、支付中签约、查约、申请扣款和解约。`WeChatPay.papay.notify` 使用 V3 发送预扣费通知。V2 接口共 37 条。
+- 直连商户新增[委托代扣与预扣费通知](README.md#委托代扣与预扣费通知)。`PayV2Client` 通过 `papay` 和 `pay` 支持 APP 预签约、H5 纯签约、支付中签约、查约、申请扣款和解约。`WeChatPay.papay.notify` 使用 V3 发送预扣费通知。V2 接口共 37 条。
 - 新增 `frontend.papay` 生成公众号、小程序和 APP 调起参数。V2 通知支持 `papay_contract` 与 `papay_payment`，新增扣费周期、授权核对、去重和原单补查示例。自定义 `V2Transport` 需支持 H5 的无请求体 GET 并保护签名查询串。
-- `PayV2Client.profitSharing` 新增 9 条[分账与回退](README.md#v2-分账与回退)接口。固定 HMAC-SHA256 签名，按路由隔离商户证书，支持接收方管理、单次与多次分账、余额、完结、回退及查询。新增 `parseV2SharingReceivers` 和超时补查示例。动账通知复用 V3 接收方验签解密流程。
+- `PayV2Client` 在 `pay` 和 `secapi.pay` 下新增 9 条[分账与回退](README.md#v2-分账与回退)接口。固定 HMAC-SHA256 签名，按路由隔离商户证书，支持接收方管理、单次与多次分账、余额、完结、回退及查询。新增 `parseV2SharingReceivers` 和超时补查示例。动账通知复用 V3 接收方验签解密流程。
 - 新增 [Native 短链接](README.md#native-短链接) `PayV2Client.tools.shortUrl`，按原串签名后编码传输。
 - 普通商户与合作伙伴各新增 13 条 `complaints` 路由，支持列表、详情、协商历史、通知地址管理、回复、完结、退款审批、即时服务和图片上传下载。`PartnerClient` 新增清算机构身份 `clearing`。
 - 新增 `complaint`、`partner_complaint` 两种通知场景和 `complaintImageId` 图片标识提取函数。补充被诉商户核对、联系方式解密、通知去重、审批分支和超时补查示例。图片下载成功时允许无验签头，处理规则见 [README](README.md#投诉图片)。
@@ -60,7 +102,9 @@
 - 新增 27 条 V3 角色路由。普通商户与服务商均支持 APP、H5、合单下单、查单与关单。APP 调起按 iOS、Android 与鸿蒙返回签名参数。
 - 新增异常退款申请、验签测试、平台证书显式下载与解密。新增 `security`、`partner_security`、`combine` 和 `partner_combine` 通知场景。普通支付与合单共用事件名，按可信场景选择明文类型。
 - 新增交易和资金账单申请、内存与文件下载。服务商可按子商户申请加密资金账单，支持分片校验、解密、解压与顺序合并。
-- `PayV2Client.reports.submit` 支持直连单笔交易保障，保留 `execute_time_` 字段和现有批量、服务商单笔用法。
+- `PayV2Client.payitil.report` 支持直连单笔交易保障，保留 `execute_time_` 字段和现有批量、服务商单笔用法。
+
+## 1.0.0
 
 - 新增独立的 `PayV2Client` 和 `wechatpay-next/v2` 入口，支持统一下单、查单、关单、付款码、退款、账单、红包、企业微信、报关和刷脸等首批 21 个接口。按接口选择签名算法和商户双向 TLS 证书。
 - 新增 V2 调起签名、支付分详情和发券参数签名。`V2Notifications` 支持支付通知验签、退款通知解密和 XML 应答。

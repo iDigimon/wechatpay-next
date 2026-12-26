@@ -375,7 +375,7 @@ test('批次列表与门店列表按各自上限分页，首批必须含总数�
     { state: 'UNKNOWN' },
   ])
     await assert.rejects(stocks.list({ ...product, ...bad } as never), RequestValidationError)
-  await assert.rejects(stocks.listStores({ ...item, page_size: 201 }), RequestValidationError)
+  await assert.rejects(stocks.associatedStores({ ...item, page_size: 201 }), RequestValidationError)
   assert.equal(requests.length, 0)
   for (const response of [
     {},
@@ -405,11 +405,11 @@ test('批次列表与门店列表按各自上限分页，首批必须含总数�
     { total_count: 2, store_list: [row, { store_id: '456' }] },
   ])
     await assert.rejects(
-      mock(response).stocks.listStores({ ...item, page_size: 1 }),
+      mock(response).stocks.associatedStores({ ...item, page_size: 1 }),
       ResponseValidationError,
     )
   await assert.rejects(
-    mock({ next_page_token: 'again' }).stocks.listStores({ ...item, page_token: 'again' }),
+    mock({ next_page_token: 'again' }).stocks.associatedStores({ ...item, page_token: 'again' }),
     ResponseValidationError,
   )
   await assert.rejects(
@@ -481,7 +481,7 @@ test('批次预上传区分重复、已存在、失败和成功券码，无关�
     ['A'.repeat(41)],
     Array.from({ length: 201 }, (_, i) => String(i)),
   ])
-    await assert.rejects(stocks.uploadCodes({ ...base, code_list }), RequestValidationError)
+    await assert.rejects(stocks.uploadCouponCodes({ ...base, code_list }), RequestValidationError)
   assert.equal(requests.length, 0)
   const input = { ...base, code_list: ['A1', 'B_1', 'A1', 'C-1'] }
   const result = {
@@ -500,7 +500,7 @@ test('批次预上传区分重复、已存在、失败和成功券码，无关�
     { total_count: 4 },
   ])
     await assert.rejects(
-      mock({ ...result, ...change }).stocks.uploadCodes(input),
+      mock({ ...result, ...change }).stocks.uploadCouponCodes(input),
       ResponseValidationError,
     )
   const trial = mock(stock, result)
@@ -518,7 +518,7 @@ test('批次预上传区分重复、已存在、失败和成功券码，无关�
   const other = Array.from({ length: 200 }, (_, i) => String(i))
   assert.equal(
     (
-      await mock({ total_count: 200, success_code_list: other }).stocks.uploadCodes({
+      await mock({ total_count: 200, success_code_list: other }).stocks.uploadCouponCodes({
         ...base,
         code_list: other,
       })

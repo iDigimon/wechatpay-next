@@ -30,8 +30,8 @@ const list: APIPromise<ComplaintList> = direct.complaints.list(dates)
 const childList: APIPromise<PartnerComplaintList> = partner.complaints.list(filter)
 const get: APIPromise<Complaint> = direct.complaints.get(id)
 const childGet: APIPromise<PartnerComplaint> = partner.complaints.get(id)
-const history: APIPromise<ComplaintHistory> = direct.complaints.history(id)
-const partnerHistory: APIPromise<ComplaintHistory> = partner.complaints.history(paging)
+const history: APIPromise<ComplaintHistory> = direct.complaints.negotiationHistorys(id)
+const partnerHistory: APIPromise<ComplaintHistory> = partner.complaints.negotiationHistorys(paging)
 const blocks: ComplaintHistoryBlock[] | undefined = (await partnerHistory).data?.[0]?.normal_message
   ?.blocks
 const phone: string | undefined = (await get).payer_phone
@@ -58,9 +58,9 @@ partner.complaints.get({ complaint_id: 1 })
 // @ts-expect-error 查询详情只接受投诉单号
 partner.complaints.get({ ...id, complainted_mchid: '1' })
 // @ts-expect-error 历史请求不可混入日期
-direct.complaints.history({ ...id, begin_date: dates.begin_date })
+direct.complaints.negotiationHistorys({ ...id, begin_date: dates.begin_date })
 // @ts-expect-error 协商历史必须传投诉单号
-partner.complaints.history({ offset: 10 })
+partner.complaints.negotiationHistorys({ offset: 10 })
 scanComplaintIds({ kind: 'merchant', client: direct }, dates)
 loadComplaintThread(
   { kind: 'partner', client: partner, complainted_mchid: '1900000109' },

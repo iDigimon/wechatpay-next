@@ -19,7 +19,7 @@ import { parseXml, type Fields } from '../../src/v2/xml.js'
 import { config, clientFor, digest, xml } from '../v2-helpers.js'
 import { lines } from '../helpers.js'
 
-type Packet = V2Params<'redPackets.sendMiniProgram'>
+type Packet = V2Params<'mmpaymkttransfers.sendMiniProgramHb'>
 type Sample<Params> = {
   params: Params
   success: Fields
@@ -29,7 +29,7 @@ type Sample<Params> = {
 }
 const [send, query] = lines('v2-mini-red-packet') as [
   Sample<Packet>,
-  Sample<V2Params<'redPackets.get'>>,
+  Sample<V2Params<'mmpaymkttransfers.getHbInfo'>>,
 ]
 const [launch] = lines('v2-mini-red-packet-launches') as [
   { timestamp: number; nonce: string; result: V2RedPacketLaunch },
@@ -69,11 +69,11 @@ test('小程序红包发放和普通红包共用查询使用证书和 MD5，身�
   const { pay, requests, logs } = setup((req) =>
     req.target === sendPath ? sent : xml(query.success, 'MD5'),
   )
-  const { sendMiniProgram, get } = pay.redPackets
-  const pending = sendMiniProgram(send.params)
+  const { sendMiniProgramHb, getHbInfo } = pay.mmpaymkttransfers
+  const pending = sendMiniProgramHb(send.params)
   assert.deepEqual(await pending, send.success)
   assert.equal((await pending.withResponse()).data, await pending)
-  assert.deepEqual(await get(query.params), {
+  assert.deepEqual(await getHbInfo(query.params), {
     ...query.success,
     sign: digest(query.success, 'MD5'),
   })
@@ -91,15 +91,15 @@ test('小程序红包发放和普通红包共用查询使用证书和 MD5，身�
   assert.equal(logs.length, 2)
   assert.doesNotMatch(JSON.stringify(logs), /祝福|mini-user|sendid|package|1900000001/)
   const plain = new PayV2Client(config)
-  await assert.rejects(plain.redPackets.sendMiniProgram(send.params), ConfigurationError)
-  await assert.rejects(plain.redPackets.get(query.params), ConfigurationError)
+  await assert.rejects(plain.mmpaymkttransfers.sendMiniProgramHb(send.params), ConfigurationError)
+  await assert.rejects(plain.mmpaymkttransfers.getHbInfo(query.params), ConfigurationError)
 })
 
 test('领取使用独立向量核对大小写、签名字段、URL 编码和小写 MD5，拒绝伪造或跨客户端重用', async (t) => {
   t.mock.method(systemSources, 'now', () => launch.timestamp)
   t.mock.method(systemSources, 'nonce', () => launch.nonce)
   const { pay, requests } = setup(() => sent)
-  const result = await pay.redPackets.sendMiniProgram(send.params)
+  const result = await pay.mmpaymkttransfers.sendMiniProgramHb(send.params)
   const { redPacket } = pay.frontend
   assert.deepEqual(await redPacket(result), launch.result)
   assert.equal(decodeURIComponent(launch.result.package), payload)
@@ -121,7 +121,7 @@ test('领取保留原始 package 的扩展字段和顺序，编码一次，收�
   t.mock.method(systemSources, 'now', () => time)
   const original = 'extra=a+b%2Bc/==&' + payload
   const pay = clientFor(xml({ ...send.success, package: original }, 'MD5'))
-  const result = await pay.redPackets.sendMiniProgram(send.params)
+  const result = await pay.mmpaymkttransfers.sendMiniProgramHb(send.params)
   time += 86_399
   const actual = await pay.frontend.redPacket(result)
   assert.equal(actual.package, encodeURIComponent(original))
@@ -169,10 +169,13 @@ test('商户号、真实日期、订单流水、场景、发放人数、通知�
     { act_name: '' },
   ])
     await assert.rejects(
-      pay.redPackets.sendMiniProgram({ ...send.params, ...patch } as Packet),
+      pay.mmpaymkttransfers.sendMiniProgramHb({ ...send.params, ...patch } as Packet),
       invalid,
     )
-  await assert.rejects(pay.redPackets.get({ ...query.params, ...query.invalid }), invalid)
+  await assert.rejects(
+    pay.mmpaymkttransfers.getHbInfo({ ...query.params, ...query.invalid }),
+    invalid,
+  )
   assert.equal(requests.length, 0)
 })
 
@@ -182,10 +185,10 @@ test('默认 1 至 200 元含边界，超出时须指定 PRODUCT_1 至 PRODUCT_8
     return xml({ ...send.success, total_amount: fields.total_amount! })
   })
   for (const total_amount of [100, 20000])
-    await pay.redPackets.sendMiniProgram({ ...send.params, total_amount })
+    await pay.mmpaymkttransfers.sendMiniProgramHb({ ...send.params, total_amount })
   for (let i = 1; i <= 8; i++) {
     const scene_id = ('PRODUCT_' + i) as NonNullable<Packet['scene_id']>
-    await pay.redPackets.sendMiniProgram({
+    await pay.mmpaymkttransfers.sendMiniProgramHb({
       ...send.params,
       total_amount: i % 2 ? 99 : 20001,
       scene_id,
@@ -212,17 +215,23 @@ test('小程序发放回包校验金额、领取人、小程序、微信单号�
     { package: payload.replace('&sign=', '&not_sign=') },
   ])
     await assert.rejects(
-      clientFor(xml({ ...send.success, ...patch })).redPackets.sendMiniProgram(send.params),
+      clientFor(xml({ ...send.success, ...patch })).mmpaymkttransfers.sendMiniProgramHb(
+        send.params,
+      ),
       ResponseValidationError,
     )
   await assert.rejects(
-    clientFor(xml({ ...send.success, sign: 'invalid' })).redPackets.sendMiniProgram(send.params),
+    clientFor(xml({ ...send.success, sign: 'invalid' })).mmpaymkttransfers.sendMiniProgramHb(
+      send.params,
+    ),
     SignatureError,
   )
   for (const row of [send, query]) {
     const pay = clientFor(xml(row.failure))
     const call =
-      row === send ? pay.redPackets.sendMiniProgram(send.params) : pay.redPackets.get(query.params)
+      row === send
+        ? pay.mmpaymkttransfers.sendMiniProgramHb(send.params)
+        : pay.mmpaymkttransfers.getHbInfo(query.params)
     await assert.rejects(
       call,
       (error) =>
@@ -244,7 +253,7 @@ test('示例成功时只生成领取参数，超时、业务不明或查无记�
   const closed = setup(() => {
     throw new Error('socket closed')
   })
-  await assert.rejects(closed.pay.redPackets.sendMiniProgram(send.params), ConnectionError)
+  await assert.rejects(closed.pay.mmpaymkttransfers.sendMiniProgramHb(send.params), ConnectionError)
   assert.equal(closed.requests.length, 1)
   for (const disconnect of [true, false]) {
     const { pay, requests } = setup((req) => {
@@ -312,7 +321,7 @@ test('共用红包查询保留 hblist 和完整状态，示例核对原单、总
     const extra = items ? '<hblist>' + items + '</hblist>' : ''
     return clientFor(xml({ ...query.success, ...patch }, undefined, extra))
   }
-  const result = await lookup({}, item).redPackets.get(query.params)
+  const result = await lookup({}, item).mmpaymkttransfers.getHbInfo(query.params)
   assert.equal(result.hblist?.[0]?.openid, send.params.re_openid)
   assert.equal((await queryMiniRedPacket(lookup({}, item), saved)).source, 'query')
   for (const status of ['SENDING', 'SENT', 'FAILED', 'RECEIVED', 'RFUND_ING', 'REFUND']) {

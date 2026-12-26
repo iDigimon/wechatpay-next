@@ -2,6 +2,7 @@ import { createDecipheriv, createHash } from 'node:crypto'
 import { decodeBase64, validAppId, validMerchant } from '../auth/shared.js'
 import { CallbackError, ConfigurationError } from '../core/errors.js'
 import { hasOnlyDataFields } from '../resources/input.js'
+import { contractOrderAlgorithm } from './papay-fields.js'
 import {
   parsePapayNotification,
   type V2PapayContractNotification,
@@ -37,6 +38,8 @@ export type V2RefundNotification = Order & {
 }
 type NotificationMap = {
   payment: V2PaymentNotification
+  /** 支付中签约订单的 notify_url，按该接口的固定算法核验普通支付通知。 */
+  contract_payment: V2PaymentNotification
   refund: V2RefundNotification
   papay_contract: V2PapayContractNotification
   papay_payment: V2PapayPaymentNotification
@@ -87,7 +90,7 @@ export class V2Notifications {
       throw new ConfigurationError('v2.notifications', 'options', 'unknown_field')
   }
 
-  /** 按服务端入口区分普通支付、退款、委托代扣签解约和扣款结果。 */
+  /** 按服务端入口区分普通支付、支付中签约的支付结果、退款、签解约和扣款结果。 */
   async parse<S extends V2NotificationRequest['scenario']>(
     request: V2NotificationRequest & { scenario: S },
   ): Promise<NotificationMap[S]>
@@ -100,12 +103,15 @@ export class V2Notifications {
       !(request.rawBody instanceof Uint8Array) ||
       !request.rawBody.length ||
       request.rawBody.length > xmlLimit ||
-      !['payment', 'refund', 'papay_contract', 'papay_payment'].includes(request.scenario)
+      !['payment', 'contract_payment', 'refund', 'papay_contract', 'papay_payment'].includes(
+        request.scenario,
+      )
     )
       throw callbackError('INPUT')
     const { scenario } = request
     const papay = scenario === 'papay_contract' || scenario === 'papay_payment'
-    if (papay && request.subMchId !== undefined) throw callbackError('INPUT')
+    const contractPayment = scenario === 'contract_payment'
+    if ((papay || contractPayment) && request.subMchId !== undefined) throw callbackError('INPUT')
     let data: Fields
     try {
       data = parseXml(request.rawBody).fields
@@ -115,8 +121,9 @@ export class V2Notifications {
     const { appId, mchId, apiV2Key, signType } = this.#config
     if (scenario !== 'refund' || data.sign !== undefined) {
       try {
-        // 两份委托代扣通知契约是 32 位 MD5，独立于普通支付的 signType。
-        verify('v2.notifications', data, apiV2Key, papay ? 'MD5' : signType)
+        // 每条服务端路由只认一种算法，不能从未验签的消息选择算法。
+        const algorithm = contractPayment ? contractOrderAlgorithm : papay ? 'MD5' : signType
+        verify('v2.notifications', data, apiV2Key, algorithm)
       } catch {
         throw callbackError('SIGNATURE')
       }
@@ -133,9 +140,10 @@ export class V2Notifications {
       (request.subAppId !== undefined && data.sub_appid !== request.subAppId)
     )
       throw callbackError('RESOURCE')
-    if (scenario === 'payment') {
+    if (scenario === 'payment' || contractPayment) {
       if (
         data.result_code !== 'SUCCESS' ||
+        (contractPayment && !['JSAPI', 'APP', 'NATIVE', 'MWEB'].includes(data.trade_type ?? '')) ||
         data.trade_type === 'PAP' ||
         data.contract_id !== undefined ||
         data.change_type !== undefined ||

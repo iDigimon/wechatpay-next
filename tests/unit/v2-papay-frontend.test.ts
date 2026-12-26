@@ -18,7 +18,7 @@ import {
 } from '../../examples/v2-papay-frontend.js'
 import { config, digest, xml } from '../v2-helpers.js'
 
-type PreEntrust = V2Result<'papay.preEntrust'>
+type PreEntrust = V2Result<'papay.preEntrustWeb'>
 type Vector = {
   timestamp?: number
   algorithm?: V2SignType

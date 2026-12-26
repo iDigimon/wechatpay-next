@@ -45,7 +45,7 @@ export async function submitSettlementChange(
     throw new Error('请核对开户银行及支行')
   if (!(await store.reserve(sub_mchid))) throw new Error('请核实已有申请，勿重复提交')
 
-  const { application_no } = await partner.subMerchants.settlement.modify(request)
+  const { application_no } = await partner.subMerchants.settlement.modifySettlement(request)
   // 保存后即可以原申请号恢复查询。避免将完整账号和户名写入任务记录或日志。
   await store.save({
     sub_mchid,

@@ -141,7 +141,14 @@ try {
       const target = posix.join(posix.dirname(path), decodeURIComponent(link.split(/[?#]/)[0]))
       assert(members.includes(target), path + ' 引用了未打包的文件 ' + link)
     }
-    if (path === 'package/README.md') assert.match(contents, /^npm install wechatpay-next zod@4$/m)
+    if (path === 'package/README.md') {
+      const major = pkg.version.split('.')[0]
+      assert(
+        contents.includes('npm install wechatpay-next@' + major + ' zod@4'),
+        '安装命令与打包主版本不符',
+      )
+      assert.doesNotMatch(contents, /^npm install wechatpay-next\s/m)
+    }
   }
   const archive = execFileSync('tar', ['-xOzf', file], {
     encoding: 'utf8',
@@ -238,6 +245,17 @@ function verifyConsumer(file, expected) {
       join(cwd, 'examples', example),
     )
   const consumers = []
+  // 从实际安装的包中提取首次查单示例，仅补充由应用提供的配置变量。
+  const readme = readFileSync(join(cwd, 'node_modules/wechatpay-next/README.md'), 'utf8')
+  const first = /## 第一次调用 API v3\n[\s\S]*?```ts\n([\s\S]*?)\n```/.exec(readme)
+  assert(first, '缺少 README 首次查单示例')
+  writeFileSync(
+    join(cwd, 'readme.mts'),
+    'declare const mchId: string, appId: string, merchantSerialNo: string, orderNo: string, ' +
+      'platformKeyId: string, platformPemPath: string, merchantKeyPath: string\n' +
+      first[1],
+  )
+  consumers.push('readme.mts')
   for (const test of readdirSync('tests/types').filter((name) => name.endsWith('.ts'))) {
     const target = join('tests/types', test.replace(/\.ts$/, '.mts'))
     copyFileSync(join('tests/types', test), join(cwd, target))
@@ -261,7 +279,7 @@ const legacy: W.PayV2Client = new V2.PayV2Client(v2Options)
 void legacy
 declare const options: W.ClientOptions
 declare const trust: C.NotificationConfig
-const p:Promise<W.Transaction>=new W.WeChatPay(options).transactions.get({out_trade_no:'ORDER01'})
+const p:Promise<W.Transaction>=new W.WeChatPay(options).transactions({out_trade_no:'ORDER01'})
 const callback=new C.Notifications(trust)
 void callback
 void p

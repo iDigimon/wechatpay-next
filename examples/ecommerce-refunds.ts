@@ -118,7 +118,7 @@ export async function submitEcommerceRefund(
   if (!(await reserve('create', saved))) throw new Error('已有申请，请按原单补查')
   let accepted
   try {
-    accepted = await platform.ecommerce.refunds.create(request)
+    accepted = await platform.ecommerce.refunds.apply(request)
   } catch (error) {
     if (!uncertain(error)) throw error
   }
@@ -199,7 +199,7 @@ export async function handleAbnormalEcommerceRefund(
     throw new Error('请核实异常退款状态和处理记录')
   let row
   try {
-    row = await platform.ecommerce.refunds.applyAbnormal(request)
+    row = await platform.ecommerce.refunds.applyAbnormalRefund(request)
   } catch (error) {
     if (!uncertain(error)) throw error
     return checkEcommerceRefund(platform, saved)

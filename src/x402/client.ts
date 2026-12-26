@@ -121,7 +121,7 @@ export class X402Client {
     try {
       let response: Response
       try {
-        response = await deadline.wait(this.#transport.send(request))
+        response = await deadline.wait(this.#transport.send(request), discard)
       } catch {
         deadline.check()
         throw new ConnectionError(id)

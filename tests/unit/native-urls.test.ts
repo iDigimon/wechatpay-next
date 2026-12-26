@@ -4,9 +4,7 @@ import { PartnerClient, WeChatPay, ResponseValidationError } from '../../src/ind
 import { config, reply, run, routes } from '../helpers.js'
 
 test('直连、服务商和平台的普通与合单 Native 保留官方二维码链接并拒绝伪造地址', async () => {
-  const native = routes.filter(
-    (row) => row.id.endsWith('.native.prepay') && row.variant === 'default',
-  )
+  const native = routes.filter((row) => row.id.endsWith('.native') && row.variant === 'default')
   assert.equal(native.length, 6)
   for (const row of native) {
     let code_url = ''

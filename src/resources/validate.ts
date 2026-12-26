@@ -21,7 +21,7 @@ import { validateEcommerceWithdrawal } from './ecommerce-withdrawal.js'
 import { validateEcommerceBalance } from './ecommerce-balance.js'
 import { validAppId, validMerchant } from '../auth/shared.js'
 import type { FieldRule } from '../core/operation.js'
-import { paymentDateTime, validPrepayId, validUint64 } from './formats.js'
+import { paymentDateTime, validPathSegment, validPrepayId, validUint64 } from './formats.js'
 import { validateLegacyBatch } from './legacy-batch.js'
 import { validateTransfer } from './transfer.js'
 import { validateBillParams } from './bill.js'
@@ -271,6 +271,12 @@ export function validate(operation: string, model: string, input: unknown) {
       )
     }
     const values = result.data as Record<string, unknown>
+    // 开票时写入正文的申请单号还要用于查询、冲红和插卡的路径。
+    if (
+      typeof values.fapiao_apply_id === 'string' &&
+      (!validPathSegment(values.fapiao_apply_id) || /[\s\p{Cc}]/u.test(values.fapiao_apply_id))
+    )
+      throw new RequestValidationError(operation, 'fapiao_apply_id')
     if (/^InvoiceIssue.*Params$/.test(model)) validateInvoiceIssue(operation, model, values)
     else if (model.startsWith('Invoice')) validateInvoice(operation, model, values)
     if (/^(?:Partner)?Medical/.test(model)) validateMedical(operation, model, values)

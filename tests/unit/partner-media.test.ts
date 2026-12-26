@@ -68,7 +68,7 @@ test('上传只签名同一份 meta 原文，保留中文文件名和二进制�
 
 test('图片、进件 PDF 和视频按各自的格式和大小限制上传，拒绝 URL、路径、头注入及伪造摘要', async () => {
   let calls = 0
-  const { upload, uploadVideo } = new PartnerClient({
+  const { upload, videoUpload } = new PartnerClient({
     ...config,
     transport: {
       async send() {
@@ -80,12 +80,12 @@ test('图片、进件 PDF 和视频按各自的格式和大小限制上传，拒
   for (const ext of ['jpg', 'JPEG', 'bmp', 'PNG', 'pdf'])
     await upload({ file, filename: 'file.' + ext })
   for (const ext of ['avi', 'wmv', 'mpeg', 'MP4', 'mov', 'mkv', 'flv', 'f4v', 'm4v', 'rmvb'])
-    await uploadVideo({ file, filename: 'file.' + ext })
+    await videoUpload({ file, filename: 'file.' + ext })
   const mb = 1024 * 1024
   for (const [method, filename, limit] of [
     [upload, 'a.jpg', 5],
     [upload, 'a.pdf', 7.5],
-    [uploadVideo, 'abc.mov', 5],
+    [videoUpload, 'abc.mov', 5],
   ] as const) {
     await method({ filename, file: new Uint8Array(limit * mb) })
     await assert.rejects(method({ filename, file: new Uint8Array(limit * mb + 1) }), {
@@ -112,7 +112,7 @@ test('图片、进件 PDF 和视频按各自的格式和大小限制上传，拒
   ])
     await assert.rejects(upload({ filename, file }), RequestValidationError)
   for (const filename of ['x.pdf', 'a.png', 'x.webm', 'x.avi\r\n'])
-    await assert.rejects(uploadVideo({ filename, file }), RequestValidationError)
+    await assert.rejects(videoUpload({ filename, file }), RequestValidationError)
   let access = 0
   const good = { filename: 'test.png', file }
   for (const invalid of [

@@ -106,8 +106,8 @@ test('分账前拒绝重复接收方、无效账号、无姓名商户和溢出�
     { transaction_id: 'x'.repeat(33) },
   ])
     await assert.rejects(sharing.create({ ...split, ...override } as never), RequestValidationError)
-  await assert.rejects(sharing.unfreeze({ ...key, description: '' }), RequestValidationError)
-  await assert.rejects(sharing.remaining({ transaction_id: '../a' }), RequestValidationError)
+  await assert.rejects(sharing.finishOrder({ ...key, description: '' }), RequestValidationError)
+  await assert.rejects(sharing.amounts({ transaction_id: '../a' }), RequestValidationError)
   await assert.rejects(sharing.get({ ...key, sub_mchid: 'INVALID' }), RequestValidationError)
   assert.equal(sends, 0)
 })

@@ -37,7 +37,7 @@ export async function startX402Payment(
   if (!(await reserve(structuredClone(saved)))) throw new Error('请核对授权与已有订单')
   const { native, skill_info, product_id } = saved
   const expires_at = deadline(native.time_expire)
-  const { code_url } = await merchant.transactions.native.prepay(native)
+  const { code_url } = await merchant.transaction.native(native)
   // 只使用验签后的原始下单结果。链接不得从对话或前端获取，也不自行拼接或截断。
   const result = await developer.preorder({
     payment_required: {
@@ -61,7 +61,7 @@ export async function checkX402Payment(merchant: WeChatPay, order: X402Order) {
     out_trade_no,
     amount: { total },
   } = order.native
-  const row = await merchant.transactions.get({ out_trade_no })
+  const row = await merchant.transactions({ out_trade_no })
   if (row.trade_state !== 'SUCCESS') return
   if (
     row.trade_type !== 'NATIVE' ||

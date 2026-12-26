@@ -2,51 +2,42 @@
 import type { Operation } from '../core/operation.js'
 import type * as Types from './models.js'
 export interface RequestMap {
-  'transactions.get': {
+  transactions: {
     params: Types.TransactionGetParams
     result: Types.Transaction | Types.TransactionById
   }
   'transactions.close': { params: Types.TransactionCloseParams; result: void }
-  'transactions.native.prepay': {
-    params: Types.NativePrepayParams
-    result: Types.NativePrepayResponse
-  }
-  'transactions.jsapi.prepay': {
-    params: Types.JsapiPrepayParams
-    result: Types.JsapiPrepayResponse
-  }
-  'transactions.app.prepay': { params: Types.AppPrepayParams; result: Types.AppPrepayResponse }
-  'transactions.h5.prepay': { params: Types.H5PrepayParams; result: Types.H5PrepayResponse }
+  'transaction.native': { params: Types.NativePrepayParams; result: Types.NativePrepayResponse }
+  'transaction.jsapi': { params: Types.JsapiPrepayParams; result: Types.JsapiPrepayResponse }
+  'transaction.app': { params: Types.AppPrepayParams; result: Types.AppPrepayResponse }
+  'transaction.h5': { params: Types.H5PrepayParams; result: Types.H5PrepayResponse }
   'refunds.create': { params: Types.RefundCreateParams; result: Types.Refund }
   'refunds.get': { params: Types.RefundGetParams; result: Types.Refund }
-  'refunds.applyAbnormal': { params: Types.AbnormalRefundParams; result: Types.Refund }
-  'combineTransactions.jsapi.prepay': {
+  'refunds.applyAbnormalRefund': { params: Types.AbnormalRefundParams; result: Types.Refund }
+  'combineTransaction.jsapi': {
     params: Types.CombineJsapiPrepayParams
     result: Types.JsapiPrepayResponse
   }
-  'combineTransactions.app.prepay': {
+  'combineTransaction.app': {
     params: Types.CombineAppPrepayParams
     result: Types.AppPrepayResponse
   }
-  'combineTransactions.native.prepay': {
+  'combineTransaction.native': {
     params: Types.CombineNativePrepayParams
     result: Types.NativePrepayResponse
   }
-  'combineTransactions.h5.prepay': {
-    params: Types.CombineH5PrepayParams
-    result: Types.H5PrepayResponse
-  }
-  'combineTransactions.get': {
+  'combineTransaction.h5': { params: Types.CombineH5PrepayParams; result: Types.H5PrepayResponse }
+  combineTransactions: {
     params: Types.CombineTransactionGetParams
     result: Types.CombineTransaction
   }
   'combineTransactions.close': { params: Types.CombineTransactionCloseParams; result: void }
-  'bills.trade': { params: Types.TradeBillParams; result: Types.Bill }
-  'bills.fundFlow': { params: Types.FundFlowBillParams; result: Types.Bill }
+  'bills.tradeBill': { params: Types.TradeBillParams; result: Types.Bill }
+  'bills.fundFlowBill': { params: Types.FundFlowBillParams; result: Types.Bill }
   'bills.profitSharing': { params: Types.ProfitSharingBillParams; result: Types.ProfitSharingBill }
   'security.echo': { params: Types.SecurityEchoParams; result: Types.SecurityEcho }
   'certificates.list': { params: Types.CertificateListParams; result: Types.PlatformCertificates }
-  'profitSharing.remaining': {
+  'profitSharing.amounts': {
     params: Types.ProfitSharingRemainingParams
     result: Types.ProfitSharingRemaining
   }
@@ -78,7 +69,7 @@ export interface RequestMap {
   'transfers.get': { params: Types.TransferGetParams; result: Types.Transfer }
   'transfers.create': { params: Types.TransferCreateParams; result: Types.TransferCreateResponse }
   'transfers.cancel': { params: Types.TransferCancelParams; result: Types.TransferCancelResponse }
-  'transfers.createWithAuthorization': {
+  'transfers.preTransferWithAuthorization': {
     params: Types.TransferCreateWithAuthorizationParams
     result: Types.TransferCreateWithAuthorizationResponse
   }
@@ -94,7 +85,7 @@ export interface RequestMap {
     params: Types.TransferAuthorizationCloseParams
     result: Types.ClosedTransferAuthorization
   }
-  'transfers.createAuthorized': {
+  'transfers.transfer': {
     params: Types.TransferCreateAuthorizedParams
     result: Types.AuthorizedTransfer
   }
@@ -105,7 +96,10 @@ export interface RequestMap {
   'transfers.receipts.get': { params: Types.TransferReceiptParams; result: Types.TransferReceipt }
   'complaints.list': { params: Types.ComplaintListParams; result: Types.ComplaintList }
   'complaints.get': { params: Types.ComplaintGetParams; result: Types.Complaint }
-  'complaints.history': { params: Types.ComplaintHistoryParams; result: Types.ComplaintHistory }
+  'complaints.negotiationHistorys': {
+    params: Types.ComplaintHistoryParams
+    result: Types.ComplaintHistory
+  }
   'complaints.notifications.create': {
     params: Types.ComplaintNotificationAddressParams
     result: Types.ComplaintNotificationAddress
@@ -122,13 +116,13 @@ export interface RequestMap {
     params: Types.ComplaintNotificationEmptyParams
     result: void
   }
-  'complaints.respond': { params: Types.ComplaintRespondParams; result: void }
+  'complaints.response': { params: Types.ComplaintRespondParams; result: void }
   'complaints.complete': { params: Types.ComplaintCompleteParams; result: void }
   'complaints.updateRefundProgress': {
     params: Types.ComplaintUpdateRefundProgressParams
     result: void
   }
-  'complaints.respondImmediate': {
+  'complaints.responseImmediateService': {
     params: Types.ComplaintRespondImmediateParams
     result: Types.ComplaintImmediateResponse
   }
@@ -181,9 +175,12 @@ export interface RequestMap {
     params: Types.FavorCallbackSetParams
     result: Types.FavorCallbackUpdated
   }
-  'marketing.favor.flows.use': { params: Types.FavorFlowParams; result: Types.FavorFlow }
-  'marketing.favor.flows.refund': { params: Types.FavorFlowParams; result: Types.FavorFlow }
-  'marketing.media.upload': { params: Types.MarketingImageParams; result: Types.MarketingImage }
+  'marketing.favor.flows.useFlow': { params: Types.FavorFlowParams; result: Types.FavorFlow }
+  'marketing.favor.flows.refundFlow': { params: Types.FavorFlowParams; result: Types.FavorFlow }
+  'marketing.media.imageUpload': {
+    params: Types.MarketingImageParams
+    result: Types.MarketingImage
+  }
   'marketing.partnerships.build': {
     params: Types.MarketingPartnershipBuildParams
     result: Types.MarketingPartnership
@@ -331,50 +328,47 @@ export interface RequestMap {
     params: Types.LegacyBatchDetailReceiptParams
     result: Types.LegacyDetailReceipt
   }
-  'partner.transactions.app.prepay': {
+  'partner.transaction.app': {
     params: Types.PartnerAppPrepayParams
     result: Types.AppPrepayResponse
   }
-  'partner.transactions.h5.prepay': {
-    params: Types.PartnerH5PrepayParams
-    result: Types.H5PrepayResponse
+  'partner.transaction.h5': { params: Types.PartnerH5PrepayParams; result: Types.H5PrepayResponse }
+  'partner.transaction.native': {
+    params: Types.PartnerNativePrepayParams
+    result: Types.NativePrepayResponse
   }
-  'partner.transactions.get': {
+  'partner.transaction.jsapi': {
+    params: Types.PartnerJsapiPrepayParams
+    result: Types.JsapiPrepayResponse
+  }
+  'partner.transactions': {
     params: Types.PartnerTransactionGetParams
     result: Types.PartnerTransaction | Types.PartnerTransactionById
   }
   'partner.transactions.close': { params: Types.PartnerTransactionCloseParams; result: void }
-  'partner.transactions.native.prepay': {
-    params: Types.PartnerNativePrepayParams
-    result: Types.NativePrepayResponse
-  }
-  'partner.transactions.jsapi.prepay': {
-    params: Types.PartnerJsapiPrepayParams
-    result: Types.JsapiPrepayResponse
-  }
   'partner.refunds.create': { params: Types.PartnerRefundCreateParams; result: Types.Refund }
   'partner.refunds.get': { params: Types.PartnerRefundGetParams; result: Types.Refund }
-  'partner.refunds.applyAbnormal': {
+  'partner.refunds.applyAbnormalRefund': {
     params: Types.PartnerAbnormalRefundParams
     result: Types.Refund
   }
-  'partner.combineTransactions.jsapi.prepay': {
+  'partner.combineTransaction.jsapi': {
     params: Types.PartnerCombineJsapiPrepayParams
     result: Types.JsapiPrepayResponse
   }
-  'partner.combineTransactions.app.prepay': {
+  'partner.combineTransaction.app': {
     params: Types.PartnerCombineAppPrepayParams
     result: Types.AppPrepayResponse
   }
-  'partner.combineTransactions.native.prepay': {
+  'partner.combineTransaction.native': {
     params: Types.PartnerCombineNativePrepayParams
     result: Types.NativePrepayResponse
   }
-  'partner.combineTransactions.h5.prepay': {
+  'partner.combineTransaction.h5': {
     params: Types.PartnerCombineH5PrepayParams
     result: Types.H5PrepayResponse
   }
-  'partner.combineTransactions.get': {
+  'partner.combineTransactions': {
     params: Types.CombineTransactionGetParams
     result: Types.PartnerCombineTransaction
   }
@@ -382,9 +376,9 @@ export interface RequestMap {
     params: Types.PartnerCombineTransactionCloseParams
     result: void
   }
-  'partner.bills.trade': { params: Types.PartnerTradeBillParams; result: Types.Bill }
-  'partner.bills.fundFlow': { params: Types.FundFlowBillParams; result: Types.Bill }
-  'partner.bills.subMerchantFundFlow': {
+  'partner.bills.tradeBill': { params: Types.PartnerTradeBillParams; result: Types.Bill }
+  'partner.bills.fundFlowBill': { params: Types.FundFlowBillParams; result: Types.Bill }
+  'partner.bills.subMerchantFundFlowBill': {
     params: Types.SubMerchantFundFlowBillParams
     result: Types.SubMerchantBill
   }
@@ -397,11 +391,11 @@ export interface RequestMap {
     params: Types.CertificateListParams
     result: Types.PlatformCertificates
   }
-  'partner.profitSharing.remaining': {
+  'partner.profitSharing.amounts': {
     params: Types.ProfitSharingRemainingParams
     result: Types.ProfitSharingRemaining
   }
-  'partner.profitSharing.maxRatio': {
+  'partner.profitSharing.merchantConfigs': {
     params: Types.ProfitSharingMaxRatioParams
     result: Types.ProfitSharingMaxRatio
   }
@@ -434,7 +428,7 @@ export interface RequestMap {
     result: Types.PartnerProfitSharingReturn
   }
   'partner.media.upload': { params: Types.PartnerMediaUploadParams; result: Types.PartnerMedia }
-  'partner.media.uploadVideo': {
+  'partner.media.videoUpload': {
     params: Types.PartnerMediaUploadParams
     result: Types.PartnerMedia
   }
@@ -454,7 +448,7 @@ export interface RequestMap {
     params: Types.SubApplicationGetParams
     result: Types.SubApplication
   }
-  'partner.subMerchants.settlement.modify': {
+  'partner.subMerchants.settlement.modifySettlement': {
     params: Types.SubSettlementModifyParams
     result: Types.SubSettlementModifyResponse
   }
@@ -470,15 +464,15 @@ export interface RequestMap {
     params: Types.SubMerchantLimitationsParams
     result: Types.SubMerchantLimitations
   }
-  'partner.banks.personal': { params: Types.BankListParams; result: Types.BankList }
-  'partner.banks.corporate': { params: Types.BankListParams; result: Types.BankList }
+  'partner.banks.personalBanking': { params: Types.BankListParams; result: Types.BankList }
+  'partner.banks.corporateBanking': { params: Types.BankListParams; result: Types.BankList }
   'partner.banks.branches': { params: Types.BankBranchListParams; result: Types.BankBranchList }
   'partner.complaints.list': {
     params: Types.ComplaintListParams
     result: Types.PartnerComplaintList
   }
   'partner.complaints.get': { params: Types.ComplaintGetParams; result: Types.PartnerComplaint }
-  'partner.complaints.history': {
+  'partner.complaints.negotiationHistorys': {
     params: Types.ComplaintHistoryParams
     result: Types.ComplaintHistory
   }
@@ -498,13 +492,13 @@ export interface RequestMap {
     params: Types.ComplaintNotificationEmptyParams
     result: void
   }
-  'partner.complaints.respond': { params: Types.ComplaintRespondParams; result: void }
+  'partner.complaints.response': { params: Types.ComplaintRespondParams; result: void }
   'partner.complaints.complete': { params: Types.ComplaintCompleteParams; result: void }
   'partner.complaints.updateRefundProgress': {
     params: Types.ComplaintUpdateRefundProgressParams
     result: void
   }
-  'partner.complaints.respondImmediate': {
+  'partner.complaints.responseImmediateService': {
     params: Types.ComplaintRespondImmediateParams
     result: Types.ComplaintImmediateResponse
   }
@@ -528,7 +522,7 @@ export interface RequestMap {
     params: Types.EcommerceApplicationRevokeParams
     result: Types.EcommerceApplicationRevoked
   }
-  'partner.ecommerce.cancellations.validate': {
+  'partner.ecommerce.cancellations.validateCancel': {
     params: Types.EcommerceCancellationValidateParams
     result: Types.EcommerceCancellationEligibility
   }
@@ -572,11 +566,11 @@ export interface RequestMap {
     params: Types.EcommerceSharingReturnGetParams
     result: Types.EcommerceSharingReturn
   }
-  'partner.ecommerce.profitSharing.unfreeze': {
+  'partner.ecommerce.profitSharing.finishOrder': {
     params: Types.EcommerceSharingUnfreezeParams
     result: Types.EcommerceSharingUnfrozen
   }
-  'partner.ecommerce.profitSharing.remaining': {
+  'partner.ecommerce.profitSharing.amounts': {
     params: Types.EcommerceSharingRemainingParams
     result: Types.EcommerceSharingRemaining
   }
@@ -600,7 +594,7 @@ export interface RequestMap {
     params: Types.EcommerceSubsidyCancelParams
     result: Types.EcommerceSubsidyCanceled
   }
-  'partner.ecommerce.refunds.create': {
+  'partner.ecommerce.refunds.apply': {
     params: Types.EcommerceRefundCreateParams
     result: Types.EcommerceRefundCreated
   }
@@ -616,7 +610,7 @@ export interface RequestMap {
     params: Types.EcommerceRefundAdvanceParams
     result: Types.EcommerceRefundAdvanceReturn
   }
-  'partner.ecommerce.refunds.applyAbnormal': {
+  'partner.ecommerce.refunds.applyAbnormalRefund': {
     params: Types.EcommerceRefundAbnormalParams
     result: Types.EcommerceRefund
   }
@@ -624,7 +618,7 @@ export interface RequestMap {
     params: Types.EcommerceBalanceGetParams
     result: Types.EcommerceBalance
   }
-  'partner.ecommerce.balances.dayEnd': {
+  'partner.ecommerce.balances.dayEndBalance': {
     params: Types.EcommerceBalanceDayEndParams
     result: Types.EcommerceBalance
   }
@@ -632,7 +626,7 @@ export interface RequestMap {
     params: Types.EcommerceBalanceSubMerchantGetParams
     result: Types.EcommerceSubMerchantBalance
   }
-  'partner.ecommerce.balances.subMerchants.dayEnd': {
+  'partner.ecommerce.balances.subMerchants.endDayBalance': {
     params: Types.EcommerceBalanceSubMerchantDayEndParams
     result: Types.EcommerceSubMerchantDayEndBalance
   }
@@ -672,13 +666,13 @@ export interface RequestMap {
     params: Types.EcommerceExchangeBillParams
     result: Types.Bill
   }
-  'partner.ecommerce.bills.trade': { params: Types.PartnerTradeBillParams; result: Types.Bill }
+  'partner.ecommerce.bills.tradeBill': { params: Types.PartnerTradeBillParams; result: Types.Bill }
   'partner.ecommerce.bills.fundFlow': { params: Types.FundFlowBillParams; result: Types.Bill }
   'partner.ecommerce.bills.profitSharing': {
     params: Types.PartnerProfitSharingBillParams
     result: Types.ProfitSharingBill
   }
-  'partner.ecommerce.overseas.remaining': {
+  'partner.ecommerce.overseas.availableAbroadAmounts': {
     params: Types.EcommerceOverseasRemainingParams
     result: Types.EcommerceOverseasRemaining
   }
@@ -710,23 +704,23 @@ export interface RequestMap {
     params: Types.LegacyCancellationWithdrawalGetParams
     result: Types.LegacyCancellationWithdrawal
   }
-  'partner.ecommerce.transactions.jsapi.prepay': {
+  'partner.ecommerce.transaction.jsapi': {
     params: Types.EcommerceJsapiPrepayParams
     result: Types.JsapiPrepayResponse
   }
-  'partner.ecommerce.transactions.app.prepay': {
+  'partner.ecommerce.transaction.app': {
     params: Types.EcommerceAppPrepayParams
     result: Types.AppPrepayResponse
   }
-  'partner.ecommerce.transactions.h5.prepay': {
+  'partner.ecommerce.transaction.h5': {
     params: Types.EcommerceH5PrepayParams
     result: Types.H5PrepayResponse
   }
-  'partner.ecommerce.transactions.native.prepay': {
+  'partner.ecommerce.transaction.native': {
     params: Types.EcommerceNativePrepayParams
     result: Types.NativePrepayResponse
   }
-  'partner.ecommerce.transactions.get': {
+  'partner.ecommerce.transactions': {
     params: Types.PartnerTransactionGetParams
     result: Types.PartnerTransactionById | Types.PartnerTransaction
   }
@@ -734,23 +728,23 @@ export interface RequestMap {
     params: Types.PartnerTransactionCloseParams
     result: void
   }
-  'partner.ecommerce.combineTransactions.jsapi.prepay': {
+  'partner.ecommerce.combineTransaction.jsapi': {
     params: Types.EcommerceCombineJsapiPrepayParams
     result: Types.JsapiPrepayResponse
   }
-  'partner.ecommerce.combineTransactions.app.prepay': {
+  'partner.ecommerce.combineTransaction.app': {
     params: Types.EcommerceCombineAppPrepayParams
     result: Types.AppPrepayResponse
   }
-  'partner.ecommerce.combineTransactions.h5.prepay': {
+  'partner.ecommerce.combineTransaction.h5': {
     params: Types.EcommerceCombineH5PrepayParams
     result: Types.H5PrepayResponse
   }
-  'partner.ecommerce.combineTransactions.native.prepay': {
+  'partner.ecommerce.combineTransaction.native': {
     params: Types.EcommerceCombineNativePrepayParams
     result: Types.NativePrepayResponse
   }
-  'partner.ecommerce.combineTransactions.get': {
+  'partner.ecommerce.combineTransactions': {
     params: Types.CombineTransactionGetParams
     result: Types.PartnerEcommerceCombineTransaction
   }
@@ -807,9 +801,15 @@ export interface RequestMap {
     params: Types.FavorCallbackSetParams
     result: Types.FavorCallbackUpdated
   }
-  'partner.marketing.favor.flows.use': { params: Types.FavorFlowParams; result: Types.FavorFlow }
-  'partner.marketing.favor.flows.refund': { params: Types.FavorFlowParams; result: Types.FavorFlow }
-  'partner.marketing.media.upload': {
+  'partner.marketing.favor.flows.useFlow': {
+    params: Types.FavorFlowParams
+    result: Types.FavorFlow
+  }
+  'partner.marketing.favor.flows.refundFlow': {
+    params: Types.FavorFlowParams
+    result: Types.FavorFlow
+  }
+  'partner.marketing.media.imageUpload': {
     params: Types.MarketingImageParams
     result: Types.MarketingImage
   }
@@ -837,20 +837,26 @@ export interface RequestMap {
     params: Types.PartnerMemberCardRightsParams
     result: void
   }
-  'partner.marketing.goldPlan.change': {
+  'partner.marketing.goldPlan.changeGoldPlanStatus': {
     params: Types.GoldPlanChangeParams
     result: Types.GoldPlanMerchant
   }
-  'partner.marketing.goldPlan.changeReceipt': {
+  'partner.marketing.goldPlan.changeCustomPageStatus': {
     params: Types.GoldPlanReceiptParams
     result: Types.GoldPlanMerchant
   }
-  'partner.marketing.goldPlan.setIndustryFilters': {
+  'partner.marketing.goldPlan.setAdvertisingIndustryFilter': {
     params: Types.GoldPlanFilterParams
     result: void
   }
-  'partner.marketing.goldPlan.openAds': { params: Types.GoldPlanOpenAdsParams; result: void }
-  'partner.marketing.goldPlan.closeAds': { params: Types.GoldPlanCloseAdsParams; result: void }
+  'partner.marketing.goldPlan.openAdvertisingShow': {
+    params: Types.GoldPlanOpenAdsParams
+    result: void
+  }
+  'partner.marketing.goldPlan.closeAdvertisingShow': {
+    params: Types.GoldPlanCloseAdsParams
+    result: void
+  }
   'partner.marketing.deliveryPlans.create': {
     params: Types.DeliveryPlanCreateParams
     result: Types.DeliveryPlanResult
@@ -871,7 +877,7 @@ export interface RequestMap {
     params: Types.DeliveryPlanCallbackParams
     result: Types.DeliveryPlanCallback
   }
-  'partner.marketing.productCoupons.media.upload': {
+  'partner.marketing.productCoupons.media.uploadImage': {
     params: Types.ProductCouponUploadParams
     result: Types.ProductCouponImage
   }
@@ -935,7 +941,7 @@ export interface RequestMap {
     params: Types.ProductStockStoresParams
     result: Types.ProductStockStoreResult
   }
-  'partner.marketing.productCoupons.stocks.listStores': {
+  'partner.marketing.productCoupons.stocks.associatedStores': {
     params: Types.ProductStockStoreListParams
     result: Types.ProductStockStorePage
   }
@@ -943,7 +949,7 @@ export interface RequestMap {
     params: Types.ProductStockStoresParams
     result: Types.ProductStockStoreResult
   }
-  'partner.marketing.productCoupons.stocks.uploadCodes': {
+  'partner.marketing.productCoupons.stocks.uploadCouponCodes': {
     params: Types.ProductStockUploadCodesParams
     result: Types.ProductStockCodeResult
   }
@@ -975,7 +981,7 @@ export interface RequestMap {
     params: Types.ProductUserConfirmParams
     result: Types.ProductUserConfirmed
   }
-  'partner.marketing.productCoupons.users.preSend': {
+  'partner.marketing.productCoupons.users.preSendCoupon': {
     params: Types.ProductUserPreSendParams
     result: Types.ProductUserPreSendToken
   }
@@ -1003,7 +1009,7 @@ export interface RequestMap {
     params: Types.ProductUserBundleSendParams
     result: Types.ProductUserBundle
   }
-  'partner.marketing.productCoupons.userBundles.preSend': {
+  'partner.marketing.productCoupons.userBundles.preSendCouponBundle': {
     params: Types.ProductUserBundlePreSendParams
     result: Types.ProductUserPreSendToken
   }
@@ -1074,7 +1080,7 @@ export interface RequestMap {
     params: Types.BrandApplicationGetParams
     result: Types.BrandApplication
   }
-  'partner.brand.applications.cancel': {
+  'partner.brand.applications.cancelApplyment': {
     params: Types.BrandApplicationCancelParams
     result: Types.BrandApplicationReceipt
   }
@@ -1086,7 +1092,7 @@ export interface RequestMap {
     params: Types.BrandCardPublishParams
     result: Types.BrandCardPublication
   }
-  'partner.brand.cards.cancel': {
+  'partner.brand.cards.cancelApplyment': {
     params: Types.BrandCardLookupParams
     result: Types.BrandCardCancellation
   }
@@ -1094,7 +1100,7 @@ export interface RequestMap {
     params: Types.BrandCardLookupParams
     result: Types.BrandCardConfiguration
   }
-  'partner.brand.cards.preview': {
+  'partner.brand.cards.previewUrl': {
     params: Types.BrandCardLookupParams
     result: Types.BrandCardPreview
   }
@@ -1102,11 +1108,11 @@ export interface RequestMap {
     params: Types.BrandCardLinkCreateParams
     result: Types.BrandCardLinkCreated
   }
-  'partner.brand.cards.links.unbind': {
+  'partner.brand.cards.links.unbindCardLink': {
     params: Types.BrandCardLinkUnbindParams
     result: Types.BrandCardLinkUnbound
   }
-  'partner.brand.cards.links.cancel': {
+  'partner.brand.cards.links.cancelApplyment': {
     params: Types.BrandCardLinkGetParams
     result: Types.BrandCardLinkCanceled
   }
@@ -1145,15 +1151,15 @@ export interface RequestMap {
     params: Types.BrandSharingReturnGetParams
     result: Types.BrandSharingReturn
   }
-  'partner.brand.profitSharing.unfreeze': {
+  'partner.brand.profitSharing.finishOrder': {
     params: Types.BrandSharingUnfreezeParams
     result: Types.BrandSharingUnfrozen
   }
-  'partner.brand.profitSharing.remaining': {
+  'partner.brand.profitSharing.amounts': {
     params: Types.BrandSharingRemainingParams
     result: Types.BrandSharingRemaining
   }
-  'partner.brand.profitSharing.maxRatio': {
+  'partner.brand.profitSharing.brandConfigs': {
     params: Types.BrandSharingRatioParams
     result: Types.BrandSharingRatio
   }
@@ -1332,11 +1338,11 @@ export interface RequestMap {
     params: Types.ParkingReminderExtPaymentParams
     result: Types.ParkingReminderAccepted
   }
-  'partner.parking.reminders.getLot': {
+  'partner.parking.reminders.parkingLot': {
     params: Types.ParkingReminderLotGetParams
     result: Types.ParkingReminderLotDetail
   }
-  'partner.parking.reminders.queryFee': {
+  'partner.parking.reminders.parkingFee': {
     params: Types.ParkingReminderFeeParams
     result: Types.ParkingReminderFee
   }
@@ -1369,7 +1375,7 @@ export interface RequestMap {
     params: Types.InvoiceMerchantStatusParams
     result: Types.InvoiceMerchantStatus
   }
-  'partner.invoice.merchants.configure': {
+  'partner.invoice.merchants.developmentConfig': {
     params: Types.InvoiceConfigureParams
     result: Types.InvoiceConfiguration
   }
@@ -1377,7 +1383,7 @@ export interface RequestMap {
     params: Types.InvoiceTemplateCreateParams
     result: Types.InvoiceTemplate
   }
-  'partner.invoice.titles.getUrl': {
+  'partner.invoice.titles.titleUrl': {
     params: Types.InvoiceTitleUrlParams
     result: Types.InvoiceTitleUrl
   }
@@ -1386,7 +1392,7 @@ export interface RequestMap {
     params: Types.InvoiceIssueGeneralParams
     result: void
   }
-  'partner.invoice.applications.issueRealEstateLeasing': {
+  'partner.invoice.applications.realEstateLeasing': {
     params: Types.InvoiceIssueRealEstateLeasingParams
     result: void
   }
@@ -1403,9 +1409,9 @@ export interface RequestMap {
     params: Types.InvoiceApplicationGetParams
     result: Types.InvoiceApplication
   }
-  'partner.invoice.applications.insert': { params: Types.InvoiceInsertParams; result: void }
+  'partner.invoice.applications.insertCards': { params: Types.InvoiceInsertParams; result: void }
   'partner.invoice.files.get': { params: Types.InvoiceFilesGetParams; result: Types.InvoiceFiles }
-  'partner.invoice.files.upload': {
+  'partner.invoice.files.uploadFapiaoFile': {
     params: Types.InvoiceFileUploadParams
     result: Types.InvoiceFileUpload
   }
@@ -1437,7 +1443,7 @@ export interface RequestMap {
 export const operations: readonly Operation[] = [
   {
     id: 'v3.transactions.getByOutTradeNo',
-    name: 'transactions.get',
+    name: 'transactions',
     title: '按商户订单号查单',
     role: 'merchant',
     method: 'GET',
@@ -1455,7 +1461,7 @@ export const operations: readonly Operation[] = [
   },
   {
     id: 'v3.transactions.getByTransactionId',
-    name: 'transactions.get',
+    name: 'transactions',
     title: '按微信支付订单号查单',
     role: 'merchant',
     method: 'GET',
@@ -1490,8 +1496,8 @@ export const operations: readonly Operation[] = [
     url: 'https://pay.wechatpay.cn/doc/v3/merchant/4012791860',
   },
   {
-    id: 'v3.transactions.native.prepay',
-    name: 'transactions.native.prepay',
+    id: 'v3.transaction.native',
+    name: 'transaction.native',
     title: 'Native 下单，获取二维码链接',
     role: 'merchant',
     method: 'POST',
@@ -1508,8 +1514,8 @@ export const operations: readonly Operation[] = [
     url: 'https://pay.wechatpay.cn/doc/v3/merchant/4012791877',
   },
   {
-    id: 'v3.transactions.jsapi.prepay',
-    name: 'transactions.jsapi.prepay',
+    id: 'v3.transaction.jsapi',
+    name: 'transaction.jsapi',
     title: 'JSAPI 或小程序下单，获取预支付标识',
     role: 'merchant',
     method: 'POST',
@@ -1563,8 +1569,8 @@ export const operations: readonly Operation[] = [
     url: 'https://pay.wechatpay.cn/doc/v3/merchant/4012791863',
   },
   {
-    id: 'v3.transactions.app.prepay',
-    name: 'transactions.app.prepay',
+    id: 'v3.transaction.app',
+    name: 'transaction.app',
     title: 'APP 下单，获取预支付标识',
     role: 'merchant',
     method: 'POST',
@@ -1581,8 +1587,8 @@ export const operations: readonly Operation[] = [
     url: 'https://pay.weixin.qq.com/doc/v3/merchant/4013070347.md',
   },
   {
-    id: 'v3.transactions.h5.prepay',
-    name: 'transactions.h5.prepay',
+    id: 'v3.transaction.h5',
+    name: 'transaction.h5',
     title: 'H5 下单，获取收银台跳转链接',
     role: 'merchant',
     method: 'POST',
@@ -1599,8 +1605,8 @@ export const operations: readonly Operation[] = [
     url: 'https://pay.weixin.qq.com/doc/v3/merchant/4012791834.md',
   },
   {
-    id: 'v3.partner.transactions.app.prepay',
-    name: 'partner.transactions.app.prepay',
+    id: 'v3.partner.transaction.app',
+    name: 'partner.transaction.app',
     title: 'APP 下单，获取预支付标识',
     role: 'partner',
     partnerTypes: ['service_provider'],
@@ -1618,8 +1624,8 @@ export const operations: readonly Operation[] = [
     url: 'https://pay.weixin.qq.com/doc/v3/partner/4013080231.md',
   },
   {
-    id: 'v3.partner.transactions.h5.prepay',
-    name: 'partner.transactions.h5.prepay',
+    id: 'v3.partner.transaction.h5',
+    name: 'partner.transaction.h5',
     title: 'H5 下单，获取收银台跳转链接',
     role: 'partner',
     partnerTypes: ['service_provider'],
@@ -1638,7 +1644,7 @@ export const operations: readonly Operation[] = [
   },
   {
     id: 'v3.partner.transactions.getByOutTradeNo',
-    name: 'partner.transactions.get',
+    name: 'partner.transactions',
     title: '按商户订单号查单',
     role: 'partner',
     partnerTypes: ['service_provider', 'platform'],
@@ -1657,7 +1663,7 @@ export const operations: readonly Operation[] = [
   },
   {
     id: 'v3.partner.transactions.getByTransactionId',
-    name: 'partner.transactions.get',
+    name: 'partner.transactions',
     title: '按微信支付订单号查单',
     role: 'partner',
     partnerTypes: ['service_provider', 'platform'],
@@ -1694,8 +1700,8 @@ export const operations: readonly Operation[] = [
     url: 'https://pay.wechatpay.cn/doc/v3/partner/4012739019',
   },
   {
-    id: 'v3.partner.transactions.native.prepay',
-    name: 'partner.transactions.native.prepay',
+    id: 'v3.partner.transaction.native',
+    name: 'partner.transaction.native',
     title: 'Native 下单，获取二维码链接',
     role: 'partner',
     partnerTypes: ['service_provider'],
@@ -1713,8 +1719,8 @@ export const operations: readonly Operation[] = [
     url: 'https://pay.wechatpay.cn/doc/v3/partner/4012738659',
   },
   {
-    id: 'v3.partner.transactions.jsapi.prepay',
-    name: 'partner.transactions.jsapi.prepay',
+    id: 'v3.partner.transaction.jsapi',
+    name: 'partner.transaction.jsapi',
     title: 'JSAPI 或小程序下单，获取预支付标识',
     role: 'partner',
     partnerTypes: ['service_provider'],
@@ -1771,8 +1777,8 @@ export const operations: readonly Operation[] = [
     url: 'https://pay.wechatpay.cn/doc/v3/partner/4012739043',
   },
   {
-    id: 'v3.combineTransactions.jsapi.prepay',
-    name: 'combineTransactions.jsapi.prepay',
+    id: 'v3.combineTransaction.jsapi',
+    name: 'combineTransaction.jsapi',
     title: 'JSAPI 或小程序合单下单',
     role: 'merchant',
     method: 'POST',
@@ -1790,8 +1796,8 @@ export const operations: readonly Operation[] = [
     miniapp: 'https://pay.weixin.qq.com/doc/v3/merchant/4012556931.md',
   },
   {
-    id: 'v3.combineTransactions.app.prepay',
-    name: 'combineTransactions.app.prepay',
+    id: 'v3.combineTransaction.app',
+    name: 'combineTransaction.app',
     title: 'APP 合单下单',
     role: 'merchant',
     method: 'POST',
@@ -1808,8 +1814,8 @@ export const operations: readonly Operation[] = [
     url: 'https://pay.weixin.qq.com/doc/v3/merchant/4012556944.md',
   },
   {
-    id: 'v3.combineTransactions.native.prepay',
-    name: 'combineTransactions.native.prepay',
+    id: 'v3.combineTransaction.native',
+    name: 'combineTransaction.native',
     title: 'Native 合单下单',
     role: 'merchant',
     method: 'POST',
@@ -1826,8 +1832,8 @@ export const operations: readonly Operation[] = [
     url: 'https://pay.weixin.qq.com/doc/v3/merchant/4012556982.md',
   },
   {
-    id: 'v3.combineTransactions.h5.prepay',
-    name: 'combineTransactions.h5.prepay',
+    id: 'v3.combineTransaction.h5',
+    name: 'combineTransaction.h5',
     title: 'H5 合单下单',
     role: 'merchant',
     method: 'POST',
@@ -1845,7 +1851,7 @@ export const operations: readonly Operation[] = [
   },
   {
     id: 'v3.combineTransactions.get',
-    name: 'combineTransactions.get',
+    name: 'combineTransactions',
     title: '按合单商户订单号查询合单',
     role: 'merchant',
     method: 'GET',
@@ -1880,8 +1886,8 @@ export const operations: readonly Operation[] = [
     url: 'https://pay.weixin.qq.com/doc/v3/merchant/4013421225.md',
   },
   {
-    id: 'v3.partner.combineTransactions.jsapi.prepay',
-    name: 'partner.combineTransactions.jsapi.prepay',
+    id: 'v3.partner.combineTransaction.jsapi',
+    name: 'partner.combineTransaction.jsapi',
     title: 'JSAPI 或小程序合单下单',
     role: 'partner',
     partnerTypes: ['service_provider'],
@@ -1900,8 +1906,8 @@ export const operations: readonly Operation[] = [
     miniapp: 'https://pay.weixin.qq.com/doc/v3/partner/4012758246.md',
   },
   {
-    id: 'v3.partner.combineTransactions.app.prepay',
-    name: 'partner.combineTransactions.app.prepay',
+    id: 'v3.partner.combineTransaction.app',
+    name: 'partner.combineTransaction.app',
     title: 'APP 合单下单',
     role: 'partner',
     partnerTypes: ['service_provider'],
@@ -1919,8 +1925,8 @@ export const operations: readonly Operation[] = [
     url: 'https://pay.weixin.qq.com/doc/v3/partner/4012758021.md',
   },
   {
-    id: 'v3.partner.combineTransactions.native.prepay',
-    name: 'partner.combineTransactions.native.prepay',
+    id: 'v3.partner.combineTransaction.native',
+    name: 'partner.combineTransaction.native',
     title: 'Native 合单下单',
     role: 'partner',
     partnerTypes: ['service_provider'],
@@ -1938,8 +1944,8 @@ export const operations: readonly Operation[] = [
     url: 'https://pay.weixin.qq.com/doc/v3/partner/4012758240.md',
   },
   {
-    id: 'v3.partner.combineTransactions.h5.prepay',
-    name: 'partner.combineTransactions.h5.prepay',
+    id: 'v3.partner.combineTransaction.h5',
+    name: 'partner.combineTransaction.h5',
     title: 'H5 合单下单',
     role: 'partner',
     partnerTypes: ['service_provider'],
@@ -1958,7 +1964,7 @@ export const operations: readonly Operation[] = [
   },
   {
     id: 'v3.partner.combineTransactions.get',
-    name: 'partner.combineTransactions.get',
+    name: 'partner.combineTransactions',
     title: '按合单商户订单号查询合单',
     role: 'partner',
     partnerTypes: ['service_provider'],
@@ -1996,7 +2002,7 @@ export const operations: readonly Operation[] = [
   },
   {
     id: 'v3.bills.trade',
-    name: 'bills.trade',
+    name: 'bills.tradeBill',
     title: '申请交易账单',
     role: 'merchant',
     method: 'GET',
@@ -2014,7 +2020,7 @@ export const operations: readonly Operation[] = [
   },
   {
     id: 'v3.bills.fundFlow',
-    name: 'bills.fundFlow',
+    name: 'bills.fundFlowBill',
     title: '申请资金账单',
     role: 'merchant',
     method: 'GET',
@@ -2032,7 +2038,7 @@ export const operations: readonly Operation[] = [
   },
   {
     id: 'v3.partner.bills.trade',
-    name: 'partner.bills.trade',
+    name: 'partner.bills.tradeBill',
     title: '申请全部或指定子商户的交易账单',
     role: 'partner',
     partnerTypes: ['service_provider', 'platform'],
@@ -2051,7 +2057,7 @@ export const operations: readonly Operation[] = [
   },
   {
     id: 'v3.partner.bills.fundFlow',
-    name: 'partner.bills.fundFlow',
+    name: 'partner.bills.fundFlowBill',
     title: '申请服务商自身资金账单',
     role: 'partner',
     partnerTypes: ['service_provider', 'platform'],
@@ -2070,7 +2076,7 @@ export const operations: readonly Operation[] = [
   },
   {
     id: 'v3.partner.bills.subMerchantFundFlow',
-    name: 'partner.bills.subMerchantFundFlow',
+    name: 'partner.bills.subMerchantFundFlowBill',
     title: '申请单个子商户的加密资金账单',
     role: 'partner',
     partnerTypes: ['service_provider', 'platform'],
@@ -2125,7 +2131,7 @@ export const operations: readonly Operation[] = [
   },
   {
     id: 'v3.refunds.applyAbnormal',
-    name: 'refunds.applyAbnormal',
+    name: 'refunds.applyAbnormalRefund',
     title: '对异常退款单申请退至银行卡',
     role: 'merchant',
     method: 'POST',
@@ -2188,7 +2194,7 @@ export const operations: readonly Operation[] = [
   },
   {
     id: 'v3.partner.refunds.applyAbnormal',
-    name: 'partner.refunds.applyAbnormal',
+    name: 'partner.refunds.applyAbnormalRefund',
     title: '对异常退款单申请退至银行卡',
     role: 'partner',
     partnerTypes: ['service_provider'],
@@ -2207,7 +2213,7 @@ export const operations: readonly Operation[] = [
   },
   {
     id: 'v3.profitSharing.remaining',
-    name: 'profitSharing.remaining',
+    name: 'profitSharing.amounts',
     title: '查询订单剩余待分金额',
     role: 'merchant',
     method: 'GET',
@@ -2298,7 +2304,7 @@ export const operations: readonly Operation[] = [
   },
   {
     id: 'v3.partner.profitSharing.remaining',
-    name: 'partner.profitSharing.remaining',
+    name: 'partner.profitSharing.amounts',
     title: '查询订单剩余待分金额',
     role: 'partner',
     partnerTypes: ['service_provider'],
@@ -2317,7 +2323,7 @@ export const operations: readonly Operation[] = [
   },
   {
     id: 'v3.partner.profitSharing.maxRatio',
-    name: 'partner.profitSharing.maxRatio',
+    name: 'partner.profitSharing.merchantConfigs',
     title: '查询特约商户最大分账比例',
     role: 'partner',
     partnerTypes: ['service_provider'],
@@ -2636,7 +2642,7 @@ export const operations: readonly Operation[] = [
   },
   {
     id: 'v3.transfers.createWithAuthorization',
-    name: 'transfers.createWithAuthorization',
+    name: 'transfers.preTransferWithAuthorization',
     title: '发起转账并引导用户授权免确认收款',
     role: 'merchant',
     method: 'POST',
@@ -2709,7 +2715,7 @@ export const operations: readonly Operation[] = [
   },
   {
     id: 'v3.transfers.createAuthorized',
-    name: 'transfers.createAuthorized',
+    name: 'transfers.transfer',
     title: '向已生效的授权账户转账',
     role: 'merchant',
     method: 'POST',
@@ -2837,7 +2843,7 @@ export const operations: readonly Operation[] = [
     retry: false,
     partnerTypes: ['service_provider'],
     upload: 'video',
-    name: 'partner.media.uploadVideo',
+    name: 'partner.media.videoUpload',
     title: '上传视频',
     params: 'PartnerMediaUploadParams',
     result: 'PartnerMedia',
@@ -2894,7 +2900,7 @@ export const operations: readonly Operation[] = [
     status: 200,
     retry: true,
     partnerTypes: ['service_provider'],
-    name: 'partner.banks.personal',
+    name: 'partner.banks.personalBanking',
     title: '查询对私银行列表',
     params: 'BankListParams',
     result: 'BankList',
@@ -2913,7 +2919,7 @@ export const operations: readonly Operation[] = [
     status: 200,
     retry: true,
     partnerTypes: ['service_provider'],
-    name: 'partner.banks.corporate',
+    name: 'partner.banks.corporateBanking',
     title: '查询对公银行列表',
     params: 'BankListParams',
     result: 'BankList',
@@ -3000,7 +3006,7 @@ export const operations: readonly Operation[] = [
   },
   {
     id: 'v3.partner.subMerchants.settlement.modify',
-    name: 'partner.subMerchants.settlement.modify',
+    name: 'partner.subMerchants.settlement.modifySettlement',
     title: '修改结算账户',
     role: 'partner',
     partnerTypes: ['service_provider', 'platform'],
@@ -3122,7 +3128,7 @@ export const operations: readonly Operation[] = [
     verify: 'platformSignature',
     status: 200,
     retry: true,
-    name: 'complaints.history',
+    name: 'complaints.negotiationHistorys',
     title: '查询投诉单协商历史',
     params: 'ComplaintHistoryParams',
     result: 'ComplaintHistory',
@@ -3179,7 +3185,7 @@ export const operations: readonly Operation[] = [
     status: 200,
     retry: true,
     partnerTypes: ['service_provider', 'bank', 'payment_institution', 'channel', 'clearing'],
-    name: 'partner.complaints.history',
+    name: 'partner.complaints.negotiationHistorys',
     title: '查询投诉单协商历史',
     params: 'ComplaintHistoryParams',
     result: 'ComplaintHistory',
@@ -3340,7 +3346,7 @@ export const operations: readonly Operation[] = [
   },
   {
     id: 'v3.complaints.respond',
-    name: 'complaints.respond',
+    name: 'complaints.response',
     title: '回复投诉用户',
     role: 'merchant',
     method: 'POST',
@@ -3394,7 +3400,7 @@ export const operations: readonly Operation[] = [
   },
   {
     id: 'v3.complaints.respondImmediate',
-    name: 'complaints.respondImmediate',
+    name: 'complaints.responseImmediateService',
     title: '回复需要即时服务的投诉单',
     role: 'merchant',
     method: 'POST',
@@ -3412,7 +3418,7 @@ export const operations: readonly Operation[] = [
   },
   {
     id: 'v3.partner.complaints.respond',
-    name: 'partner.complaints.respond',
+    name: 'partner.complaints.response',
     title: '回复投诉用户',
     role: 'partner',
     partnerTypes: ['service_provider', 'bank', 'payment_institution', 'channel', 'clearing'],
@@ -3469,7 +3475,7 @@ export const operations: readonly Operation[] = [
   },
   {
     id: 'v3.partner.complaints.respondImmediate',
-    name: 'partner.complaints.respondImmediate',
+    name: 'partner.complaints.responseImmediateService',
     title: '回复需要即时服务的投诉单',
     role: 'partner',
     partnerTypes: ['service_provider', 'bank', 'payment_institution', 'channel', 'clearing'],
@@ -3687,7 +3693,7 @@ export const operations: readonly Operation[] = [
     status: 200,
     retry: true,
     partnerTypes: ['service_provider'],
-    name: 'partner.ecommerce.cancellations.validate',
+    name: 'partner.ecommerce.cancellations.validateCancel',
     title: '校验二级商户注销资格并查询实时余额',
     params: 'EcommerceCancellationValidateParams',
     result: 'EcommerceCancellationEligibility',
@@ -3935,7 +3941,7 @@ export const operations: readonly Operation[] = [
     status: 200,
     retry: false,
     partnerTypes: ['platform'],
-    name: 'partner.ecommerce.profitSharing.unfreeze',
+    name: 'partner.ecommerce.profitSharing.finishOrder',
     title: '以新的分账单号解冻二级商户剩余待分资金',
     params: 'EcommerceSharingUnfreezeParams',
     result: 'EcommerceSharingUnfrozen',
@@ -3954,7 +3960,7 @@ export const operations: readonly Operation[] = [
     status: 200,
     retry: true,
     partnerTypes: ['platform'],
-    name: 'partner.ecommerce.profitSharing.remaining',
+    name: 'partner.ecommerce.profitSharing.amounts',
     title: '查询电商订单剩余待分金额',
     params: 'EcommerceSharingRemainingParams',
     result: 'EcommerceSharingRemaining',
@@ -4068,7 +4074,7 @@ export const operations: readonly Operation[] = [
     status: 200,
     retry: false,
     partnerTypes: ['platform'],
-    name: 'partner.ecommerce.refunds.create',
+    name: 'partner.ecommerce.refunds.apply',
     title: '申请电商退款，实际出资方和最终状态需查单确认',
     inject: { 'body.sp_appid': 'appId' },
     params: 'EcommerceRefundCreateParams',
@@ -4163,7 +4169,7 @@ export const operations: readonly Operation[] = [
     status: 200,
     retry: false,
     partnerTypes: ['platform'],
-    name: 'partner.ecommerce.refunds.applyAbnormal',
+    name: 'partner.ecommerce.refunds.applyAbnormalRefund',
     title: '对已确认异常的电商退款申请退至用户或商户银行卡',
     inject: {},
     params: 'EcommerceRefundAbnormalParams',
@@ -4201,7 +4207,7 @@ export const operations: readonly Operation[] = [
     status: 200,
     retry: true,
     partnerTypes: ['platform'],
-    name: 'partner.ecommerce.balances.dayEnd',
+    name: 'partner.ecommerce.balances.dayEndBalance',
     title: '查询平台账户日终余额',
     inject: {},
     params: 'EcommerceBalanceDayEndParams',
@@ -4239,7 +4245,7 @@ export const operations: readonly Operation[] = [
     status: 200,
     retry: true,
     partnerTypes: ['platform'],
-    name: 'partner.ecommerce.balances.subMerchants.dayEnd',
+    name: 'partner.ecommerce.balances.subMerchants.endDayBalance',
     title: '查询二级商户账户日终余额',
     inject: {},
     params: 'EcommerceBalanceSubMerchantDayEndParams',
@@ -4470,7 +4476,7 @@ export const operations: readonly Operation[] = [
     status: 200,
     retry: true,
     partnerTypes: ['platform'],
-    name: 'partner.ecommerce.overseas.remaining',
+    name: 'partner.ecommerce.overseas.availableAbroadAmounts',
     title: '按二级商户和微信支付订单号查询剩余可出境金额',
     params: 'EcommerceOverseasRemainingParams',
     result: 'EcommerceOverseasRemaining',
@@ -5304,7 +5310,7 @@ export const operations: readonly Operation[] = [
     status: 200,
     retry: false,
     upload: 'marketing',
-    name: 'marketing.media.upload',
+    name: 'marketing.media.imageUpload',
     title: '上传营销图片，返回永久媒体地址',
     params: 'MarketingImageParams',
     result: 'MarketingImage',
@@ -5325,7 +5331,7 @@ export const operations: readonly Operation[] = [
     retry: false,
     upload: 'marketing',
     partnerTypes: ['service_provider'],
-    name: 'partner.marketing.media.upload',
+    name: 'partner.marketing.media.imageUpload',
     title: '上传营销图片，返回永久媒体地址',
     params: 'MarketingImageParams',
     result: 'MarketingImage',
@@ -5348,7 +5354,7 @@ export const operations: readonly Operation[] = [
     status: 200,
     retry: true,
     downloadTTL: 30,
-    name: 'marketing.favor.flows.use',
+    name: 'marketing.favor.flows.useFlow',
     title: '申请批次核销明细，下载链接 30 秒有效',
     params: 'FavorFlowParams',
     result: 'FavorFlow',
@@ -5368,7 +5374,7 @@ export const operations: readonly Operation[] = [
     retry: true,
     downloadTTL: 30,
     partnerTypes: ['service_provider', 'channel', 'bank', 'payment_institution', 'clearing'],
-    name: 'partner.marketing.favor.flows.use',
+    name: 'partner.marketing.favor.flows.useFlow',
     title: '申请批次核销明细，下载链接 30 秒有效',
     params: 'FavorFlowParams',
     result: 'FavorFlow',
@@ -5387,7 +5393,7 @@ export const operations: readonly Operation[] = [
     status: 200,
     retry: true,
     downloadTTL: 30,
-    name: 'marketing.favor.flows.refund',
+    name: 'marketing.favor.flows.refundFlow',
     title: '申请批次退款明细，下载链接 30 秒有效',
     params: 'FavorFlowParams',
     result: 'FavorFlow',
@@ -5407,7 +5413,7 @@ export const operations: readonly Operation[] = [
     retry: true,
     downloadTTL: 30,
     partnerTypes: ['service_provider', 'channel', 'bank', 'payment_institution', 'clearing'],
-    name: 'partner.marketing.favor.flows.refund',
+    name: 'partner.marketing.favor.flows.refundFlow',
     title: '申请批次退款明细，下载链接 30 秒有效',
     params: 'FavorFlowParams',
     result: 'FavorFlow',
@@ -5670,7 +5676,7 @@ export const operations: readonly Operation[] = [
     status: 200,
     retry: false,
     partnerTypes: ['service_provider'],
-    name: 'partner.brand.applications.cancel',
+    name: 'partner.brand.applications.cancelApplyment',
     title: '撤销品牌入驻申请，提交前先核实状态',
     params: 'BrandApplicationCancelParams',
     result: 'BrandApplicationReceipt',
@@ -5727,7 +5733,7 @@ export const operations: readonly Operation[] = [
     status: 200,
     retry: false,
     partnerTypes: ['service_provider'],
-    name: 'partner.brand.cards.cancel',
+    name: 'partner.brand.cards.cancelApplyment',
     title: '撤销尚未发布的商家名片配置申请',
     params: 'BrandCardLookupParams',
     result: 'BrandCardCancellation',
@@ -5765,7 +5771,7 @@ export const operations: readonly Operation[] = [
     status: 200,
     retry: true,
     partnerTypes: ['service_provider'],
-    name: 'partner.brand.cards.preview',
+    name: 'partner.brand.cards.previewUrl',
     title: '发布前重新获取商家名片预览二维码链接',
     params: 'BrandCardLookupParams',
     result: 'BrandCardPreview',
@@ -5803,7 +5809,7 @@ export const operations: readonly Operation[] = [
     status: 200,
     retry: false,
     partnerTypes: ['service_provider'],
-    name: 'partner.brand.cards.links.unbind',
+    name: 'partner.brand.cards.links.unbindCardLink',
     title: '解除已生效的交易连接名片规则',
     params: 'BrandCardLinkUnbindParams',
     result: 'BrandCardLinkUnbound',
@@ -5822,7 +5828,7 @@ export const operations: readonly Operation[] = [
     status: 200,
     retry: false,
     partnerTypes: ['service_provider'],
-    name: 'partner.brand.cards.links.cancel',
+    name: 'partner.brand.cards.links.cancelApplyment',
     title: '撤销交易连接名片规则申请',
     params: 'BrandCardLinkGetParams',
     result: 'BrandCardLinkCanceled',
@@ -6107,7 +6113,7 @@ export const operations: readonly Operation[] = [
     status: 200,
     retry: false,
     partnerTypes: ['service_provider'],
-    name: 'partner.brand.profitSharing.unfreeze',
+    name: 'partner.brand.profitSharing.finishOrder',
     title: '按新的商户分账单号解冻剩余资金',
     params: 'BrandSharingUnfreezeParams',
     result: 'BrandSharingUnfrozen',
@@ -6126,7 +6132,7 @@ export const operations: readonly Operation[] = [
     status: 200,
     retry: true,
     partnerTypes: ['service_provider'],
-    name: 'partner.brand.profitSharing.remaining',
+    name: 'partner.brand.profitSharing.amounts',
     title: '查询品牌订单剩余可分金额，单位分',
     params: 'BrandSharingRemainingParams',
     result: 'BrandSharingRemaining',
@@ -6145,7 +6151,7 @@ export const operations: readonly Operation[] = [
     status: 200,
     retry: true,
     partnerTypes: ['service_provider'],
-    name: 'partner.brand.profitSharing.maxRatio',
+    name: 'partner.brand.profitSharing.brandConfigs',
     title: '查询品牌最大分账比例，单位万分之一',
     params: 'BrandSharingRatioParams',
     result: 'BrandSharingRatio',
@@ -6543,7 +6549,7 @@ export const operations: readonly Operation[] = [
     status: 200,
     retry: false,
     partnerTypes: ['service_provider', 'channel'],
-    name: 'partner.marketing.goldPlan.change',
+    name: 'partner.marketing.goldPlan.changeGoldPlanStatus',
     title: '按支付场景开通或关闭点金计划，默认 JSAPI',
     params: 'GoldPlanChangeParams',
     result: 'GoldPlanMerchant',
@@ -6562,7 +6568,7 @@ export const operations: readonly Operation[] = [
     status: 200,
     retry: false,
     partnerTypes: ['service_provider', 'channel'],
-    name: 'partner.marketing.goldPlan.changeReceipt',
+    name: 'partner.marketing.goldPlan.changeCustomPageStatus',
     title: '开通或关闭商家自定义小票',
     params: 'GoldPlanReceiptParams',
     result: 'GoldPlanMerchant',
@@ -6581,7 +6587,7 @@ export const operations: readonly Operation[] = [
     status: 204,
     retry: false,
     partnerTypes: ['service_provider', 'channel'],
-    name: 'partner.marketing.goldPlan.setIndustryFilters',
+    name: 'partner.marketing.goldPlan.setAdvertisingIndustryFilter',
     title: '覆盖特约商户的同业过滤标签，最多三项',
     params: 'GoldPlanFilterParams',
     result: 'void',
@@ -6600,7 +6606,7 @@ export const operations: readonly Operation[] = [
     status: 204,
     retry: false,
     partnerTypes: ['service_provider', 'channel'],
-    name: 'partner.marketing.goldPlan.openAds',
+    name: 'partner.marketing.goldPlan.openAdvertisingShow',
     title: '开通广告展示，可同时覆盖同业过滤标签',
     params: 'GoldPlanOpenAdsParams',
     result: 'void',
@@ -6619,7 +6625,7 @@ export const operations: readonly Operation[] = [
     status: 204,
     retry: false,
     partnerTypes: ['service_provider', 'channel'],
-    name: 'partner.marketing.goldPlan.closeAds',
+    name: 'partner.marketing.goldPlan.closeAdvertisingShow',
     title: '关闭点金计划广告展示',
     params: 'GoldPlanCloseAdsParams',
     result: 'void',
@@ -6735,7 +6741,7 @@ export const operations: readonly Operation[] = [
     retry: false,
     partnerTypes: ['service_provider'],
     upload: 'marketing',
-    name: 'partner.marketing.productCoupons.media.upload',
+    name: 'partner.marketing.productCoupons.media.uploadImage',
     title: '上传商品券专用图片，签名仅覆盖元信息，返回 image_url',
     params: 'ProductCouponUploadParams',
     result: 'ProductCouponImage',
@@ -7050,7 +7056,7 @@ export const operations: readonly Operation[] = [
     status: 200,
     retry: true,
     partnerTypes: ['service_provider'],
-    name: 'partner.marketing.productCoupons.stocks.listStores',
+    name: 'partner.marketing.productCoupons.stocks.associatedStores',
     title: '按批次分页查询已关联门店',
     params: 'ProductStockStoreListParams',
     result: 'ProductStockStorePage',
@@ -7089,7 +7095,7 @@ export const operations: readonly Operation[] = [
     status: 200,
     retry: false,
     partnerTypes: ['service_provider'],
-    name: 'partner.marketing.productCoupons.stocks.uploadCodes',
+    name: 'partner.marketing.productCoupons.stocks.uploadCouponCodes',
     title: '按批次预上传自定义券 Code',
     params: 'ProductStockUploadCodesParams',
     result: 'ProductStockCodeResult',
@@ -7243,7 +7249,7 @@ export const operations: readonly Operation[] = [
     status: 200,
     retry: false,
     partnerTypes: ['service_provider'],
-    name: 'partner.marketing.productCoupons.users.preSend',
+    name: 'partner.marketing.productCoupons.users.preSendCoupon',
     title: '为单券领券组件获取预发券凭据',
     params: 'ProductUserPreSendParams',
     result: 'ProductUserPreSendToken',
@@ -7380,7 +7386,7 @@ export const operations: readonly Operation[] = [
     status: 200,
     retry: false,
     partnerTypes: ['service_provider'],
-    name: 'partner.marketing.productCoupons.userBundles.preSend',
+    name: 'partner.marketing.productCoupons.userBundles.preSendCouponBundle',
     title: '为多次优惠领券组件获取预发券凭据',
     params: 'ProductUserBundlePreSendParams',
     result: 'ProductUserPreSendToken',
@@ -8162,7 +8168,7 @@ export const operations: readonly Operation[] = [
     status: 200,
     retry: true,
     partnerTypes: ['service_provider', 'platform'],
-    name: 'partner.parking.reminders.getLot',
+    name: 'partner.parking.reminders.parkingLot',
     title: '按商户或微信停车场编号查询启用情况',
     params: 'ParkingReminderLotGetParams',
     result: 'ParkingReminderLotDetail',
@@ -8181,7 +8187,7 @@ export const operations: readonly Operation[] = [
     status: 200,
     retry: false,
     partnerTypes: ['service_provider', 'platform'],
-    name: 'partner.parking.reminders.queryFee',
+    name: 'partner.parking.reminders.parkingFee',
     title: '主动查询停车费用和当前状态',
     params: 'ParkingReminderFeeParams',
     result: 'ParkingReminderFee',
@@ -8422,7 +8428,7 @@ export const operations: readonly Operation[] = [
   },
   {
     id: 'v3.partner.invoice.merchants.configure',
-    name: 'partner.invoice.merchants.configure',
+    name: 'partner.invoice.merchants.developmentConfig',
     title: '配置电子发票回调和账单入口',
     role: 'partner',
     method: 'PATCH',
@@ -8441,7 +8447,7 @@ export const operations: readonly Operation[] = [
   },
   {
     id: 'v3.partner.invoice.titles.getUrl',
-    name: 'partner.invoice.titles.getUrl',
+    name: 'partner.invoice.titles.titleUrl',
     title: '获取用户抬头填写链接',
     role: 'partner',
     method: 'GET',
@@ -8498,7 +8504,7 @@ export const operations: readonly Operation[] = [
   },
   {
     id: 'v3.partner.invoice.applications.issueRealEstateLeasing',
-    name: 'partner.invoice.applications.issueRealEstateLeasing',
+    name: 'partner.invoice.applications.realEstateLeasing',
     title: '开具不动产租赁行业电子发票',
     role: 'partner',
     method: 'POST',
@@ -8613,7 +8619,7 @@ export const operations: readonly Operation[] = [
   },
   {
     id: 'v3.partner.invoice.files.upload',
-    name: 'partner.invoice.files.upload',
+    name: 'partner.invoice.files.uploadFapiaoFile',
     title: '上传自行开具的 PDF 电子发票',
     role: 'partner',
     method: 'POST',
@@ -8633,7 +8639,7 @@ export const operations: readonly Operation[] = [
   },
   {
     id: 'v3.partner.invoice.applications.insert',
-    name: 'partner.invoice.applications.insert',
+    name: 'partner.invoice.applications.insertCards',
     title: '将自行开具的发票插入卡包，受理后按申请单回查',
     role: 'partner',
     method: 'POST',
@@ -9355,8 +9361,8 @@ export const operations: readonly Operation[] = [
     url: 'https://pay.weixin.qq.com/doc/v3/merchant/4012458972.md',
   },
   {
-    id: 'v3.partner.ecommerce.transactions.jsapi.prepay',
-    name: 'partner.ecommerce.transactions.jsapi.prepay',
+    id: 'v3.partner.ecommerce.transaction.jsapi',
+    name: 'partner.ecommerce.transaction.jsapi',
     title: '平台普通支付JSAPI下单，支持指定补差金额',
     role: 'partner',
     partnerTypes: ['platform'],
@@ -9375,8 +9381,8 @@ export const operations: readonly Operation[] = [
     miniapp: 'https://pay.weixin.qq.com/doc/v3/partner/4012714911.md',
   },
   {
-    id: 'v3.partner.ecommerce.transactions.app.prepay',
-    name: 'partner.ecommerce.transactions.app.prepay',
+    id: 'v3.partner.ecommerce.transaction.app',
+    name: 'partner.ecommerce.transaction.app',
     title: '平台普通支付APP下单，支持指定补差金额',
     role: 'partner',
     partnerTypes: ['platform'],
@@ -9394,8 +9400,8 @@ export const operations: readonly Operation[] = [
     url: 'https://pay.weixin.qq.com/doc/v3/partner/4012714669.md',
   },
   {
-    id: 'v3.partner.ecommerce.transactions.h5.prepay',
-    name: 'partner.ecommerce.transactions.h5.prepay',
+    id: 'v3.partner.ecommerce.transaction.h5',
+    name: 'partner.ecommerce.transaction.h5',
     title: '平台普通支付H5下单，支持指定补差金额',
     role: 'partner',
     partnerTypes: ['platform'],
@@ -9413,8 +9419,8 @@ export const operations: readonly Operation[] = [
     url: 'https://pay.weixin.qq.com/doc/v3/partner/4012714759.md',
   },
   {
-    id: 'v3.partner.ecommerce.transactions.native.prepay',
-    name: 'partner.ecommerce.transactions.native.prepay',
+    id: 'v3.partner.ecommerce.transaction.native',
+    name: 'partner.ecommerce.transaction.native',
     title: '平台普通支付NATIVE下单，支持指定补差金额',
     role: 'partner',
     partnerTypes: ['platform'],
@@ -9433,7 +9439,7 @@ export const operations: readonly Operation[] = [
   },
   {
     id: 'v3.partner.ecommerce.transactions.getByTransactionId',
-    name: 'partner.ecommerce.transactions.get',
+    name: 'partner.ecommerce.transactions',
     title: '平台普通支付按微信支付订单号查询',
     role: 'partner',
     partnerTypes: ['service_provider', 'platform'],
@@ -9452,7 +9458,7 @@ export const operations: readonly Operation[] = [
   },
   {
     id: 'v3.partner.ecommerce.transactions.getByOutTradeNo',
-    name: 'partner.ecommerce.transactions.get',
+    name: 'partner.ecommerce.transactions',
     title: '平台普通支付按商户订单号查询',
     role: 'partner',
     partnerTypes: ['service_provider', 'platform'],
@@ -9489,8 +9495,8 @@ export const operations: readonly Operation[] = [
     url: 'https://pay.weixin.qq.com/doc/v3/partner/4012760574.md',
   },
   {
-    id: 'v3.partner.ecommerce.combineTransactions.jsapi.prepay',
-    name: 'partner.ecommerce.combineTransactions.jsapi.prepay',
+    id: 'v3.partner.ecommerce.combineTransaction.jsapi',
+    name: 'partner.ecommerce.combineTransaction.jsapi',
     title: '平台合单JSAPI下单，支持指定补差金额',
     role: 'partner',
     partnerTypes: ['service_provider', 'platform'],
@@ -9509,8 +9515,8 @@ export const operations: readonly Operation[] = [
     miniapp: 'https://pay.weixin.qq.com/doc/v3/partner/4012760633.md',
   },
   {
-    id: 'v3.partner.ecommerce.combineTransactions.app.prepay',
-    name: 'partner.ecommerce.combineTransactions.app.prepay',
+    id: 'v3.partner.ecommerce.combineTransaction.app',
+    name: 'partner.ecommerce.combineTransaction.app',
     title: '平台合单APP下单，支持指定补差金额',
     role: 'partner',
     partnerTypes: ['service_provider', 'platform'],
@@ -9528,8 +9534,8 @@ export const operations: readonly Operation[] = [
     url: 'https://pay.weixin.qq.com/doc/v3/partner/4012760622.md',
   },
   {
-    id: 'v3.partner.ecommerce.combineTransactions.h5.prepay',
-    name: 'partner.ecommerce.combineTransactions.h5.prepay',
+    id: 'v3.partner.ecommerce.combineTransaction.h5',
+    name: 'partner.ecommerce.combineTransaction.h5',
     title: '平台合单H5下单，支持指定补差金额',
     role: 'partner',
     partnerTypes: ['service_provider', 'platform'],
@@ -9547,8 +9553,8 @@ export const operations: readonly Operation[] = [
     url: 'https://pay.weixin.qq.com/doc/v3/partner/4012760626.md',
   },
   {
-    id: 'v3.partner.ecommerce.combineTransactions.native.prepay',
-    name: 'partner.ecommerce.combineTransactions.native.prepay',
+    id: 'v3.partner.ecommerce.combineTransaction.native',
+    name: 'partner.ecommerce.combineTransaction.native',
     title: '平台合单NATIVE下单，支持指定补差金额',
     role: 'partner',
     partnerTypes: ['service_provider', 'platform'],
@@ -9567,7 +9573,7 @@ export const operations: readonly Operation[] = [
   },
   {
     id: 'v3.partner.ecommerce.combineTransactions.get',
-    name: 'partner.ecommerce.combineTransactions.get',
+    name: 'partner.ecommerce.combineTransactions',
     title: '平台合单查询整单',
     role: 'partner',
     partnerTypes: ['service_provider', 'platform'],
@@ -9605,7 +9611,7 @@ export const operations: readonly Operation[] = [
   },
   {
     id: 'v3.partner.ecommerce.bills.trade',
-    name: 'partner.ecommerce.bills.trade',
+    name: 'partner.ecommerce.bills.tradeBill',
     title: '申请平台全部或指定二级商户的交易账单',
     role: 'partner',
     partnerTypes: ['service_provider', 'platform'],

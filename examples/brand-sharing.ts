@@ -21,8 +21,8 @@ export async function submitBrandSharing(
   if ('receivers' in request) {
     const { transaction_id, brand_mchid } = request
     const [{ unsplit_amount }, { max_ratio }] = await Promise.all([
-      profitSharing.remaining({ transaction_id }),
-      profitSharing.maxRatio({ brand_mchid }),
+      profitSharing.amounts({ transaction_id }),
+      profitSharing.brandConfigs({ brand_mchid }),
     ])
     const amount = request.receivers.reduce((sum, row) => sum + row.amount, 0)
     if (!Number.isSafeInteger(amount) || amount > unsplit_amount)
@@ -33,7 +33,7 @@ export async function submitBrandSharing(
     return profitSharing.create(request)
   }
   if (!(await reserve(structuredClone(request)))) throw new Error('已发起解冻，请查原单')
-  return profitSharing.unfreeze(request)
+  return profitSharing.finishOrder(request)
 }
 // 受理、处理中、断线和超时均保存原单，用原编号查询。FINISHED 仍须逐条检查 result。
 export function checkBrandSharing(

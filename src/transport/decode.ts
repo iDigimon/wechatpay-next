@@ -1,6 +1,7 @@
 import { APIError, HTTPError, ResponseValidationError, SignatureError } from '../core/errors.js'
 import { discard, readBody } from './body.js'
 import { parseJSON } from '../core/json.js'
+import { rules } from '../generated/rules.js'
 import { complaintImageResponse } from '../resources/complaint-images.js'
 import { acceptSecurity } from '../resources/security.js'
 import { matchesRequest } from '../resources/response.js'
@@ -12,6 +13,20 @@ import type { Deadline } from '../core/deadline.js'
 
 // 开户意愿申请使用 uint64，普通进件继续按 int64 解析。
 const openingIds = new Set(['applyment_id'])
+const errorCode = /^[A-Z][A-Z0-9_]{0,63}$/
+
+// 全部字段可选的成功模型也允许平台扩展字段。仅有错误信息、没有业务字段时不能按成功返回。
+function errorOnly(model: string, data: unknown) {
+  if (
+    !isRecord(data) ||
+    typeof data.code !== 'string' ||
+    !errorCode.test(data.code) ||
+    typeof data.message !== 'string'
+  )
+    return false
+  const fields = rules[model]?.fields
+  return fields && Object.keys(fields).every((key) => !Object.hasOwn(data, key.replace(/\?$/, '')))
+}
 
 export { discard } from './body.js'
 export async function decode(
@@ -68,12 +83,16 @@ export async function decode(
   }
   const data = parsed?.value
   if (!response.ok) {
-    if (isRecord(data) && typeof data.code === 'string' && /^[A-Z][A-Z0-9_]{0,63}$/.test(data.code))
+    if (isRecord(data) && typeof data.code === 'string' && errorCode.test(data.code))
       throw new APIError(op.id, status, data.code, requestId)
     throw new HTTPError(op.id, status, requestId)
   }
   if (status !== op.status) throw new HTTPError(op.id, status, requestId)
-  if (op.result === 'void' ? raw.length !== 0 : !matchesRequest(op.result, data, merchant, params))
+  if (
+    op.result === 'void'
+      ? raw.length !== 0
+      : errorOnly(op.result, data) || !matchesRequest(op.result, data, merchant, params)
+  )
     throw new ResponseValidationError(op.id)
   acceptSecurity(op, data, params, merchant)
   parsed?.restoreExtensions()

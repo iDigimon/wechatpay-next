@@ -14,7 +14,7 @@ declare const partner: PartnerClient
 declare const file: Uint8Array
 const { partnerships, media } = app.marketing
 const { flows } = partner.marketing.favor
-media.upload({ filename: 'poster.png', file }) satisfies APIPromise<MarketingImage>
+media.imageUpload({ filename: 'poster.png', file }) satisfies APIPromise<MarketingImage>
 const authorized_data = { business_type: 'FAVOR_STOCK', stock_id: '908' } as const
 const request = {
   partner: { type: 'APPID', appid: 'wx123' },
@@ -26,8 +26,8 @@ partner.marketing.partnerships.list({
   authorized_data,
   partner: { type: 'MERCHANT', merchant_id: '1001' },
 }) satisfies APIPromise<MarketingPartnershipPage>
-flows.use({ stock_id: '908' }) satisfies APIPromise<FavorFlow>
-flows.refund({ stock_id: '908' }).then((flow) => {
+flows.useFlow({ stock_id: '908' }) satisfies APIPromise<FavorFlow>
+flows.refundFlow({ stock_id: '908' }).then((flow) => {
   flows.download(flow) satisfies APIPromise<Buffer>
   flows.downloadToFile(flow, 'flow.csv') satisfies APIPromise<number>
   // @ts-expect-error 营销明细凭证不能用于账单
@@ -43,6 +43,6 @@ void bad
 // @ts-expect-error 必须按批次查询
 partnerships.list({ offset: 0 })
 // @ts-expect-error 不能以进件素材或图片地址代替文件
-media.upload({ filename: 'a.png', file: 'https://example.com/a.png' })
+media.imageUpload({ filename: 'a.png', file: 'https://example.com/a.png' })
 // @ts-expect-error 批次范围不可由调用方注入 mchid
-flows.refund({ stock_id: '908', mchid: '123' })
+flows.refundFlow({ stock_id: '908', mchid: '123' })

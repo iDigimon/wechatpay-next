@@ -19,7 +19,7 @@ export function validateEcommercePrepay(operation: string, values: Record<string
     return check(values.settle_info as EcommerceSettleInfo | undefined, '')
   }
   const orderNo = values.combine_out_trade_no as string
-  if (operation.endsWith('.app.prepay') ? orderNo.includes('|') : orderNo.length < 2)
+  if (operation.endsWith('.app') ? orderNo.includes('|') : orderNo.length < 2)
     throw new RequestValidationError(operation, 'combine_out_trade_no')
   for (const [i, item] of (values.sub_orders as EcommerceCombineSubOrder[]).entries()) {
     if (item.out_trade_no.length < 2)

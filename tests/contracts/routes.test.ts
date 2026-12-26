@@ -1,4 +1,5 @@
 import { createHash, privateDecrypt } from 'node:crypto'
+import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import WeChatPay, {
@@ -21,6 +22,57 @@ import {
   verifyRequest,
   v,
 } from '../helpers.js'
+
+test('API 正文和小程序红包提示引用公开方法，与路由表保持一致', () => {
+  const prose = readFileSync('API.md', 'utf8')
+    .split('\n')
+    .filter((line) => !line.startsWith('|'))
+    .join('\n')
+  for (const [id, old] of [
+    ['v3.marketing.favor.flows.use', 'flows.use'],
+    ['v3.marketing.favor.flows.refund', 'flows.refund'],
+    ['v3.partner.ecommerce.cancellations.validate', 'cancellations.validate'],
+    ['v3.transfers.createAuthorized', 'createAuthorized'],
+  ] as const) {
+    const name = contracts.find((c) => c.id === id)!.name.replace(/^partner\./, '')
+    assert(prose.includes('`' + name + '`'), name)
+    assert(!prose.includes('`' + old + '`'), old)
+  }
+  const frontend = readFileSync('src/v2/frontend.ts', 'utf8')
+  assert.doesNotMatch(frontend, /\bsendMiniProgram\b/)
+  assert.match(frontend, /仅接受同一客户端 mmpaymkttransfers\.sendMiniProgramHb/)
+})
+
+test('仅含错误的已签名 200 应答不能被可空成功模型接收，仍允许空对象与扩展字段', async () => {
+  for (const id of [
+    'v3.partner.ecommerce.subjectChanges.create',
+    'v3.marketing.payGifts.merchants.add',
+    'v3.partner.marketing.payGifts.merchants.add',
+    'v3.partner.invoice.files.get',
+    'v3.partner.legacyViolationCallbacks.get',
+  ]) {
+    const row = routes.find((r) => r.id === id && r.variant === 'default')!
+    const Client = id.startsWith('v3.partner.') ? PartnerClient : WeChatPay
+    const call = (body: unknown) =>
+      run(
+        new Client({
+          ...config,
+          transport: {
+            async send() {
+              return reply(body)
+            },
+          },
+        }),
+        id,
+        row.params,
+      )
+    const error = { code: 'PARAM_ERROR', message: '模拟失败' }
+    await assert.rejects(call(error), ResponseValidationError, id)
+    await assert.rejects(call({ ...error, detail: { field: 'test' } }), ResponseValidationError, id)
+    for (const ok of [{}, { future: true }, { ...row.success, code: 'FUTURE', message: '扩展' }])
+      assert.deepEqual(await call(ok), ok, id)
+  }
+})
 
 for (const row of routes) {
   const contract = contracts.find((x) => x.id === row.id)!
@@ -215,6 +267,45 @@ for (const row of routes) {
     })
 }
 
+test('V3 普通与合单查询只能直接调用，查询函数只附加 close', () => {
+  const merchant = new WeChatPay(config)
+  const partner = new PartnerClient(config)
+  for (const client of [merchant, partner, partner.ecommerce]) {
+    for (const [query, order] of [
+      [client.transactions, client.transaction],
+      [client.combineTransactions, client.combineTransaction],
+    ] as const) {
+      assert.equal(typeof query, 'function')
+      assert.deepEqual(Object.keys(query), ['close'])
+      assert(!('get' in query))
+      assert(!('query' in query))
+      assert.equal(typeof query.close, 'function')
+      assert.equal(typeof order.h5, 'function')
+      assert(!('h5' in query))
+      assert(!('get' in order))
+    }
+    assert.equal(client.transactions, client.transactions)
+    assert.equal(client.combineTransactions, client.combineTransactions)
+  }
+})
+
+test('V3 每个操作只公开契约中的调用名', () => {
+  const clients = { merchant: new WeChatPay(config), partner: new PartnerClient(config) }
+  for (const { id, role, name } of contracts) {
+    const segments = name.split('.')
+    const method = segments.pop()!
+    let resource: object = clients[role]
+    for (const segment of segments) resource = Reflect.get(resource, segment)
+    assert.equal(typeof Reflect.get(resource, method), 'function', id)
+    // 单一操作改名后，不应从同一资源的旧操作 ID 找到兼容入口。
+    const original = id.replace(/^v3\.(?:partner\.)?/, '')
+    const oldMethod = original.split('.').at(-1)!
+    if (original !== name && original.slice(0, original.lastIndexOf('.')) === segments.join('.')) {
+      assert(!(oldMethod in resource), original)
+    }
+  }
+})
+
 test('解构 V3 资源方法后可直接调用或传作回调，保留客户端身份和响应包装', async () => {
   const options = {
     ...config,
@@ -229,10 +320,11 @@ test('解构 V3 资源方法后可直接调用或传作回调，保留客户端�
   }
   const merchant = new WeChatPay(options)
   const partner = new PartnerClient(options)
-  const { get, close, native } = merchant.transactions
-  const { get: partnerGet, jsapi } = partner.transactions
-  const { prepay: nativePrepay } = native
-  const { prepay: jsapiPrepay } = jsapi
+  const { transactions } = merchant
+  const { close } = transactions
+  const { transactions: partnerGet } = partner
+  const { native } = merchant.transaction
+  const { jsapi } = partner.transaction
   const query = { out_trade_no: 'T2026122501' }
   const sub = { sub_mchid: '1900000109' }
   const order = {
@@ -241,14 +333,14 @@ test('解构 V3 资源方法后可直接调用或传作回调，保留客户端�
     amount: { total: 125 },
     notify_url: 'https://example.test/notify',
   }
-  const call = get(query)
+  const call = transactions(query)
   assert(call instanceof APIPromise)
   assert.equal((await call.withResponse()).data.out_trade_no, query.out_trade_no)
   const result = await Promise.resolve({ ...query, ...sub }).then(partnerGet)
   assert.equal(result.sub_mchid, sub.sub_mchid)
   assert.equal(await close({ out_trade_no: 'T2026122502' }), undefined)
-  assert((await nativePrepay(order)).code_url)
-  const { prepay_id } = await jsapiPrepay({ ...order, ...sub, payer: { sp_openid: 'payer' } })
+  assert((await native(order)).code_url)
+  const { prepay_id } = await jsapi({ ...order, ...sub, payer: { sp_openid: 'payer' } })
   const { payment } = partner.frontend
   assert.equal((await payment({ channel: 'jsapi', prepay_id })).appId, config.appId)
 })

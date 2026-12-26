@@ -35,9 +35,9 @@ test('已支付查单、付款码和支付通知在金额齐全时核对现金�
       ...(coupon_fee === undefined ? {} : { coupon_fee }),
     }
     const get = () =>
-      clientFor(xml({ ...payment, trade_state: 'SUCCESS' }, 'MD5')).transactions.get(order)
+      clientFor(xml({ ...payment, trade_state: 'SUCCESS' }, 'MD5')).pay.orderQuery(order)
     const micropay = () =>
-      clientFor(xml({ ...payment, trade_type: 'MICROPAY' }, 'MD5')).transactions.micropay({
+      clientFor(xml({ ...payment, trade_type: 'MICROPAY' }, 'MD5')).pay.microPay({
         ...purchase,
         auth_code,
       })
@@ -68,21 +68,19 @@ test('成功查单必须有现金金额，未支付订单和退款查询不套�
       'MD5',
     ),
   )
-  await assert.rejects(sparse.transactions.get(order), ResponseValidationError)
+  await assert.rejects(sparse.pay.orderQuery(order), ResponseValidationError)
   const fields = { ...base, ...order, total_fee: '100', cash_fee: '0', coupon_fee: '0' }
   const pending = clientFor(xml({ ...fields, trade_state: 'NOTPAY' }, 'MD5'))
-  assert.equal((await pending.transactions.get(order)).trade_state, 'NOTPAY')
+  assert.equal((await pending.pay.orderQuery(order)).trade_state, 'NOTPAY')
   const query = clientFor(xml({ ...fields, transaction_id: 'TX100', refund_count: '0' }, 'MD5'))
-  assert.equal((await query.refunds.get(order)).refund_count, '0')
+  assert.equal((await query.pay.refundQuery(order)).refund_count, '0')
 })
 
-function signed<N extends 'refunds.create' | 'refunds.get' | 'customs.get'>(
-  name: N,
-  data: Fields,
-  sent: Fields,
-) {
+function signed<
+  N extends 'secapi.pay.refund' | 'pay.refundQuery' | 'cgiBin.mch.customs.customDeclareQuery',
+>(name: N, data: Fields, sent: Fields) {
   const verification =
-    name === 'customs.get'
+    name === 'cgiBin.mch.customs.customDeclareQuery'
       ? { verify_department: 'UNIONPAY', verify_department_trade_id: 'T0001' }
       : {}
   const fields = { ...base, ...order, transaction_id: 'TX100', ...verification, ...data }
@@ -117,8 +115,15 @@ const declarations = {
 const customs = { customs: 'NINGBO', out_trade_no: order.out_trade_no }
 
 test('报关整单查询允许零行和多行，扩展字段不影响计数', async () => {
-  assert.equal((await signed('customs.get', { count: '0' }, customs)).count, '0')
-  const all = await signed('customs.get', { ...declarations, future_99: 'ext' }, customs)
+  assert.equal(
+    (await signed('cgiBin.mch.customs.customDeclareQuery', { count: '0' }, customs)).count,
+    '0',
+  )
+  const all = await signed(
+    'cgiBin.mch.customs.customDeclareQuery',
+    { ...declarations, future_99: 'ext' },
+    customs,
+  )
   assert.equal(all.future_99, 'ext')
   assert.equal(all.state_1, 'SUCCESS')
 })
@@ -126,9 +131,18 @@ test('报关整单查询允许零行和多行，扩展字段不影响计数', as
 test('报关指定子单时海关和子单号必须在同一行命中', async () => {
   for (const target of [{ sub_order_no: 'SUB2' }, { sub_order_id: 'WX2' }]) {
     const query = { ...target, customs: 'NINGBO' }
-    await assert.rejects(signed('customs.get', declarations, query), ResponseValidationError)
-    await assert.rejects(signed('customs.get', { count: '0' }, query), ResponseValidationError)
-    const result = await signed('customs.get', declarations, { ...query, customs: 'SHANGHAI' })
+    await assert.rejects(
+      signed('cgiBin.mch.customs.customDeclareQuery', declarations, query),
+      ResponseValidationError,
+    )
+    await assert.rejects(
+      signed('cgiBin.mch.customs.customDeclareQuery', { count: '0' }, query),
+      ResponseValidationError,
+    )
+    const result = await signed('cgiBin.mch.customs.customDeclareQuery', declarations, {
+      ...query,
+      customs: 'SHANGHAI',
+    })
     assert.equal(result.customs_1, 'SHANGHAI')
   }
 })
@@ -150,7 +164,10 @@ test('报关笔数、必填列、连续下标与查询海关需要一致', async
     { ...declarations, modify_time_1: '20260229123456' },
     { ...declarations, cert_check_result_1: '' },
   ])
-    await assert.rejects(signed('customs.get', fields, customs), ResponseValidationError)
+    await assert.rejects(
+      signed('cgiBin.mch.customs.customDeclareQuery', fields, customs),
+      ResponseValidationError,
+    )
 })
 
 const single = {
@@ -188,7 +205,7 @@ const page = {
 const byOrder = { out_trade_no: order.out_trade_no }
 
 test('退款按当前页校验，保留原字段，两个单号都可以选取非首行', async () => {
-  const result = await signed('refunds.get', page, { ...byOrder, offset: '10' })
+  const result = await signed('pay.refundQuery', page, { ...byOrder, offset: '10' })
   assert.equal(result.coupon_refund_fee_1_0, '15')
   const row = findV2Refund(result, { out_refund_no: 'REF2' })
   assert.equal(row?.index, 1)
@@ -203,17 +220,17 @@ test('退款按当前页校验，保留原字段，两个单号都可以选取�
     () => findV2Refund({ ...result, refund_count: '0' }, { refund_id: 'WX2' }),
     ResponseValidationError,
   )
-  await signed('refunds.get', page, { refund_id: 'WX2' })
-  await signed('refunds.get', page, { out_refund_no: 'REF2' })
+  await signed('pay.refundQuery', page, { refund_id: 'WX2' })
+  await signed('pay.refundQuery', page, { out_refund_no: 'REF2' })
   await signed(
-    'refunds.get',
+    'pay.refundQuery',
     { ...single, cash_fee: '0', cash_refund_fee_0: '0', refund_fee_0: '40' },
     byOrder,
   )
 })
 
 test('按退款单号选择行时拒绝歧义标识和读取器', async () => {
-  const result = await signed('refunds.get', page, byOrder)
+  const result = await signed('pay.refundQuery', page, byOrder)
   const ambiguous = Object.defineProperty({ refund_id: 'WX2' }, 'out_refund_no', { value: 'REF1' })
   assert.throws(() => findV2Refund(result, ambiguous), RequestValidationError)
   assert.throws(
@@ -241,7 +258,7 @@ test('退款拒绝任一单号重复、缺行、越界和空白标识', async ()
     { refund_fee_2: '1' },
   ])
     await assert.rejects(
-      signed('refunds.get', { ...page, ...patch }, byOrder),
+      signed('pay.refundQuery', { ...page, ...patch }, byOrder),
       ResponseValidationError,
     )
 })
@@ -262,17 +279,17 @@ test('退款逐级检查订单、单笔退款和券明细金额，兼容缺省�
     { refund_fee: '49' },
   ])
     await assert.rejects(
-      signed('refunds.get', { ...single, ...patch }, byOrder),
+      signed('pay.refundQuery', { ...single, ...patch }, byOrder),
       ResponseValidationError,
     )
   const { coupon_refund_fee_0: _, ...sparse } = single
-  await signed('refunds.get', sparse, byOrder)
+  await signed('pay.refundQuery', sparse, byOrder)
   await assert.rejects(
-    signed('refunds.get', { ...sparse, coupon_refund_fee: '39' }, byOrder),
+    signed('pay.refundQuery', { ...sparse, coupon_refund_fee: '39' }, byOrder),
     ResponseValidationError,
   )
   await assert.rejects(
-    signed('refunds.get', { ...sparse, coupon_refund_fee_0_0: '51' }, byOrder),
+    signed('pay.refundQuery', { ...sparse, coupon_refund_fee_0_0: '51' }, byOrder),
     ResponseValidationError,
   )
 })
@@ -302,8 +319,8 @@ test('当前页已成功的各笔退款累计不能超出订单和各类资金�
     ...sparse
   } = rows
   const offset = { ...byOrder, offset: '10' }
-  await signed('refunds.get', rows, offset)
-  await signed('refunds.get', { ...sparse, refund_fee: '90', coupon_refund_fee: '60' }, offset)
+  await signed('pay.refundQuery', rows, offset)
+  await signed('pay.refundQuery', { ...sparse, refund_fee: '90', coupon_refund_fee: '60' }, offset)
   for (const data of [
     { ...rows, cash_fee: '10', refund_fee: '50' },
     { ...rows, refund_fee: '59' },
@@ -313,10 +330,10 @@ test('当前页已成功的各笔退款累计不能超出订单和各类资金�
     { ...sparse, coupon_refund_fee: '39' },
     { ...sparse, total_fee: '59' },
   ])
-    await assert.rejects(signed('refunds.get', data, offset), ResponseValidationError)
+    await assert.rejects(signed('pay.refundQuery', data, offset), ResponseValidationError)
   for (const refund_status_1 of ['PROCESSING', 'REFUNDCLOSE', 'CHANGE', 'FUTURE'])
     await signed(
-      'refunds.get',
+      'pay.refundQuery',
       { ...rows, cash_fee: '10', refund_fee: '50', refund_status_1 },
       offset,
     )
@@ -334,14 +351,65 @@ test('退款申请的第一层下标代表券，退款通知按单笔退款金�
     coupon_refund_fee_0: '10',
     coupon_refund_fee_1: '30',
   }
-  await signed('refunds.create', data, byOrder)
+  await signed('secapi.pay.refund', data, byOrder)
   for (const patch of [{ coupon_refund_fee_0: '11' }, { cash_refund_fee: '15' }])
     await assert.rejects(
-      signed('refunds.create', { ...data, ...patch }, byOrder),
+      signed('secapi.pay.refund', { ...data, ...patch }, byOrder),
       ResponseValidationError,
     )
   assert.ok(validAmounts({ total_fee: '100', refund_fee: '50', cash_refund_fee: '0' }))
   assert.ok(!validAmounts({ total_fee: '100', refund_fee: '50', cash_refund_fee: '51' }))
+})
+
+test('单笔现金与退券小计齐全时必须等于申请退款额，缺项和分页合计仅校验上界', async () => {
+  const refund = { refund_id: 'WX1', out_refund_no: 'REF1', refund_fee: '50' }
+  const orderAmounts = { total_fee: '100', cash_fee: '50' }
+  for (const [cash, coupons, valid] of [
+    ['10', '5', false],
+    ['45', '5', true],
+    ['46', '5', false],
+    ['0', '50', true],
+    ['0', '0', false],
+    ['50', '0', true],
+    ['10', undefined, true],
+    [undefined, '5', true],
+  ] as const) {
+    const apply = signed(
+      'secapi.pay.refund',
+      {
+        ...refund,
+        ...orderAmounts,
+        ...(cash === undefined ? {} : { cash_refund_fee: cash }),
+        ...(coupons === undefined ? {} : { coupon_refund_fee: coupons }),
+      },
+      byOrder,
+    )
+    const lookup = signed(
+      'pay.refundQuery',
+      {
+        ...orderAmounts,
+        total_refund_count: '3',
+        refund_count: '1',
+        refund_fee: '100',
+        coupon_refund_fee: '50',
+        cash_refund_fee: '50',
+        refund_id_0: refund.refund_id,
+        out_refund_no_0: refund.out_refund_no,
+        refund_status_0: 'SUCCESS',
+        refund_fee_0: refund.refund_fee,
+        coupon_refund_count_0: '1',
+        coupon_refund_fee_0_0: coupons ?? '5',
+        ...(cash === undefined ? {} : { cash_refund_fee_0: cash }),
+        ...(coupons === undefined ? {} : { coupon_refund_fee_0: coupons }),
+      },
+      { ...byOrder, offset: '2' },
+    )
+    if (valid) await Promise.all([apply, lookup])
+    else
+      await Promise.all(
+        [apply, lookup].map((request) => assert.rejects(request, ResponseValidationError)),
+      )
+  }
 })
 
 test('普通红包成功响应要求非空微信单号，返回类型将其声明为字符串', async () => {
@@ -354,7 +422,7 @@ test('普通红包成功响应要求非空微信单号，返回类型将其声�
   }
   const send = (fields: Fields) =>
     decodeV2(
-      'redPackets.send',
+      'mmpaymkttransfers.sendRedPack',
       Buffer.from(xml({ ...sent, ...ok, ...fields })),
       sent,
       config.apiV2Key,

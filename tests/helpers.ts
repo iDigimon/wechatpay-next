@@ -35,6 +35,7 @@ export function lines<T>(name: string): T[] {
 }
 export const contracts = lines<{
   id: string
+  name: string
   role: 'merchant' | 'partner'
   method: string
   status: number
@@ -96,11 +97,13 @@ export function run(
     | 'smartGuide'
     | 'complaints'
     | 'profitSharing'
+    | 'transaction'
     | 'transactions'
     | 'refunds'
     | 'bills'
     | 'security'
     | 'certificates'
+    | 'combineTransaction'
     | 'combineTransactions'
   >,
   id: string,
@@ -143,15 +146,15 @@ export function run(
       case 'v3.partner.invoice.templates.create':
         return partner.invoice.templates.create(input as never, options)
       case 'v3.partner.invoice.merchants.configure':
-        return partner.invoice.merchants.configure(input as never, options)
+        return partner.invoice.merchants.developmentConfig(input as never, options)
       case 'v3.partner.invoice.titles.getUrl':
-        return partner.invoice.titles.getUrl(input as never, options)
+        return partner.invoice.titles.titleUrl(input as never, options)
       case 'v3.partner.invoice.titles.get':
         return partner.invoice.titles.get(input as never, options)
       case 'v3.partner.invoice.applications.issueGeneral':
         return partner.invoice.applications.issueGeneral(input as never, options)
       case 'v3.partner.invoice.applications.issueRealEstateLeasing':
-        return partner.invoice.applications.issueRealEstateLeasing(input as never, options)
+        return partner.invoice.applications.realEstateLeasing(input as never, options)
       case 'v3.partner.invoice.applications.issueRefinedOil':
         return partner.invoice.applications.issueRefinedOil(input as never, options)
       case 'v3.partner.invoice.applications.issuePassengerTransport':
@@ -163,9 +166,9 @@ export function run(
       case 'v3.partner.invoice.files.get':
         return partner.invoice.files.get(input as never, options)
       case 'v3.partner.invoice.files.upload':
-        return partner.invoice.files.upload(input as never, options)
+        return partner.invoice.files.uploadFapiaoFile(input as never, options)
       case 'v3.partner.invoice.applications.insert':
-        return partner.invoice.applications.insert(input as never, options)
+        return partner.invoice.applications.insertCards(input as never, options)
       case 'v3.partner.medical.orders.create':
         return partner.medical.orders.create(input as never, options)
       case 'v3.partner.medical.orders.getByMixTradeNo':
@@ -222,9 +225,9 @@ export function run(
       case 'v3.partner.parking.reminders.extPayment':
         return partner.parking.reminders.extPayment(input as never, options)
       case 'v3.partner.parking.reminders.getLot':
-        return partner.parking.reminders.getLot(input as never, options)
+        return partner.parking.reminders.parkingLot(input as never, options)
       case 'v3.partner.parking.reminders.queryFee':
-        return partner.parking.reminders.queryFee(input as never, options)
+        return partner.parking.reminders.parkingFee(input as never, options)
       case 'v3.partner.payScore.refunds.create':
         return partner.payScore.refunds.create(input as never, options)
       case 'v3.partner.payScore.refunds.get':
@@ -243,23 +246,23 @@ export function run(
       case 'v3.partner.brand.applications.getByApplymentId':
         return partner.brand.applications.get(input as never, options)
       case 'v3.partner.brand.applications.cancel':
-        return partner.brand.applications.cancel(input as never, options)
+        return partner.brand.applications.cancelApplyment(input as never, options)
       case 'v3.partner.brand.cards.create':
         return partner.brand.cards.create(input as never, options)
       case 'v3.partner.brand.cards.publish':
         return partner.brand.cards.publish(input as never, options)
       case 'v3.partner.brand.cards.cancel':
-        return partner.brand.cards.cancel(input as never, options)
+        return partner.brand.cards.cancelApplyment(input as never, options)
       case 'v3.partner.brand.cards.get':
         return partner.brand.cards.get(input as never, options)
       case 'v3.partner.brand.cards.preview':
-        return partner.brand.cards.preview(input as never, options)
+        return partner.brand.cards.previewUrl(input as never, options)
       case 'v3.partner.brand.cards.links.create':
         return partner.brand.cards.links.create(input as never, options)
       case 'v3.partner.brand.cards.links.unbind':
-        return partner.brand.cards.links.unbind(input as never, options)
+        return partner.brand.cards.links.unbindCardLink(input as never, options)
       case 'v3.partner.brand.cards.links.cancel':
-        return partner.brand.cards.links.cancel(input as never, options)
+        return partner.brand.cards.links.cancelApplyment(input as never, options)
       case 'v3.partner.brand.cards.links.list':
         return partner.brand.cards.links.list(input as never, options)
       case 'v3.partner.brand.cards.links.get':
@@ -289,11 +292,11 @@ export function run(
       case 'v3.partner.brand.profitSharing.returns.get':
         return partner.brand.profitSharing.returns.get(input as never, options)
       case 'v3.partner.brand.profitSharing.unfreeze':
-        return partner.brand.profitSharing.unfreeze(input as never, options)
+        return partner.brand.profitSharing.finishOrder(input as never, options)
       case 'v3.partner.brand.profitSharing.remaining':
-        return partner.brand.profitSharing.remaining(input as never, options)
+        return partner.brand.profitSharing.amounts(input as never, options)
       case 'v3.partner.brand.profitSharing.maxRatio':
-        return partner.brand.profitSharing.maxRatio(input as never, options)
+        return partner.brand.profitSharing.brandConfigs(input as never, options)
       case 'v3.partner.brand.profitSharing.receivers.add':
         return partner.brand.profitSharing.receivers.add(input as never, options)
       case 'v3.partner.brand.profitSharing.receivers.delete':
@@ -331,15 +334,15 @@ export function run(
       case 'v3.partner.brand.members.points.sync':
         return partner.brand.members.points.sync(input as never, options)
       case 'v3.partner.marketing.goldPlan.change':
-        return partner.marketing.goldPlan.change(input as never, options)
+        return partner.marketing.goldPlan.changeGoldPlanStatus(input as never, options)
       case 'v3.partner.marketing.goldPlan.changeReceipt':
-        return partner.marketing.goldPlan.changeReceipt(input as never, options)
+        return partner.marketing.goldPlan.changeCustomPageStatus(input as never, options)
       case 'v3.partner.marketing.goldPlan.setIndustryFilters':
-        return partner.marketing.goldPlan.setIndustryFilters(input as never, options)
+        return partner.marketing.goldPlan.setAdvertisingIndustryFilter(input as never, options)
       case 'v3.partner.marketing.goldPlan.openAds':
-        return partner.marketing.goldPlan.openAds(input as never, options)
+        return partner.marketing.goldPlan.openAdvertisingShow(input as never, options)
       case 'v3.partner.marketing.goldPlan.closeAds':
-        return partner.marketing.goldPlan.closeAds(input as never, options)
+        return partner.marketing.goldPlan.closeAdvertisingShow(input as never, options)
       case 'v3.partner.marketing.deliveryPlans.create':
         return partner.marketing.deliveryPlans.create(input as never, options)
       case 'v3.partner.marketing.deliveryPlans.list':
@@ -351,7 +354,7 @@ export function run(
       case 'v3.partner.marketing.deliveryPlans.callbacks.set':
         return partner.marketing.deliveryPlans.callbacks.set(input as never, options)
       case 'v3.partner.marketing.productCoupons.media.upload':
-        return partner.marketing.productCoupons.media.upload(input as never, options)
+        return partner.marketing.productCoupons.media.uploadImage(input as never, options)
       case 'v3.partner.marketing.productCoupons.create':
         return partner.marketing.productCoupons.create(input as never, options)
       case 'v3.partner.marketing.productCoupons.update':
@@ -383,11 +386,11 @@ export function run(
       case 'v3.partner.marketing.productCoupons.stocks.associateStores':
         return partner.marketing.productCoupons.stocks.associateStores(input as never, options)
       case 'v3.partner.marketing.productCoupons.stocks.listStores':
-        return partner.marketing.productCoupons.stocks.listStores(input as never, options)
+        return partner.marketing.productCoupons.stocks.associatedStores(input as never, options)
       case 'v3.partner.marketing.productCoupons.stocks.disassociateStores':
         return partner.marketing.productCoupons.stocks.disassociateStores(input as never, options)
       case 'v3.partner.marketing.productCoupons.stocks.uploadCodes':
-        return partner.marketing.productCoupons.stocks.uploadCodes(input as never, options)
+        return partner.marketing.productCoupons.stocks.uploadCouponCodes(input as never, options)
       case 'v3.partner.marketing.productCoupons.stockBundles.create':
         return partner.marketing.productCoupons.stockBundles.create(input as never, options)
       case 'v3.partner.marketing.productCoupons.stockBundles.update':
@@ -409,7 +412,7 @@ export function run(
       case 'v3.partner.marketing.productCoupons.users.confirm':
         return partner.marketing.productCoupons.users.confirm(input as never, options)
       case 'v3.partner.marketing.productCoupons.users.preSend':
-        return partner.marketing.productCoupons.users.preSend(input as never, options)
+        return partner.marketing.productCoupons.users.preSendCoupon(input as never, options)
       case 'v3.partner.marketing.productCoupons.users.use':
         return partner.marketing.productCoupons.users.use(input as never, options)
       case 'v3.partner.marketing.productCoupons.users.get':
@@ -423,17 +426,20 @@ export function run(
       case 'v3.partner.marketing.productCoupons.userBundles.send':
         return partner.marketing.productCoupons.userBundles.send(input as never, options)
       case 'v3.partner.marketing.productCoupons.userBundles.preSend':
-        return partner.marketing.productCoupons.userBundles.preSend(input as never, options)
+        return partner.marketing.productCoupons.userBundles.preSendCouponBundle(
+          input as never,
+          options,
+        )
       case 'v3.partner.marketing.productCoupons.userBundles.deactivate':
         return partner.marketing.productCoupons.userBundles.deactivate(input as never, options)
       case 'v3.partner.ecommerce.balances.get':
         return partner.ecommerce.balances.get(input as never, options)
       case 'v3.partner.ecommerce.balances.dayEnd':
-        return partner.ecommerce.balances.dayEnd(input as never, options)
+        return partner.ecommerce.balances.dayEndBalance(input as never, options)
       case 'v3.partner.ecommerce.balances.subMerchants.get':
         return partner.ecommerce.balances.subMerchants.get(input as never, options)
       case 'v3.partner.ecommerce.balances.subMerchants.dayEnd':
-        return partner.ecommerce.balances.subMerchants.dayEnd(input as never, options)
+        return partner.ecommerce.balances.subMerchants.endDayBalance(input as never, options)
       case 'v3.partner.ecommerce.withdrawals.subMerchants.create':
         return partner.ecommerce.withdrawals.subMerchants.create(input as never, options)
       case 'v3.partner.ecommerce.withdrawals.subMerchants.getByOutRequestNo':
@@ -455,13 +461,13 @@ export function run(
       case 'v3.partner.ecommerce.bills.overseas':
         return partner.ecommerce.bills.overseas(input as never, options)
       case 'v3.partner.ecommerce.overseas.remaining':
-        return partner.ecommerce.overseas.remaining(input as never, options)
+        return partner.ecommerce.overseas.availableAbroadAmounts(input as never, options)
       case 'v3.partner.ecommerce.overseas.create':
         return partner.ecommerce.overseas.create(input as never, options)
       case 'v3.partner.ecommerce.overseas.get':
         return partner.ecommerce.overseas.get(input as never, options)
       case 'v3.partner.ecommerce.bills.trade':
-        return partner.ecommerce.bills.trade(input as never, options)
+        return partner.ecommerce.bills.tradeBill(input as never, options)
       case 'v3.partner.ecommerce.bills.fundFlow':
         return partner.ecommerce.bills.fundFlow(input as never, options)
       case 'v3.partner.ecommerce.bills.profitSharing':
@@ -475,15 +481,15 @@ export function run(
       case 'v3.partner.ecommerce.profitSharing.returns.get':
         return partner.ecommerce.profitSharing.returns.get(input as never, options)
       case 'v3.partner.ecommerce.profitSharing.unfreeze':
-        return partner.ecommerce.profitSharing.unfreeze(input as never, options)
+        return partner.ecommerce.profitSharing.finishOrder(input as never, options)
       case 'v3.partner.ecommerce.profitSharing.remaining':
-        return partner.ecommerce.profitSharing.remaining(input as never, options)
+        return partner.ecommerce.profitSharing.amounts(input as never, options)
       case 'v3.partner.ecommerce.profitSharing.receivers.add':
         return partner.ecommerce.profitSharing.receivers.add(input as never, options)
       case 'v3.partner.ecommerce.profitSharing.receivers.delete':
         return partner.ecommerce.profitSharing.receivers.delete(input as never, options)
       case 'v3.partner.ecommerce.refunds.create':
-        return partner.ecommerce.refunds.create(input as never, options)
+        return partner.ecommerce.refunds.apply(input as never, options)
       case 'v3.partner.ecommerce.refunds.getByRefundId':
         return partner.ecommerce.refunds.get(input as never, options)
       case 'v3.partner.ecommerce.refunds.getByOutRefundNo':
@@ -493,7 +499,7 @@ export function run(
       case 'v3.partner.ecommerce.refunds.returnAdvance':
         return partner.ecommerce.refunds.returnAdvance(input as never, options)
       case 'v3.partner.ecommerce.refunds.applyAbnormal':
-        return partner.ecommerce.refunds.applyAbnormal(input as never, options)
+        return partner.ecommerce.refunds.applyAbnormalRefund(input as never, options)
       case 'v3.partner.ecommerce.subsidies.create':
         return partner.ecommerce.subsidies.create(input as never, options)
       case 'v3.partner.ecommerce.subsidies.return':
@@ -501,31 +507,31 @@ export function run(
       case 'v3.partner.ecommerce.subsidies.cancel':
         return partner.ecommerce.subsidies.cancel(input as never, options)
       case 'v3.partner.ecommerce.transactions.getByTransactionId':
-        return partner.ecommerce.transactions.get(input as never, options)
+        return partner.ecommerce.transactions(input as never, options)
       case 'v3.partner.ecommerce.transactions.getByOutTradeNo':
-        return partner.ecommerce.transactions.get(input as never, options)
+        return partner.ecommerce.transactions(input as never, options)
       case 'v3.partner.ecommerce.transactions.close':
         return partner.ecommerce.transactions.close(input as never, options)
-      case 'v3.partner.ecommerce.transactions.native.prepay':
-        return partner.ecommerce.transactions.native.prepay(input as never, options)
-      case 'v3.partner.ecommerce.transactions.jsapi.prepay':
-        return partner.ecommerce.transactions.jsapi.prepay(input as never, options)
-      case 'v3.partner.ecommerce.transactions.app.prepay':
-        return partner.ecommerce.transactions.app.prepay(input as never, options)
-      case 'v3.partner.ecommerce.transactions.h5.prepay':
-        return partner.ecommerce.transactions.h5.prepay(input as never, options)
+      case 'v3.partner.ecommerce.transaction.native':
+        return partner.ecommerce.transaction.native(input as never, options)
+      case 'v3.partner.ecommerce.transaction.jsapi':
+        return partner.ecommerce.transaction.jsapi(input as never, options)
+      case 'v3.partner.ecommerce.transaction.app':
+        return partner.ecommerce.transaction.app(input as never, options)
+      case 'v3.partner.ecommerce.transaction.h5':
+        return partner.ecommerce.transaction.h5(input as never, options)
       case 'v3.partner.ecommerce.combineTransactions.get':
-        return partner.ecommerce.combineTransactions.get(input as never, options)
+        return partner.ecommerce.combineTransactions(input as never, options)
       case 'v3.partner.ecommerce.combineTransactions.close':
         return partner.ecommerce.combineTransactions.close(input as never, options)
-      case 'v3.partner.ecommerce.combineTransactions.native.prepay':
-        return partner.ecommerce.combineTransactions.native.prepay(input as never, options)
-      case 'v3.partner.ecommerce.combineTransactions.jsapi.prepay':
-        return partner.ecommerce.combineTransactions.jsapi.prepay(input as never, options)
-      case 'v3.partner.ecommerce.combineTransactions.app.prepay':
-        return partner.ecommerce.combineTransactions.app.prepay(input as never, options)
-      case 'v3.partner.ecommerce.combineTransactions.h5.prepay':
-        return partner.ecommerce.combineTransactions.h5.prepay(input as never, options)
+      case 'v3.partner.ecommerce.combineTransaction.native':
+        return partner.ecommerce.combineTransaction.native(input as never, options)
+      case 'v3.partner.ecommerce.combineTransaction.jsapi':
+        return partner.ecommerce.combineTransaction.jsapi(input as never, options)
+      case 'v3.partner.ecommerce.combineTransaction.app':
+        return partner.ecommerce.combineTransaction.app(input as never, options)
+      case 'v3.partner.ecommerce.combineTransaction.h5':
+        return partner.ecommerce.combineTransaction.h5(input as never, options)
       case 'v3.partner.ecommerce.applications.create':
         return partner.ecommerce.applications.create(input as never, options)
       case 'v3.partner.ecommerce.applications.getByOutRequestNo':
@@ -535,7 +541,7 @@ export function run(
       case 'v3.partner.ecommerce.applications.revokeByApplymentId':
         return partner.ecommerce.applications.revoke(input as never, options)
       case 'v3.partner.ecommerce.cancellations.validate':
-        return partner.ecommerce.cancellations.validate(input as never, options)
+        return partner.ecommerce.cancellations.validateCancel(input as never, options)
       case 'v3.partner.ecommerce.cancellations.create':
         return partner.ecommerce.cancellations.create(input as never, options)
       case 'v3.partner.ecommerce.cancellations.getByOutRequestNo':
@@ -553,15 +559,15 @@ export function run(
       case 'v3.partner.media.upload':
         return partner.media.upload(input as never, options)
       case 'v3.partner.media.uploadVideo':
-        return partner.media.uploadVideo(input as never, options)
+        return partner.media.videoUpload(input as never, options)
       case 'v3.partner.subMerchants.verifications.create':
         return partner.subMerchants.verifications.create(input as never, options)
       case 'v3.partner.subMerchants.verifications.get':
         return partner.subMerchants.verifications.get(input as never, options)
       case 'v3.partner.banks.personal':
-        return partner.banks.personal(input as never, options)
+        return partner.banks.personalBanking(input as never, options)
       case 'v3.partner.banks.corporate':
-        return partner.banks.corporate(input as never, options)
+        return partner.banks.corporateBanking(input as never, options)
       case 'v3.partner.banks.branches':
         return partner.banks.branches(input as never, options)
       case 'v3.partner.subMerchants.applications.create':
@@ -571,7 +577,7 @@ export function run(
       case 'v3.partner.subMerchants.applications.getByBusinessCode':
         return partner.subMerchants.applications.get(input as never, options)
       case 'v3.partner.subMerchants.settlement.modify':
-        return partner.subMerchants.settlement.modify(input as never, options)
+        return partner.subMerchants.settlement.modifySettlement(input as never, options)
       case 'v3.partner.subMerchants.settlement.get':
         return partner.subMerchants.settlement.get(input as never, options)
       case 'v3.partner.subMerchants.settlement.getApplication':
@@ -617,9 +623,9 @@ export function run(
       case 'v3.transfers.create':
         return transfers.create(input as never, options)
       case 'v3.transfers.createAuthorized':
-        return transfers.createAuthorized(input as never, options)
+        return transfers.transfer(input as never, options)
       case 'v3.transfers.createWithAuthorization':
-        return transfers.createWithAuthorization(input as never, options)
+        return transfers.preTransferWithAuthorization(input as never, options)
       case 'v3.transfers.authorizations.create':
         return transfers.authorizations.create(input as never, options)
       case 'v3.transfers.authorizations.get':
@@ -680,11 +686,11 @@ export function run(
     case 'v3.marketing.favor.callbacks.set':
       return client.marketing.favor.callbacks.set(input as never, options)
     case 'v3.marketing.media.upload':
-      return client.marketing.media.upload(input as never, options)
+      return client.marketing.media.imageUpload(input as never, options)
     case 'v3.marketing.favor.flows.use':
-      return client.marketing.favor.flows.use(input as never, options)
+      return client.marketing.favor.flows.useFlow(input as never, options)
     case 'v3.marketing.favor.flows.refund':
-      return client.marketing.favor.flows.refund(input as never, options)
+      return client.marketing.favor.flows.refundFlow(input as never, options)
     case 'v3.marketing.partnerships.build':
       return client.marketing.partnerships.build(input as never, options)
     case 'v3.marketing.partnerships.list':
@@ -716,7 +722,7 @@ export function run(
     case 'v3.complaints.get':
       return client.complaints.get(input as never, options)
     case 'v3.complaints.history':
-      return client.complaints.history(input as never, options)
+      return client.complaints.negotiationHistorys(input as never, options)
     case 'v3.complaints.notifications.create':
       return client.complaints.notifications.create(input as never, options)
     case 'v3.complaints.notifications.get':
@@ -726,26 +732,26 @@ export function run(
     case 'v3.complaints.notifications.delete':
       return client.complaints.notifications.delete(input as never, options)
     case 'v3.complaints.respond':
-      return client.complaints.respond(input as never, options)
+      return client.complaints.response(input as never, options)
     case 'v3.complaints.complete':
       return client.complaints.complete(input as never, options)
     case 'v3.complaints.updateRefundProgress':
       return client.complaints.updateRefundProgress(input as never, options)
     case 'v3.complaints.respondImmediate':
-      return client.complaints.respondImmediate(input as never, options)
+      return client.complaints.responseImmediateService(input as never, options)
     case 'v3.complaints.images.upload':
       return client.complaints.images.upload(input as never, options)
     case 'v3.complaints.images.download':
       return client.complaints.images.download(input as never, options)
     case 'v3.transactions.getByOutTradeNo':
     case 'v3.transactions.getByTransactionId':
-      return client.transactions.get(input as never, options)
+      return client.transactions(input as never, options)
     case 'v3.transactions.close':
       return client.transactions.close(input as never, options)
-    case 'v3.transactions.native.prepay':
-      return client.transactions.native.prepay(input as never, options)
-    case 'v3.transactions.jsapi.prepay':
-      return client.transactions.jsapi.prepay(input as never, options)
+    case 'v3.transaction.native':
+      return client.transaction.native(input as never, options)
+    case 'v3.transaction.jsapi':
+      return client.transaction.jsapi(input as never, options)
     case 'v3.medical.orders.create':
       return client.medical.orders.create(input as never, options)
     case 'v3.medical.orders.getByMixTradeNo':
@@ -801,12 +807,12 @@ export function run(
       return client.refunds.create(input as never, options)
     case 'v3.refunds.get':
       return client.refunds.get(input as never, options)
-    case 'v3.transactions.app.prepay':
-      return client.transactions.app.prepay(input as never, options)
-    case 'v3.transactions.h5.prepay':
-      return client.transactions.h5.prepay(input as never, options)
+    case 'v3.transaction.app':
+      return client.transaction.app(input as never, options)
+    case 'v3.transaction.h5':
+      return client.transaction.h5(input as never, options)
     case 'v3.refunds.applyAbnormal':
-      return client.refunds.applyAbnormal(input as never, options)
+      return client.refunds.applyAbnormalRefund(input as never, options)
     case 'v3.security.echo':
       return client.security.echo(input as never, options)
     case 'v3.certificates.list':
@@ -814,7 +820,7 @@ export function run(
     case 'v3.profitSharing.get':
       return client.profitSharing.get(input as never, options)
     case 'v3.profitSharing.remaining':
-      return client.profitSharing.remaining(input as never, options)
+      return client.profitSharing.amounts(input as never, options)
     case 'v3.profitSharing.create':
       return client.profitSharing.create(input as never, options)
     case 'v3.profitSharing.unfreeze':
@@ -830,27 +836,27 @@ export function run(
     case 'v3.bills.profitSharing':
       return client.bills.profitSharing(input as never, options)
     case 'v3.profitSharing.maxRatio':
-      if (!('maxRatio' in client.profitSharing)) throw new Error('需要服务商')
-      return client.profitSharing.maxRatio(input as never, options)
+      if (!('merchantConfigs' in client.profitSharing)) throw new Error('需要服务商')
+      return client.profitSharing.merchantConfigs(input as never, options)
     case 'v3.bills.trade':
-      return client.bills.trade(input as never, options)
+      return client.bills.tradeBill(input as never, options)
     case 'v3.bills.fundFlow':
-      return client.bills.fundFlow(input as never, options)
+      return client.bills.fundFlowBill(input as never, options)
     case 'v3.combineTransactions.get':
-      return client.combineTransactions.get(input as never, options)
+      return client.combineTransactions(input as never, options)
     case 'v3.combineTransactions.close':
       return client.combineTransactions.close(input as never, options)
-    case 'v3.combineTransactions.app.prepay':
-      return client.combineTransactions.app.prepay(input as never, options)
-    case 'v3.combineTransactions.h5.prepay':
-      return client.combineTransactions.h5.prepay(input as never, options)
-    case 'v3.combineTransactions.native.prepay':
-      return client.combineTransactions.native.prepay(input as never, options)
-    case 'v3.combineTransactions.jsapi.prepay':
-      return client.combineTransactions.jsapi.prepay(input as never, options)
+    case 'v3.combineTransaction.app':
+      return client.combineTransaction.app(input as never, options)
+    case 'v3.combineTransaction.h5':
+      return client.combineTransaction.h5(input as never, options)
+    case 'v3.combineTransaction.native':
+      return client.combineTransaction.native(input as never, options)
+    case 'v3.combineTransaction.jsapi':
+      return client.combineTransaction.jsapi(input as never, options)
     case 'v3.bills.subMerchantFundFlow':
-      if (!('subMerchantFundFlow' in client.bills)) throw new Error('需要服务商')
-      return client.bills.subMerchantFundFlow(input as never, options)
+      if (!('subMerchantFundFlowBill' in client.bills)) throw new Error('需要服务商')
+      return client.bills.subMerchantFundFlowBill(input as never, options)
     default:
       throw new Error('未知操作')
   }
@@ -909,6 +915,7 @@ export function verifyRequest(req: TransportRequest, mchId = v.mchId) {
       v.merchantPublicKey,
       Buffer.from(pairs.signature!, 'base64'),
     ),
+    '请求签名与预期的请求正文或路径不匹配',
   )
   return pairs
 }

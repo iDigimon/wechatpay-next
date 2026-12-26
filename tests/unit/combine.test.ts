@@ -33,10 +33,10 @@ function fixture(id: string, variant = 'default') {
   return routes.find((r) => r.id === id && r.variant === variant)!
 }
 
-const direct = fixture('v3.combineTransactions.native.prepay').params as CombineNativePrepayParams
-const partner = fixture('v3.partner.combineTransactions.native.prepay')
+const direct = fixture('v3.combineTransaction.native').params as CombineNativePrepayParams
+const partner = fixture('v3.partner.combineTransaction.native')
   .params as PartnerCombineNativePrepayParams
-const miniapp = fixture('v3.partner.combineTransactions.jsapi.prepay', 'miniapp')
+const miniapp = fixture('v3.partner.combineTransaction.jsapi', 'miniapp')
   .params as PartnerCombineJsapiPrepayParams
 const query = { combine_out_trade_no: direct.combine_out_trade_no }
 const paid = samples.find((s) => s.scenario === 'combine')!.plaintext as PaidCombineTransaction
@@ -50,8 +50,8 @@ function repeat<T>(order: T, count: number) {
 test('合单下单和关单在发送前校验商品单数量、唯一性、身份、金额和场景', async (t) => {
   const send = t.mock.fn(async () => reply({}))
   const options = { ...config, transport: { send } }
-  const merchant = new WeChatPay(options).combineTransactions
-  const service = new PartnerClient(options).combineTransactions
+  const merchant = new WeChatPay(options)
+  const service = new PartnerClient(options)
   const first = direct.sub_orders[0]!,
     second = direct.sub_orders[1]!
   const child = partner.sub_orders[0]!
@@ -72,7 +72,7 @@ test('合单下单和关单在发送前校验商品单数量、唯一性、身�
     { scene_info: { device_id: 'device' } },
   ])
     await assert.rejects(
-      merchant.native.prepay({ ...direct, ...patch } as never),
+      merchant.combineTransaction.native({ ...direct, ...patch } as never),
       RequestValidationError,
     )
   for (const sub_orders of [
@@ -85,7 +85,7 @@ test('合单下单和关单在发送前校验商品单数量、唯一性、身�
     [{ ...child, sub_mchid: 'invalid' }],
   ])
     await assert.rejects(
-      service.app.prepay({ ...partner, sub_orders } as never),
+      service.combineTransaction.app({ ...partner, sub_orders } as never),
       RequestValidationError,
     )
   for (const patch of [
@@ -95,7 +95,7 @@ test('合单下单和关单在发送前校验商品单数量、唯一性、身�
     { sub_orders: repeat(child, 2) },
   ])
     await assert.rejects(
-      service.jsapi.prepay({ ...miniapp, ...patch } as never),
+      service.combineTransaction.jsapi({ ...miniapp, ...patch } as never),
       RequestValidationError,
     )
   for (const scene_info of [
@@ -103,16 +103,25 @@ test('合单下单和关单在发送前校验商品单数量、唯一性、身�
     { device_id: 'sn', payer_client_ip: 'not-ip' },
   ])
     await assert.rejects(
-      merchant.h5.prepay({ ...direct, scene_info } as never),
+      merchant.combineTransaction.h5({ ...direct, scene_info } as never),
       RequestValidationError,
     )
   const a = { mchid: first.mchid, out_trade_no: first.out_trade_no }
   const b = { sub_mchid: child.sub_mchid, out_trade_no: child.out_trade_no }
   for (const sub_orders of [[a], [a, a], repeat(a, 11)])
-    await assert.rejects(merchant.close({ ...query, sub_orders }), RequestValidationError)
+    await assert.rejects(
+      merchant.combineTransactions.close({ ...query, sub_orders }),
+      RequestValidationError,
+    )
   for (const sub_orders of [[b, b], [{ ...a, ...b }], repeat(b, 51)])
-    await assert.rejects(service.close({ ...query, sub_orders }), RequestValidationError)
-  await assert.rejects(service.get({ combine_out_trade_no: 'a/b' }), RequestValidationError)
+    await assert.rejects(
+      service.combineTransactions.close({ ...query, sub_orders }),
+      RequestValidationError,
+    )
+  await assert.rejects(
+    service.combineTransactions({ combine_out_trade_no: 'a/b' }),
+    RequestValidationError,
+  )
   assert.equal(send.mock.callCount(), 0)
 })
 
@@ -129,7 +138,7 @@ test('支持商户商品单数 2–10、服务商 1–50，按签名配置注入
   }
   for (const count of [2, 10]) {
     const sub_orders = repeat(direct.sub_orders[0]!, count)
-    await new WeChatPay(options).combineTransactions.native.prepay({ ...direct, sub_orders })
+    await new WeChatPay(options).combineTransaction.native({ ...direct, sub_orders })
     const body = JSON.parse(sent.at(-1)!.body!.toString())
     assert.deepEqual(body.sub_orders, sub_orders)
   }
@@ -138,7 +147,7 @@ test('支持商户商品单数 2–10、服务商 1–50，按签名配置注入
     const sub_orders = repeat(partner.sub_orders[1]!, count)
     sub_orders.forEach((item) => Object.freeze(item))
     Object.freeze(sub_orders)
-    await client.combineTransactions.native.prepay({ ...partner, sub_orders })
+    await client.combineTransaction.native({ ...partner, sub_orders })
     const body = JSON.parse(sent.at(-1)!.body!.toString())
     assert.equal(body.combine_mchid, v.mchId)
     assert.equal(body.combine_appid, v.appId)
@@ -197,8 +206,8 @@ test('查单核对签名后的合单号、发起方及商品单交易信息，�
       },
     },
   }
-  const merchant = new WeChatPay(options).combineTransactions
-  const service = new PartnerClient(options).combineTransactions
+  const merchant = new WeChatPay(options)
+  const service = new PartnerClient(options)
   for (const patch of [
     { combine_mchid: '1900000002' },
     { combine_appid: 'wxOther' },
@@ -212,10 +221,11 @@ test('查单核对签名后的合单号、发起方及商品单交易信息，�
       { transaction_id: first.transaction_id },
       { out_trade_no: first.out_trade_no },
       { amount: { ...second.amount, payer_amount: 200 } },
+      { promotion_detail: [{ coupon_id: 'C1', amount: 1 }] },
     ].map((fields) => ({ sub_orders: [first, { ...second, ...fields }] })),
   ]) {
     data = { ...paid, ...patch }
-    await assert.rejects(merchant.get(query), ResponseValidationError)
+    await assert.rejects(merchant.combineTransactions(query), ResponseValidationError)
   }
   const child = partnerPaid.sub_orders[0]!
   for (const patch of [
@@ -224,14 +234,14 @@ test('查单核对签名后的合单号、发起方及商品单交易信息，�
     { sub_appid: undefined },
   ]) {
     data = { ...partnerPaid, sub_orders: [{ ...child, ...patch }] }
-    await assert.rejects(service.get(query), ResponseValidationError)
+    await assert.rejects(service.combineTransactions(query), ResponseValidationError)
   }
   data = { ...query, combine_mchid: v.mchId, combine_appid: v.appId }
-  assert.deepEqual(await merchant.get(query), data)
+  assert.deepEqual(await merchant.combineTransactions(query), data)
   data = { ...paid, sub_orders: [first] }
-  assert.deepEqual(await merchant.get(query), data)
+  assert.deepEqual(await merchant.combineTransactions(query), data)
   data = { ...partnerPaid, sub_orders: [{ ...child, trade_state: 'FUTURE', ext: 123 }] }
-  assert.deepEqual(await service.get(query), data)
+  assert.deepEqual(await service.combineTransactions(query), data)
 })
 
 const notifications = new Notifications(notificationConfig)
@@ -289,13 +299,18 @@ test('验签解密后检查每一笔商品单的状态、单号、币种及金�
       { amount: { ...second.amount, payer_amount: -1 } },
       { amount: { ...second.amount, payer_amount: 127 } },
       { amount: { ...second.amount, total_amount: 0 } },
+      { promotion_detail: [{ coupon_id: 'C1', amount: 1, other_contribute: 2 }] },
     ].map((fields) => ({ sub_orders: [first, { ...second, ...fields }] })),
   ])
     await assert.rejects(
       notifications.parse({ scenario: 'combine', ...encrypted({ ...paid, ...patch }) }),
       { code: 'RESOURCE' },
     )
-  const fullDiscount = { ...first, amount: { ...first.amount, payer_amount: 0 } }
+  const fullDiscount = {
+    ...first,
+    amount: { ...first.amount, payer_amount: 0 },
+    promotion_detail: [{ coupon_id: 'C1', amount: first.amount.total_amount }],
+  }
   const result = await notifications.parse({
     scenario: 'combine',
     ...encrypted({ ...paid, sub_orders: [fullDiscount, second] }),

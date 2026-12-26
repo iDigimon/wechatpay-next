@@ -1,5 +1,18 @@
 import { RequestValidationError } from '../core/errors.js'
+import { v2Routes, type V2Operation } from '../generated/v2.js'
 import type { Fields } from './xml.js'
+
+// 支付中签约的调起和支付回调跟随该下单接口的固定算法。
+export const contractOrderAlgorithm = v2Routes['pay.contractOrder'].algorithm
+
+// 支付中签约和申请扣款位于 /pay，仍使用委托代扣的参数与响应约束。
+export type PapayOperation = Extract<
+  V2Operation,
+  `papay.${string}` | 'pay.contractOrder' | 'pay.papPayApply'
+>
+export function isPapayOperation(name: V2Operation): name is PapayOperation {
+  return name.startsWith('papay.') || name === 'pay.contractOrder' || name === 'pay.papPayApply'
+}
 
 export const entrustFields = {
   plan_id: 'planId',

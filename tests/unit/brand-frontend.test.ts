@@ -74,6 +74,9 @@ test('下单保留已有 attach，拒绝重复标记、分隔符注入和超过 
     { attach: 'user_card_code=[x]' },
     { card_id: 'a&x' },
     { user_card_code: 'abc]' },
+    { user_card_code: 'MB/19' },
+    { user_card_code: 'MB\\19' },
+    { user_card_code: '..' },
     ...['1_', '-5', '1__x', '[1_2]', '1_&abc', '123456_1', '1_[]'].map((cell) => ({ cell })),
   ])
     assert.throws(() => brandMemberAttach({ ...base, ...extra } as never), RequestValidationError)

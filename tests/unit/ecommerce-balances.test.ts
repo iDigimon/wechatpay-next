@@ -44,9 +44,9 @@ test('平台和二级商户余额仅限平台商户，GET 不需要应用标识�
   const { calls, provider, platform } = mock(balance, balance, subBalance, subBalance)
   for (const request of [
     provider.get(basic),
-    provider.dayEnd(basic),
+    provider.dayEndBalance(basic),
     provider.subMerchants.get(seller),
-    provider.subMerchants.dayEnd({ ...seller, date }),
+    provider.subMerchants.endDayBalance({ ...seller, date }),
   ])
     await assert.rejects(request, PermissionError)
   assert.equal(calls.length, 0)
@@ -84,9 +84,12 @@ test('日终使用真实日历日期，二级商户必填日期且只接受 BASI
     '2026-01-01T00:00:00Z',
     null,
   ]) {
-    await assert.rejects(api.dayEnd({ ...basic, date: bad } as never), RequestValidationError)
     await assert.rejects(
-      api.subMerchants.dayEnd({ ...seller, date: bad } as never),
+      api.dayEndBalance({ ...basic, date: bad } as never),
+      RequestValidationError,
+    )
+    await assert.rejects(
+      api.subMerchants.endDayBalance({ ...seller, date: bad } as never),
       RequestValidationError,
     )
   }
@@ -99,7 +102,7 @@ test('日终使用真实日历日期，二级商户必填日期且只接受 BASI
     { date },
     { sub_mchid: '../x', date },
   ])
-    await assert.rejects(api.subMerchants.dayEnd(bad as never), RequestValidationError)
+    await assert.rejects(api.subMerchants.endDayBalance(bad as never), RequestValidationError)
   for (const bad of [
     {},
     { ...seller, sp_mchid: '123' },
@@ -108,10 +111,10 @@ test('日终使用真实日历日期，二级商户必填日期且只接受 BASI
   ])
     await assert.rejects(api.subMerchants.get(bad as never), RequestValidationError)
   assert.equal(calls.length, 0)
-  await api.dayEnd({ account_type: 'OPERATION', date: '2024-02-29' })
-  await api.dayEnd({ account_type: 'FEES' })
+  await api.dayEndBalance({ account_type: 'OPERATION', date: '2024-02-29' })
+  await api.dayEndBalance({ account_type: 'FEES' })
   await api.subMerchants.get({ ...seller, account_type: 'FEES' })
-  await api.subMerchants.dayEnd({ ...deposit, date })
+  await api.subMerchants.endDayBalance({ ...deposit, date })
   assert.equal(calls[1]!.target, '/v3/merchant/fund/dayendbalance/FEES')
   assert.equal(calls.length, 4)
 })
@@ -131,7 +134,7 @@ test('签名正确也要核对余额、二级商户、账户类型和回显日�
     { ...balance, date: 'bad' },
     { ...balance, date: '2026-12-23' },
   ])
-    await assert.rejects(mock(bad).api.dayEnd({ ...basic, date }), ResponseValidationError)
+    await assert.rejects(mock(bad).api.dayEndBalance({ ...basic, date }), ResponseValidationError)
   for (const bad of [
     balance,
     { ...subBalance, sub_mchid: '191' },
@@ -142,7 +145,7 @@ test('签名正确也要核对余额、二级商户、账户类型和回显日�
     await assert.rejects(mock(bad).api.subMerchants.get(deposit), ResponseValidationError)
   for (const account_type of ['DEPOSIT', 'OPERATION', 'FEES'])
     await assert.rejects(
-      mock({ ...subBalance, account_type }).api.subMerchants.dayEnd({ ...seller, date }),
+      mock({ ...subBalance, account_type }).api.subMerchants.endDayBalance({ ...seller, date }),
       ResponseValidationError,
     )
   const extra = { ...subBalance, account_type: 'DEPOSIT', extension: true }

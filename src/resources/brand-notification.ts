@@ -1,5 +1,6 @@
 import type { PartnerBrandMemberCardNotificationData } from '../generated/models.js'
 import { matchesIdentity } from './identity.js'
+import { validMemberCode } from './brand-frontend.js'
 import { validMarketingImage } from './marketing.js'
 
 const exchangeFields = [
@@ -51,8 +52,7 @@ function validCard(card: PartnerBrandMemberCardNotificationData) {
 
 /** 同一个 notify_url 根据签名覆盖的 event_type 分流。防止把含兑券记录的明文当作余额同步。 */
 export function validBrandNotification(model: string, data: Record<string, unknown>) {
-  if (data.user_card_code !== undefined && !/^[!-~]{1,32}$/.test(data.user_card_code as string))
-    return false
+  if (data.user_card_code !== undefined && !validMemberCode(data.user_card_code)) return false
   if (
     model !== 'PartnerBrandMemberExchangeNotificationData' &&
     exchangeFields.some((field) => data[field] !== undefined)

@@ -36,18 +36,18 @@ export interface Order {
   total: number
   notify_url: string
 }
-function prepay(order: Order) {
+function orderParams(order: Order) {
   const { total, ...fields } = order
   return { ...fields, amount: { total, currency: 'CNY' as const } }
 }
 /** 先在本地保存商户订单号。Native 下单成功后将链接用于生成二维码。 */
 export async function native(pay: WeChatPay, order: Order) {
-  const { code_url } = await pay.transactions.native.prepay(prepay(order))
+  const { code_url } = await pay.transaction.native(orderParams(order))
   return code_url
 }
 /** 使用下单 AppID 下的 OpenID，调起后用通知或查单确认最终状态。 */
 export async function miniapp(pay: WeChatPay, order: Order, openid: string) {
-  const { prepay_id } = await pay.transactions.jsapi.prepay({ ...prepay(order), payer: { openid } })
+  const { prepay_id } = await pay.transaction.jsapi({ ...orderParams(order), payer: { openid } })
   return pay.frontend.payment({ channel: 'miniapp', prepay_id })
 }
 /** 服务商代子商户下单。三个标识均由服务端按本地订单和登录用户确定。 */
@@ -60,8 +60,8 @@ export async function partnerMiniapp(
     sub_openid,
   }: { sub_mchid: string; sub_appid: string; sub_openid: string },
 ) {
-  const { prepay_id } = await pay.transactions.jsapi.prepay({
-    ...prepay(order),
+  const { prepay_id } = await pay.transaction.jsapi({
+    ...orderParams(order),
     sub_mchid,
     sub_appid,
     payer: { sub_openid },
@@ -70,7 +70,7 @@ export async function partnerMiniapp(
 }
 /** 用户撤单时先核实状态，处理查询与关单之间发生支付的情况。 */
 export async function closeIfUnpaid(pay: WeChatPay, out_trade_no: string) {
-  const get = () => pay.transactions.get({ out_trade_no }, { maxRetries: 1 })
+  const get = () => pay.transactions({ out_trade_no }, { maxRetries: 1 })
   const order = await get()
   if (order.trade_state !== 'NOTPAY') return order
   try {

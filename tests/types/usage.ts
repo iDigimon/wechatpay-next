@@ -27,7 +27,7 @@ const params: NativePrepayParams = {
   amount: { total: 10, currency: 'CNY' },
   notify_url: 'https://shop.example/notify',
 }
-const call: APIPromise<Transaction> = pay.transactions.get(
+const call: APIPromise<Transaction> = pay.transactions(
   { out_trade_no: 'TEST1234' },
   { timeout: 1000 },
 )
@@ -37,15 +37,15 @@ const refund: APIPromise<Refund> = pay.refunds.create({
   amount: { total: 10, refund: 5, currency: 'CNY' },
 })
 const closed: Promise<void> = pay.transactions.close({ out_trade_no: 'TEST1234' })
-const byId: APIPromise<TransactionById> = pay.transactions.get({ transaction_id: '123' })
+const byId: APIPromise<TransactionById> = pay.transactions({ transaction_id: '123' })
 declare const either: TransactionGetParams
-const byEither: APIPromise<Transaction> = pay.transactions.get(either)
+const byEither: APIPromise<Transaction> = pay.transactions(either)
 void [call, refund, closed, byId, byEither]
 async function check() {
   const { response, data } = await call.withResponse()
   const id: string | null = response.headers.get('request-id')
   const possible: number | undefined = data.amount?.payer_total
-  const result = await pay.transactions.jsapi.prepay({ ...params, payer: { openid: 'test' } })
+  const result = await pay.transaction.jsapi({ ...params, payer: { openid: 'test' } })
   const launch = await pay.frontend.payment({ channel: 'miniapp', prepay_id: result.prepay_id })
   const jsapi = await pay.frontend.payment({ channel: 'jsapi', prepay_id: result.prepay_id })
   const event = await notify.parse({ scenario: 'payment', headers: {}, rawBody: new Uint8Array() })
@@ -70,21 +70,23 @@ async function check() {
 }
 void check
 // @ts-expect-error 单号二选一
-pay.transactions.get({ transaction_id: 't', out_trade_no: 'o' })
+pay.transactions({ transaction_id: 't', out_trade_no: 'o' })
 // @ts-expect-error 缺少单号
-pay.transactions.get({})
+pay.transactions({})
 // @ts-expect-error 明确传 undefined 也不允许
-pay.transactions.get({ transaction_id: 't', out_trade_no: undefined })
+pay.transactions({ transaction_id: 't', out_trade_no: undefined })
 // @ts-expect-error 不能注入授权头
-pay.transactions.get({ out_trade_no: 'a' }, { headers: {} })
+pay.transactions({ out_trade_no: 'a' }, { headers: {} })
 // @ts-expect-error 配置不接受业务方覆盖
-pay.transactions.native.prepay({ ...params, mchid: 'bad' })
+pay.transaction.native({ ...params, mchid: 'bad' })
 // @ts-expect-error JSAPI 需要付款人
-pay.transactions.jsapi.prepay(params)
+pay.transaction.jsapi(params)
+// @ts-expect-error 渠道下单方法不再包含 prepay
+void pay.transaction.jsapi.prepay
 // @ts-expect-error 缺少场景中的 IP
-pay.transactions.native.prepay({ ...params, scene_info: { device_id: '1' } })
+pay.transaction.native({ ...params, scene_info: { device_id: '1' } })
 // @ts-expect-error 金额不是字符串
-pay.transactions.native.prepay({ ...params, amount: { total: '10' } })
+pay.transaction.native({ ...params, amount: { total: '10' } })
 // @ts-expect-error 退款币种必填
 pay.refunds.create({ out_trade_no: 'o', out_refund_no: 'r', amount: { total: 10, refund: 5 } })
 // @ts-expect-error 退款的原订单标识互斥
@@ -133,11 +135,11 @@ dataOnly.withResponse()
 const partner = new PartnerClient(config)
 const sub = { sub_mchid: '1900000109' }
 const subOrder = { ...params, ...sub }
-const partnerQuery: APIPromise<PartnerTransaction> = partner.transactions.get({
+const partnerQuery: APIPromise<PartnerTransaction> = partner.transactions({
   ...sub,
   out_trade_no: 'TEST1234',
 })
-const partnerById: APIPromise<PartnerTransactionById> = partner.transactions.get({
+const partnerById: APIPromise<PartnerTransactionById> = partner.transactions({
   ...sub,
   transaction_id: '123',
 })
@@ -148,9 +150,9 @@ const partnerRefund: APIPromise<Refund> = partner.refunds.create({
   amount: { total: 10, refund: 5, currency: 'CNY' },
 })
 void [partnerQuery, partnerById, partnerRefund]
-partner.transactions.jsapi.prepay({ ...subOrder, payer: { sp_openid: 'sp' } })
-partner.transactions.jsapi.prepay({ ...subOrder, sub_appid: 'wx1', payer: { sub_openid: 'sub' } })
-partner.transactions.native.prepay(subOrder)
+partner.transaction.jsapi({ ...subOrder, payer: { sp_openid: 'sp' } })
+partner.transaction.jsapi({ ...subOrder, sub_appid: 'wx1', payer: { sub_openid: 'sub' } })
+partner.transaction.native(subOrder)
 partner.transactions.close({ ...sub, out_trade_no: 'TEST1234' })
 partner.refunds.get({ ...sub, out_refund_no: 'REFUND_1' })
 partner.frontend
@@ -170,31 +172,31 @@ notify.parse({ ...raw, scenario: 'partner_refund' }).then((event) => {
   }
 })
 // @ts-expect-error 服务商查单需要子商户号
-partner.transactions.get({ transaction_id: '123' })
+partner.transactions({ transaction_id: '123' })
 // @ts-expect-error 只允许一个原订单标识
-partner.transactions.get({ ...sub, out_trade_no: 'TEST1234', transaction_id: '123' })
+partner.transactions({ ...sub, out_trade_no: 'TEST1234', transaction_id: '123' })
 // @ts-expect-error 服务商退款查询需要子商户号
 partner.refunds.get({ out_refund_no: 'REFUND_1' })
 // @ts-expect-error sp_mchid 由 SDK 注入
-partner.transactions.native.prepay({ ...subOrder, sp_mchid: '123' })
+partner.transaction.native({ ...subOrder, sp_mchid: '123' })
 // @ts-expect-error sub_openid 需要 sub_appid
-partner.transactions.jsapi.prepay({ ...subOrder, payer: { sub_openid: 'sub' } })
-partner.transactions.jsapi.prepay({
+partner.transaction.jsapi({ ...subOrder, payer: { sub_openid: 'sub' } })
+partner.transaction.jsapi({
   ...subOrder,
   sub_appid: 'wx1',
   // @ts-expect-error 两种 OpenID 互斥
   payer: { sp_openid: 'sp', sub_openid: 'sub' },
 })
 // @ts-expect-error 服务商不使用普通商户付款人字段
-partner.transactions.jsapi.prepay({ ...subOrder, payer: { openid: 'other' } })
+partner.transaction.jsapi({ ...subOrder, payer: { openid: 'other' } })
 // @ts-expect-error 普通商户不能替换调起应用
 pay.frontend.payment({ channel: 'jsapi', prepay_id: 'p', sub_appid: 'wx1' })
 // @ts-expect-error 普通商户不能按子商户查单
-pay.transactions.get({ sub_mchid: '123', transaction_id: '123' })
+pay.transactions({ sub_mchid: '123', transaction_id: '123' })
 
 declare const v2Config: V2ClientOptions
 const v2 = new PayV2Client(v2Config)
-const v2Call: APIPromise<V2Result<'transactions.get'>> = v2.transactions.get({
+const v2Call: APIPromise<V2Result<'pay.orderQuery'>> = v2.pay.orderQuery({
   sub_mch_id: '123',
   out_trade_no: 'TEST1234',
 })
@@ -207,35 +209,35 @@ const v2Payment = {
   spbill_create_ip: '127.0.0.1',
   trade_type: 'JSAPI' as const,
 }
-const v2Params: V2Params<'transactions.prepay'> = { ...v2Payment, openid: 'user' }
-v2.transactions
-  .prepay(v2Params)
+const v2Params: V2Params<'pay.unifiedOrder'> = { ...v2Payment, openid: 'user' }
+v2.pay
+  .unifiedOrder(v2Params)
   .then(({ prepay_id }) =>
     v2.frontend.payment({ channel: 'miniapp', prepay_id }).then((r): string => r.paySign),
   )
-v2.transactions.prepay({ ...v2Payment, sub_mch_id: '123', sub_appid: 'wx1', sub_openid: 'sub' })
-v2.transactions.prepay({ ...v2Payment, trade_type: 'NATIVE', product_id: 'sku' }).then((r) => {
+v2.pay.unifiedOrder({ ...v2Payment, sub_mch_id: '123', sub_appid: 'wx1', sub_openid: 'sub' })
+v2.pay.unifiedOrder({ ...v2Payment, trade_type: 'NATIVE', product_id: 'sku' }).then((r) => {
   if (r.trade_type === 'NATIVE') {
     const code: string = r.code_url
     void code
   }
 })
-v2.bills.trade({ bill_date: '20261201' }).then((bill): Buffer => bill)
+v2.pay.downloadBill({ bill_date: '20261201' }).then((bill): Buffer => bill)
 v2.notifications.parse({ scenario: 'refund', rawBody: Buffer.alloc(0) }).then((event) => {
   const status: 'SUCCESS' | 'CHANGE' | 'REFUNDCLOSE' = event.refund_status
   void status
 })
 // @ts-expect-error JSAPI 下单需要付款人
-v2.transactions.prepay(v2Payment)
+v2.pay.unifiedOrder(v2Payment)
 // @ts-expect-error 子商户 OpenID 需要对应的应用和商户号
-v2.transactions.prepay({ ...v2Payment, sub_openid: 'sub' })
+v2.pay.unifiedOrder({ ...v2Payment, sub_openid: 'sub' })
 // @ts-expect-error 金额为整数分
-v2.transactions.prepay({ ...v2Params, total_fee: '10' })
+v2.pay.unifiedOrder({ ...v2Params, total_fee: '10' })
 // @ts-expect-error 查单只允许一个订单标识
-v2.transactions.get({ transaction_id: '123', out_trade_no: 'TEST1234' })
+v2.pay.orderQuery({ transaction_id: '123', out_trade_no: 'TEST1234' })
 // @ts-expect-error 退款查询必须指定标识
-v2.refunds.get({})
+v2.pay.refundQuery({})
 // @ts-expect-error SDK 生成签名
-v2.transactions.close({ out_trade_no: 'TEST1234', sign: 'x' })
+v2.pay.closeOrder({ out_trade_no: 'TEST1234', sign: 'x' })
 // @ts-expect-error v2 禁止重试
-v2.transactions.get({ transaction_id: '123' }, { maxRetries: 1 })
+v2.pay.orderQuery({ transaction_id: '123' }, { maxRetries: 1 })

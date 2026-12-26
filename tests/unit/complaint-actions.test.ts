@@ -48,10 +48,13 @@ test('回复和处理完成只接受所属身份，拒绝非法路径、超长�
     [merchant, direct, child],
     [partner, child, direct],
   ] as const) {
-    const { complete, respond, respondImmediate } = client.complaints
+    const { complete, response, responseImmediateService } = client.complaints
     await assert.rejects(complete(other), RequestValidationError)
-    await assert.rejects(respond({ ...other, response_content: '已联系' }), RequestValidationError)
-    await assert.rejects(respondImmediate({ ...immediate, ...other }), RequestValidationError)
+    await assert.rejects(response({ ...other, response_content: '已联系' }), RequestValidationError)
+    await assert.rejects(
+      responseImmediateService({ ...immediate, ...other }),
+      RequestValidationError,
+    )
     for (const bad of ['', ' ', '..', '.', 'a/b', 'a\\b', 'wrong\npath', 'x'.repeat(65)])
       await assert.rejects(complete({ ...owner, complaint_id: bad }), RequestValidationError)
     const base = { ...owner, response_content: '已受理' }
@@ -71,7 +74,7 @@ test('回复和处理完成只接受所属身份，拒绝非法路径、超长�
       { sub_mchid: '1' },
       { sp_mchid: '1' },
     ])
-      await assert.rejects(respond({ ...base, ...patch } as never), RequestValidationError)
+      await assert.rejects(response({ ...base, ...patch } as never), RequestValidationError)
     for (const bad of [
       'http://example.test',
       'file:///index',
@@ -82,14 +85,14 @@ test('回复和处理完成只接受所属身份，拒绝非法路径、超长�
       'https://a.test/\\b',
     ])
       await assert.rejects(
-        respond({ ...base, jump_url: bad, jump_url_text }),
+        response({ ...base, jump_url: bad, jump_url_text }),
         RequestValidationError,
       )
   }
   const { complaints } = new PartnerClient({ ...config, transport, partnerType: 'platform' })
   await assert.rejects(complaints.complete(child), PermissionError)
   assert.equal(sends, 0)
-  await merchant.complaints.respond({
+  await merchant.complaints.response({
     ...direct,
     response_content: '好'.repeat(500),
     response_images: ['a', 'b', 'c', 'd'],
@@ -153,7 +156,7 @@ test('退款审批按动作互斥，支持当天发起、4 张拒绝举证，不
 
 test('即时服务按消息块和动作选择内容，拦截错误嵌套、无效时间及各层不安全跳转链接', async () => {
   let sends = 0
-  const { respondImmediate } = new PartnerClient({
+  const { responseImmediateService } = new PartnerClient({
     ...config,
     transport: {
       async send() {
@@ -207,12 +210,12 @@ test('即时服务按消息块和动作选择内容，拦截错误嵌套、无�
     ...badBlocks.map((block) => ({ message: { blocks: [block] } })),
   ])
     await assert.rejects(
-      respondImmediate({ ...immediate, ...patch } as never),
+      responseImmediateService({ ...immediate, ...patch } as never),
       RequestValidationError,
     )
   assert.equal(sends, 0)
   assert.deepEqual(
-    await respondImmediate({
+    await responseImmediateService({
       ...immediate,
       idempotent_id: 'i'.repeat(128),
       message: { ...message, custom_data: 'd'.repeat(4096) },
@@ -244,10 +247,10 @@ test('即时回复核对操作流水、投诉单、幂等标识与商户，允�
       { mchid: '3' },
     ]) {
       answer = { ...result, ...extra }
-      await assert.rejects(pay.complaints.respondImmediate(params), ResponseValidationError)
+      await assert.rejects(pay.complaints.responseImmediateService(params), ResponseValidationError)
     }
     answer = { ...result, ...owner, idempotent_id: params.idempotent_id, future: true }
-    assert.deepEqual(await pay.complaints.respondImmediate(params), answer)
+    assert.deepEqual(await pay.complaints.responseImmediateService(params), answer)
   }
 })
 

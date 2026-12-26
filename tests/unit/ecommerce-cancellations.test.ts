@@ -82,7 +82,7 @@ function clients(...responses: unknown[]) {
     platform,
     cancellations: platform.ecommerce.cancellations,
     subjects: platform.ecommerce.subjects,
-    validate: provider.ecommerce.cancellations.validate,
+    validate: provider.ecommerce.cancellations.validateCancel,
     sent,
     events,
   }

@@ -52,7 +52,7 @@ const message: ComplaintMessage = {
     },
   ],
 }
-const reply: APIPromise<void> = direct.complaints.respond({
+const reply: APIPromise<void> = direct.complaints.response({
   ...directCase,
   response_content: '已受理',
   mini_program_jump_info: { ...mini, text: '服务台' },
@@ -60,7 +60,7 @@ const reply: APIPromise<void> = direct.complaints.respond({
 const done: APIPromise<void> = partner.complaints.complete(partnerCase)
 const progress: APIPromise<void> = direct.complaints.updateRefundProgress(approve)
 const refusal: APIPromise<void> = partner.complaints.updateRefundProgress(reject)
-const live: APIPromise<ComplaintImmediateResponse> = partner.complaints.respondImmediate({
+const live: APIPromise<ComplaintImmediateResponse> = partner.complaints.responseImmediateService({
   ...partnerCase,
   idempotent_id: 'SUPPORT001',
   message,
@@ -72,8 +72,8 @@ direct.complaints.complete({ complaint_id })
 // @ts-expect-error 不能将子商户查询字段错用于完成投诉
 partner.complaints.complete({ complaint_id, sub_mchid: '1900000109' })
 // @ts-expect-error 回复内容必填
-direct.complaints.respond({ ...directCase, response_images: ['a'] })
-partner.complaints.respond({
+direct.complaints.response({ ...directCase, response_images: ['a'] })
+partner.complaints.response({
   ...partnerCase,
   response_content: '说明',
   // @ts-expect-error 普通回复的小程序跳转须带展示文案
@@ -93,7 +93,7 @@ partner.complaints.updateRefundProgress({ ...approve, reject_media_list: ['img']
 // @ts-expect-error 拒绝退款不能传退款时间
 direct.complaints.updateRefundProgress({ ...reject, launch_refund_day: 1 })
 // @ts-expect-error 即时服务每次回复要有幂等号
-direct.complaints.respondImmediate({ ...directCase, message })
+direct.complaints.responseImmediateService({ ...directCase, message })
 // @ts-expect-error 文本消息块的载荷必须是 text
 const wrongBlock: ComplaintMessageBlock = { type: 'TEXT', image: { media_id: 'photo' } }
 // @ts-expect-error 一个消息块只能设置一种内容

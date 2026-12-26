@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import https from 'node:https'
+import { setImmediate as yieldToLoop } from 'node:timers/promises'
 import test from 'node:test'
 import { openTrials } from '../../examples/v2-sandbox.js'
 import { systemSources } from '../../src/auth/shared.js'
@@ -33,7 +34,13 @@ const testCases = [
   'MICROPAY_PAYERROR',
   'MICROPAY_PAY_QUERY_TIMEOUT',
 ] as const satisfies V2SandboxNegativeTest[]
-const cases = ['open', 'micropay', 'get', 'reverse'] as const
+const cases = [
+  ['xdc.apiV2GetSignKey.sign.getSignKey', fixture.open],
+  ['xdc.apiV2Sandbox.pay.microPay', fixture.micropay],
+  ['xdc.apiV2Sandbox.pay.orderQuery', fixture.get],
+  ['xdc.apiV2Sandbox.secapi.pay.reverse', fixture.reverse],
+] as const
+const { getSignKey } = V2SandboxClient.xdc.apiV2GetSignKey.sign
 function capture(...bodies: string[]) {
   const log: { request: V2TransportRequest; cert: boolean }[] = []
   const channel = (cert: boolean): V2Transport => ({
@@ -61,34 +68,42 @@ test('付款码仿真四条独立路由逐笔核对路径、传输、密钥、XM
   assert.equal(contract.origin, fixture.origin)
   assert.equal(contract.retry, false)
   assert.deepEqual(Object.keys(contract.negativeTests), testCases)
-  assert.deepEqual(Object.keys(contract.routes), cases)
-  const { options, log } = capture(...cases.map((name) => fixture[name].response))
-  const opened = V2SandboxClient.open(options)
+  assert.deepEqual(
+    Object.keys(contract.routes),
+    cases.map(([name]) => name),
+  )
+  const { options, log } = capture(...cases.map(([, sample]) => sample.response))
+  const opened = V2SandboxClient.xdc.apiV2GetSignKey.sign.getSignKey(options)
   assert.ok(opened instanceof APIPromise)
   const { data: client, response } = await opened.withResponse()
   assert.equal(await opened, client)
   assert.equal(response.status, 200)
   assert.equal(response.headers.has('X-Untrusted'), false)
-  assert.equal(JSON.stringify(client), '{}')
+  assert.deepEqual(JSON.parse(JSON.stringify(client)), {
+    xdc: { apiV2Sandbox: { pay: {}, secapi: { pay: {} } } },
+  })
+  assert(!('open' in V2SandboxClient))
+  for (const old of ['micropay', 'get', 'reverse']) assert(!(old in client))
   assert.equal('transactions' in client, false)
   assert.equal('notifications' in client, false)
-  const { micropay, get, reverse } = client
-  const payment = micropay(fixture.micropay.params)
+  const { microPay, orderQuery } = client.xdc.apiV2Sandbox.pay
+  const { reverse } = client.xdc.apiV2Sandbox.secapi.pay
+  const payment = microPay(fixture.micropay.params)
   assert.ok(payment instanceof APIPromise)
   const { data: paid, response: meta } = await payment.withResponse()
   assert.equal(await payment, paid)
   assert.equal(meta.headers.has('X-Untrusted'), false)
   assert.equal(paid.sandbox, true)
   assert.equal(paid.data.coupon_fee, '1')
-  const result = await get(fixture.get.params)
+  const result = await orderQuery(fixture.get.params)
   assert.equal(result.sandbox, true)
   assert.equal(result.data.trade_state, 'SUCCESS')
   assert.equal(result.data.out_trade_no, paid.data.out_trade_no)
   assert.equal((await reverse(fixture.reverse.params)).sandbox, true)
   assert.equal(log.length, 4)
-  for (const [i, route] of cases.entries()) {
-    const expected = fixture[route]
+  for (const [i, [route, expected]] of cases.entries()) {
     const { request, cert } = log[i]!
+    assert.equal('/' + route.toLowerCase().replaceAll('.', '/'), expected.target)
     assert.equal(cert, expected.cert)
     assert.deepEqual(contract.routes[route], { cert, path: expected.target })
     assert.equal(request.target, expected.target)
@@ -115,9 +130,9 @@ test('仿真取钥必用 MD5，后续可选 HMAC-SHA256 且只认仿真密钥', 
     signed(fields, 'HMAC-SHA256'),
     xml(fields, 'HMAC-SHA256'),
   )
-  const client = await V2SandboxClient.open({ ...options, signType: 'HMAC-SHA256' })
-  await client.get(fixture.get.params)
-  await assert.rejects(client.get(fixture.get.params), SignatureError)
+  const client = await getSignKey({ ...options, signType: 'HMAC-SHA256' })
+  await client.xdc.apiV2Sandbox.pay.orderQuery(fixture.get.params)
+  await assert.rejects(client.xdc.apiV2Sandbox.pay.orderQuery(fixture.get.params), SignatureError)
   const first = parseXml(log[0]!.request.body).fields
   assert.equal(first.sign, digest(first))
   const query = parseXml(log[1]!.request.body).fields
@@ -134,13 +149,13 @@ test('仿真四种异常头绑定同一环境的支付、查单，不进入取�
       fixture.get.response,
       fixture.reverse.response,
     )
-    const sandbox = await V2SandboxClient.open({ ...options, negativeTest })
+    const sandbox = await getSignKey({ ...options, negativeTest })
     await assert.rejects(
-      sandbox.micropay(fixture.micropay.params),
+      sandbox.xdc.apiV2Sandbox.pay.microPay(fixture.micropay.params),
       (err) => err instanceof V2APIError && err.signed && err.code === 'USERPAYING',
     )
-    await sandbox.get(fixture.get.params)
-    await sandbox.reverse(fixture.reverse.params)
+    await sandbox.xdc.apiV2Sandbox.pay.orderQuery(fixture.get.params)
+    await sandbox.xdc.apiV2Sandbox.secapi.pay.reverse(fixture.reverse.params)
     assert.deepEqual(
       log.map(({ request }) => request.headers['Wechatpay-Negative-Test']),
       [undefined, negativeTest, negativeTest, undefined],
@@ -166,30 +181,126 @@ test('仿真入口拒绝伪造实例、商户切换、自定义目标、证书�
     { transport: {} },
     { certificate: {} },
   ]) {
-    await assert.rejects(V2SandboxClient.open({ ...options, ...bad } as never), ConfigurationError)
+    await assert.rejects(getSignKey({ ...options, ...bad } as never), {
+      name: ConfigurationError.name,
+      operation: 'v2.sandbox.xdc.apiV2GetSignKey.sign.getSignKey',
+    })
   }
-  await assert.rejects(
-    V2SandboxClient.open(options, { maxRetries: 2 } as never),
-    RequestValidationError,
-  )
-  await assert.rejects(V2SandboxClient.open(options, { signal: AbortSignal.abort() }), AbortError)
+  await assert.rejects(getSignKey(options, { maxRetries: 2 } as never), RequestValidationError)
+  await assert.rejects(getSignKey(options, { signal: AbortSignal.abort() }), {
+    name: AbortError.name,
+    operation: 'v2.sandbox.xdc.apiV2GetSignKey.sign.getSignKey',
+  })
   assert.equal(log.length, 0)
-  const client = await V2SandboxClient.open({ ...config, transport })
-  await assert.rejects(client.reverse(fixture.reverse.params), ConfigurationError)
+  const client = await getSignKey({ ...config, transport })
+  await assert.rejects(client.xdc.apiV2Sandbox.secapi.pay.reverse(fixture.reverse.params), {
+    name: ConfigurationError.name,
+    operation: 'v2.sandbox.xdc.apiV2Sandbox.secapi.pay.reverse',
+  })
   await assert.rejects(
-    client.get({ ...fixture.get.params, sub_mch_id: '1900000002' } as never),
+    client.xdc.apiV2Sandbox.pay.orderQuery({
+      ...fixture.get.params,
+      sub_mch_id: '1900000002',
+    } as never),
     RequestValidationError,
   )
   await assert.rejects(
-    client.get({ ...fixture.get.params, sub_appid: 'wxOther' } as never),
+    client.xdc.apiV2Sandbox.pay.orderQuery({
+      ...fixture.get.params,
+      sub_appid: 'wxOther',
+    } as never),
     RequestValidationError,
   )
   await assert.rejects(
-    client.micropay(fixture.micropay.params, { negativeTest: 'MICROPAY_TIMEOUT' } as never),
-    RequestValidationError,
+    client.xdc.apiV2Sandbox.pay.microPay(fixture.micropay.params, {
+      negativeTest: 'MICROPAY_TIMEOUT',
+    } as never),
+    { name: RequestValidationError.name, operation: 'v2.sandbox.xdc.apiV2Sandbox.pay.microPay' },
   )
-  await assert.rejects(client.get(fixture.get.params, { signal: AbortSignal.abort() }), AbortError)
+  await assert.rejects(
+    client.xdc.apiV2Sandbox.pay.orderQuery(fixture.get.params, { signal: AbortSignal.abort() }),
+    { name: AbortError.name, operation: 'v2.sandbox.xdc.apiV2Sandbox.pay.orderQuery' },
+  )
   assert.equal(log.length, 1)
+})
+
+test('仿真请求从参数校验到业务错误均带实际仿真操作名', async () => {
+  const { options, log } = capture(
+    fixture.open.response,
+    fixture.userpaying,
+    'invalid',
+    fixture.get.response,
+  )
+  const { xdc } = await getSignKey(options)
+  const { pay, secapi } = xdc.apiV2Sandbox
+  const operation = 'v2.sandbox.xdc.apiV2Sandbox.pay.microPay'
+  await assert.rejects(pay.microPay({ ...fixture.micropay.params, total_fee: 0 }), {
+    name: RequestValidationError.name,
+    operation,
+    field: 'total_fee',
+  })
+  await assert.rejects(pay.microPay({ ...fixture.micropay.params, body: 'invalid\0xml' }), {
+    name: RequestValidationError.name,
+    operation,
+    field: 'params',
+  })
+  await assert.rejects(pay.microPay(fixture.micropay.params, { signal: AbortSignal.abort() }), {
+    name: AbortError.name,
+    operation,
+  })
+  await assert.rejects(pay.microPay(fixture.micropay.params), {
+    name: V2APIError.name,
+    operation,
+    code: 'USERPAYING',
+    signed: true,
+    stage: 'result_code',
+  })
+  await assert.rejects(pay.orderQuery(fixture.get.params), {
+    name: ResponseValidationError.name,
+    operation: 'v2.sandbox.xdc.apiV2Sandbox.pay.orderQuery',
+  })
+  await assert.rejects(secapi.pay.reverse({} as never), {
+    name: RequestValidationError.name,
+    operation: 'v2.sandbox.xdc.apiV2Sandbox.secapi.pay.reverse',
+  })
+  assert.equal((await pay.orderQuery(fixture.get.params)).sandbox, true)
+  assert.equal(log.length, 4)
+})
+
+test('取消 V2 生产或仿真请求后释放忽略取消的传输返回的迟到正文', async () => {
+  for (const sandbox of [false, true]) {
+    const controller = new AbortController()
+    const deferred = Promise.withResolvers<Response>()
+    let calls = 0
+    let cancelled = 0
+    const options = {
+      ...config,
+      transport: {
+        send() {
+          calls++
+          return deferred.promise
+        },
+      },
+    }
+    const { signal } = controller
+    const pending = sandbox
+      ? getSignKey(options, { signal })
+      : new PayV2Client(options).pay.orderQuery(fixture.get.params, { signal })
+    assert.equal(calls, 1)
+    controller.abort()
+    await assert.rejects(pending, AbortError)
+    deferred.resolve(
+      new Response(
+        new ReadableStream({
+          cancel() {
+            cancelled++
+          },
+        }),
+      ),
+    )
+    await yieldToLoop()
+    assert.equal(cancelled, 1)
+  }
 })
 
 test('取钥只接受本商户，拒绝空值、重复节点、生产密钥和不匹配的可选签名', async () => {
@@ -210,7 +321,7 @@ test('取钥只接受本商户，拒绝空值、重复节点、生产密钥和�
   ]) {
     const { options, log } = capture(bad)
     await assert.rejects(
-      V2SandboxClient.open(options),
+      getSignKey(options),
       (err) =>
         err instanceof ResponseValidationError &&
         !JSON.stringify(err).includes(key) &&
@@ -218,15 +329,12 @@ test('取钥只接受本商户，拒绝空值、重复节点、生产密钥和�
     )
     assert.equal(log.length, 1)
   }
+  await assert.rejects(getSignKey(capture(xml({ ...valid, sign: 'bad' })).options), SignatureError)
   await assert.rejects(
-    V2SandboxClient.open(capture(xml({ ...valid, sign: 'bad' })).options),
-    SignatureError,
-  )
-  await assert.rejects(
-    V2SandboxClient.open(capture(xml({ return_code: 'FAIL', return_msg: key })).options),
+    getSignKey(capture(xml({ return_code: 'FAIL', return_msg: key })).options),
     (err) => err instanceof V2APIError && !JSON.stringify(err).includes(key),
   )
-  await V2SandboxClient.open(capture(xml({ ...valid, sandbox_signkey: '013467007045764' })).options)
+  await getSignKey(capture(xml({ ...valid, sandbox_signkey: '013467007045764' })).options)
 })
 
 test('仿真查单拒绝混入其他商户、交易类型、取钥字段或生产签名', async () => {
@@ -238,15 +346,21 @@ test('仿真查单拒绝混入其他商户、交易类型、取钥字段或生�
     signed({ ...data, sandbox_signkey: key }),
     xml(data, 'MD5'),
   )
-  const client = await V2SandboxClient.open(options)
+  const client = await getSignKey(options)
   for (let i = 0; i < 3; i++)
-    await assert.rejects(client.get(fixture.get.params), ResponseValidationError)
-  await assert.rejects(client.get(fixture.get.params), SignatureError)
+    await assert.rejects(
+      client.xdc.apiV2Sandbox.pay.orderQuery(fixture.get.params),
+      ResponseValidationError,
+    )
+  await assert.rejects(client.xdc.apiV2Sandbox.pay.orderQuery(fixture.get.params), {
+    name: SignatureError.name,
+    operation: 'v2.sandbox.xdc.apiV2Sandbox.pay.orderQuery',
+  })
 })
 
 test('仿真取钥拒绝重定向、错误状态、伪造响应、超限、断流及超时，只尝试一次', async () => {
   const open = (send: V2Transport['send']) =>
-    V2SandboxClient.open({ ...config, transport: { send } }, { timeout: 1000 })
+    getSignKey({ ...config, transport: { send } }, { timeout: 1000 })
   for (const response of [
     new Response(null, { status: 302 }),
     new Response(null, { status: 500 }),
@@ -292,8 +406,11 @@ test('仿真取钥拒绝重定向、错误状态、伪造响应、超限、断�
       return new Promise<Response>(() => {})
     },
   }
-  const client = await V2SandboxClient.open({ ...config, transport })
-  await assert.rejects(client.micropay(fixture.micropay.params, { timeout: 120 }), TimeoutError)
+  const client = await getSignKey({ ...config, transport })
+  await assert.rejects(
+    client.xdc.apiV2Sandbox.pay.microPay(fixture.micropay.params, { timeout: 120 }),
+    TimeoutError,
+  )
   assert.equal(calls, 2)
 })
 
@@ -301,7 +418,7 @@ test('仿真原生通道取钥强制证书核验、独立连接，不向外发�
   const request = t.mock.method(https, 'request', () => {
     throw new Error('offline')
   })
-  await assert.rejects(V2SandboxClient.open(config), ConnectionError)
+  await assert.rejects(getSignKey(config), ConnectionError)
   assert.equal(request.mock.callCount(), 1)
   const [origin, options] = request.mock.calls[0]!.arguments
   assert.equal(origin, fixture.origin)
@@ -358,12 +475,12 @@ test('仿真成功的三档金额分别核对现金、充值券和免充值券�
       signed(sale),
       signed({ ...sale, trade_state: 'SUCCESS' }),
     )
-    const sandbox = await V2SandboxClient.open(options)
-    const result = await sandbox.micropay({
+    const sandbox = await getSignKey(options)
+    const result = await sandbox.xdc.apiV2Sandbox.pay.microPay({
       ...fixture.micropay.params,
       total_fee: Number(sale.total_fee),
     })
-    const query = await sandbox.get(fixture.get.params)
+    const query = await sandbox.xdc.apiV2Sandbox.pay.orderQuery(fixture.get.params)
     assert.equal(result.data.total_fee, query.data.total_fee)
     assert.equal(
       Number(query.data.cash_fee) + Number(query.data.coupon_fee ?? 0),
@@ -372,9 +489,9 @@ test('仿真成功的三档金额分别核对现金、充值券和免充值券�
     assert.equal(query.data.coupon_type_1, sale === full ? 'NO_CASH' : undefined)
   }
   const { options } = capture(fixture.open.response, signed({ ...full, coupon_fee: '2' }))
-  const sandbox = await V2SandboxClient.open(options)
+  const sandbox = await getSignKey(options)
   await assert.rejects(
-    sandbox.micropay({ ...fixture.micropay.params, total_fee: 3 }),
+    sandbox.xdc.apiV2Sandbox.pay.microPay({ ...fixture.micropay.params, total_fee: 3 }),
     ResponseValidationError,
   )
 })

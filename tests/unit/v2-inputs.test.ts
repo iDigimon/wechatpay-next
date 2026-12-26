@@ -108,9 +108,9 @@ test('V2 按支付渠道限制商品描述，保留 H5 场景的文本和对象�
     { trade_type: 'NATIVE', product_id: 'SKU1' },
   ]) {
     const params = { ...prepay, ...fields, body: 'x'.repeat(127) }
-    assert.equal(validateParams('transactions.prepay', params).body, params.body)
+    assert.equal(validateParams('pay.unifiedOrder', params).body, params.body)
     assert.throws(
-      () => validateParams('transactions.prepay', { ...params, body: 'x'.repeat(128) }),
+      () => validateParams('pay.unifiedOrder', { ...params, body: 'x'.repeat(128) }),
       invalid('body'),
     )
   }
@@ -120,7 +120,7 @@ test('V2 按支付渠道限制商品描述，保留 H5 场景的文本和对象�
   const ios = { h5_info: { type: 'IOS', app_name: '店铺', bundle_id: 'shop.app' } }
   const android = { h5_info: { type: 'Android', app_name: '店铺', package_name: 'shop.app' } }
   for (const scene_info of [wap, exactLimit, ios, android]) {
-    const result = validateParams('transactions.prepay', { ...h5, scene_info })
+    const result = validateParams('pay.unifiedOrder', { ...h5, scene_info })
     assert.equal(result.body, h5.body)
     assert.equal(
       result.scene_info,
@@ -128,7 +128,7 @@ test('V2 按支付渠道限制商品描述，保留 H5 场景的文本和对象�
     )
   }
   assert.throws(
-    () => validateParams('transactions.prepay', { ...h5, scene_info: exactLimit + ' ' }),
+    () => validateParams('pay.unifiedOrder', { ...h5, scene_info: exactLimit + ' ' }),
     invalid('scene_info'),
   )
 })
@@ -140,17 +140,17 @@ test('V2 上报支持三种交易状态，明细长度按 UTF-8 字节计算', (
     { ...trade, state: 'CANCLE' },
   ]
   assert.equal(
-    validateParams('reports.submit', { ...report, trades }).trades,
+    validateParams('payitil.report', { ...report, trades }).trades,
     JSON.stringify(trades),
   )
   const exact = { ...trade, err_msg: 'x'.repeat(1024 - Buffer.byteLength(JSON.stringify([trade]))) }
   assert.equal(
-    validateParams('reports.submit', { ...report, trades: [exact] }).trades?.length,
+    validateParams('payitil.report', { ...report, trades: [exact] }).trades?.length,
     1024,
   )
   assert.throws(
     () =>
-      validateParams('reports.submit', {
+      validateParams('payitil.report', {
         ...report,
         trades: [{ ...exact, err_msg: exact.err_msg + 'x' }],
       }),
@@ -169,13 +169,10 @@ test('V2 异常场景、明细和上报在发送前被拒绝，错误只使用�
   const pay = new PayV2Client({ ...config, transport })
   const h5 = { ...prepay, trade_type: 'MWEB', scene_info: wap } as const
   const native = { ...prepay, trade_type: 'NATIVE', product_id: 'SKU1' } as const
+  await assert.rejects(pay.pay.unifiedOrder({ ...native, body: 'x'.repeat(128) }), invalid('body'))
+  await assert.rejects(pay.pay.unifiedOrder({ ...h5, body: 'x'.repeat(129) }), invalid('body'))
   await assert.rejects(
-    pay.transactions.prepay({ ...native, body: 'x'.repeat(128) }),
-    invalid('body'),
-  )
-  await assert.rejects(pay.transactions.prepay({ ...h5, body: 'x'.repeat(129) }), invalid('body'))
-  await assert.rejects(
-    pay.transactions.micropay({
+    pay.pay.microPay({
       ...purchase,
       auth_code: '120000000000000000',
       body: 'x'.repeat(128),
@@ -183,7 +180,7 @@ test('V2 异常场景、明细和上报在发送前被拒绝，错误只使用�
     invalid('body'),
   )
   for (const detail of ['[', '[]', { value: 1n }, { value: Infinity }])
-    await assert.rejects(pay.transactions.prepay({ ...native, detail }), invalid('detail'))
+    await assert.rejects(pay.pay.unifiedOrder({ ...native, detail }), invalid('detail'))
   for (const [scene, path] of [
     [{}, 'scene_info.h5_info'],
     [{ h5_info: { type: 'bad' } }, 'scene_info.h5_info.type'],
@@ -194,7 +191,7 @@ test('V2 异常场景、明细和上报在发送前被拒绝，错误只使用�
     [{ ...wap, store_info: { name: '店'.repeat(100) } }, 'scene_info'],
   ] as const)
     for (const scene_info of [scene, JSON.stringify(scene)])
-      await assert.rejects(pay.transactions.prepay({ ...h5, scene_info } as never), invalid(path))
+      await assert.rejects(pay.pay.unifiedOrder({ ...h5, scene_info } as never), invalid(path))
   for (const [item, field] of [
     [{}, 'out_trade_no'],
     [{ ...trade, begin_time: '20250229123000' }, 'begin_time'],
@@ -204,10 +201,10 @@ test('V2 异常场景、明细和上报在发送前被拒绝，错误只使用�
     [{ ...trade, err_msg: 1 }, 'err_msg'],
   ] as const)
     await assert.rejects(
-      pay.reports.submit({ ...report, trades: [trade, item] } as never),
+      pay.payitil.report({ ...report, trades: [trade, item] } as never),
       invalid('trades.1.' + field),
     )
-  await assert.rejects(pay.reports.submit({ ...report, trades: [] }), invalid('trades'))
+  await assert.rejects(pay.payitil.report({ ...report, trades: [] }), invalid('trades'))
   assert.equal(sent, 0)
 })
 

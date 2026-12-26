@@ -8,7 +8,7 @@ export function checkV2Contracts(routes, lines) {
   assert.deepEqual(new Set(routes.map(({ name }) => name)), new Set(expected.keys()), 'V2 操作列表')
   const samples = lines('tests/fixtures/v2-sharing.jsonl')
   const sharing = fixtures.filter(
-    ({ name }) => name.startsWith('profitSharing.') || name === 'tools.shortUrl',
+    ({ path }) => path.includes('profitsharing') || path === '/tools/shorturl',
   )
   const examples = new Map(samples.map((sample) => [sample.name, sample]))
   assert.equal(examples.size, samples.length, 'V2 分账与短链样例重复')
@@ -35,7 +35,12 @@ export function checkV2Contracts(routes, lines) {
   assert.deepEqual(
     papay.map((c) => c.name).sort(),
     fixtures
-      .filter((c) => c.name.startsWith('papay.'))
+      .filter(
+        ({ path }) =>
+          path.startsWith('/papay/') ||
+          path === '/pay/contractorder' ||
+          path === '/pay/pappayapply',
+      )
       .map((c) => c.name)
       .sort(),
     '委托代扣样例',
@@ -67,13 +72,13 @@ export function checkV2Contracts(routes, lines) {
   const packets = lines('tests/fixtures/v2-mini-red-packet.jsonl')
   const bank = lines('tests/fixtures/v2-bank-transfers.jsonl')
   assert.deepEqual(packets.map((r) => r.name).sort(), [
-    'redPackets.get',
-    'redPackets.sendMiniProgram',
+    'mmpaymkttransfers.getHbInfo',
+    'mmpaymkttransfers.sendMiniProgramHb',
   ])
   assert.deepEqual(bank.map((r) => r.name).sort(), [
-    'bankTransfers.create',
-    'bankTransfers.get',
-    'bankTransfers.getPublicKey',
+    'mmpaysptrans.payBank',
+    'mmpaysptrans.queryBank',
+    'risk.getPublicKey',
   ])
   for (const { name, params, success, failure, invalid } of [...packets, ...bank]) {
     const contract = expected.get(name)
@@ -97,8 +102,8 @@ export function checkV2Contracts(routes, lines) {
     )
     for (const key of contract.required) assert(success[key]?.trim(), name + '.' + key)
   }
-  const sent = packets.find((x) => x.name === 'redPackets.sendMiniProgram')
-  const lookup = packets.find((x) => x.name === 'redPackets.get')
+  const sent = packets.find((x) => x.name === 'mmpaymkttransfers.sendMiniProgramHb')
+  const lookup = packets.find((x) => x.name === 'mmpaymkttransfers.getHbInfo')
   assert.equal(sent.wire.notify_way, 'MINI_PROGRAM_JSAPI')
   assert.equal(sent.wire.total_num, '1')
   assert.equal(lookup.wire.bill_type, 'MCHT')
@@ -108,8 +113,8 @@ export function checkV2Contracts(routes, lines) {
   assert.equal(claims.length, 1)
   assert.equal(claims[0].result.package, encodeURIComponent(sent.success.package))
   assert.match(claims[0].result.paySign, /^[0-9a-f]{32}$/)
-  const payment = bank.find((r) => r.name === 'bankTransfers.create')
-  const query = bank.find((r) => r.name === 'bankTransfers.get')
+  const payment = bank.find((r) => r.name === 'mmpaysptrans.payBank')
+  const query = bank.find((r) => r.name === 'mmpaysptrans.queryBank')
   assert.equal(payment.params.partner_trade_no, query.params.partner_trade_no)
   assert.equal(payment.success.payment_no, query.success.payment_no)
   assert.equal(payment.success.amount, query.success.amount)
@@ -130,7 +135,7 @@ export function checkV2Contracts(routes, lines) {
       assert.equal(route[field], contract[field], route.name + '.' + field)
     }
     // 商户证书只能按指定操作切换到风控域名，不能接受任意证书请求源。
-    if (route.name === 'bankTransfers.getPublicKey') {
+    if (route.name === 'risk.getPublicKey') {
       assert.equal(route.origin, 'https://fraud.mch.weixin.qq.com', route.name + '.origin')
       assert.equal(route.path, '/risk/getpublickey', route.name + '.path')
       assert.equal(route.cert, true, route.name + '.cert')

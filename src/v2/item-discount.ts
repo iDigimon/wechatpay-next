@@ -145,7 +145,7 @@ function promotions(raw: string) {
  * @see https://pay.weixin.qq.com/doc/v2/partner/4011983208.md
  */
 export function parseV2Promotions(
-  result: V2Result<'transactions.micropay' | 'transactions.get'> | V2PaymentNotification,
+  result: V2Result<'pay.microPay' | 'pay.orderQuery'> | V2PaymentNotification,
 ): V2Promotion[] {
   try {
     return result.promotion_detail === undefined ? [] : promotions(result.promotion_detail)

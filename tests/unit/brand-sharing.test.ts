@@ -7,6 +7,7 @@ import {
   RequestValidationError,
   ConnectionError,
   type BrandSharingCreateParams,
+  type BrandSharingCreated,
   type BrandSharingOrder,
 } from '../../src/index.js'
 import { config, reply, verifyRequest, routes } from '../helpers.js'
@@ -16,10 +17,8 @@ import {
   returnBrandSharing,
 } from '../../examples/brand-sharing.js'
 
-const sample = (suffix: string) =>
-  routes.find(
-    (r) => r.id === 'v3.partner.brand.profitSharing.' + suffix && r.variant === 'default',
-  )!
+const sample = (suffix: string, variant = 'default') =>
+  routes.find((r) => r.id === 'v3.partner.brand.profitSharing.' + suffix && r.variant === variant)!
 const split = sample('create').params as BrandSharingCreateParams
 const { sub_mchid, out_order_no, transaction_id, brand_mchid } = split
 const key = { sub_mchid, out_order_no, transaction_id }
@@ -165,9 +164,36 @@ test('正确签名下仍拒绝原单、品牌、接收方明细或回退结果�
     await assert.rejects(api.returns.create(req), ResponseValidationError)
   }
   body = { brand_mchid, max_ratio: 10001 }
-  await assert.rejects(api.maxRatio({ brand_mchid }), ResponseValidationError)
+  await assert.rejects(api.brandConfigs({ brand_mchid }), ResponseValidationError)
   body = { transaction_id: 'wrong', unsplit_amount: 1 }
-  await assert.rejects(api.remaining({ transaction_id }), ResponseValidationError)
+  await assert.rejects(api.amounts({ transaction_id }), ResponseValidationError)
+})
+test('品牌分账处理中允许部分明细，终态须逐笔匹配，关闭与成功可乱序返回', async () => {
+  const row = sample('create', 'brand-openid')
+  const input = row.params as BrandSharingCreateParams
+  const result = row.success as BrandSharingCreated
+  const first = result.receivers[0]!
+  const closed = { ...result.receivers[1]!, result: 'CLOSED', fail_reason: 'NO_AUTH' }
+  let body: unknown
+  const api = new PartnerClient({
+    ...config,
+    transport: { send: async () => reply(body) },
+  }).brand.profitSharing
+  for (const receivers of [
+    [first],
+    [first, { ...first, detail_id: closed.detail_id }],
+    [first, { ...closed, detail_id: first.detail_id }],
+    [first, { ...closed, amount: closed.amount + 1 }],
+    [first, { ...closed, type: 'PERSONAL_OPENID' }],
+  ]) {
+    body = { ...result, status: 'FINISHED', receivers }
+    await assert.rejects(api.create(input), ResponseValidationError)
+  }
+  for (body of [
+    { ...result, receivers: [first] },
+    { ...result, status: 'FINISHED', receivers: [closed, first] },
+  ])
+    assert.deepEqual(await api.create(input), body)
 })
 test('示例先查余额、比例和原交易，断线后保留提交权，不自动重新执行分账', async () => {
   let posted = 0

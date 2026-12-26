@@ -37,7 +37,7 @@ export async function submitCancellation(
   if (!local.approved || sub_mchid !== local.sub_mchid) throw new Error('请核实商户授权与管控状态')
   if (local.proofRequired && !request.proof_medias?.length) throw new Error('缺少提现申请材料')
   // 余额是实时快照，提交前重新查询。只要仍有阻塞原因就先核查。
-  const eligibility = await serviceProvider.ecommerce.cancellations.validate({ sub_mchid })
+  const eligibility = await serviceProvider.ecommerce.cancellations.validateCancel({ sub_mchid })
   if (
     eligibility.merchant_state !== 'NORMAL' ||
     eligibility.validate_result !== 'ALLOW_CANCEL_WITHDRAW' ||

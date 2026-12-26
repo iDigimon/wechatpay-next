@@ -12,7 +12,7 @@ import type {
 
 declare const direct: WeChatPay
 declare const partner: PartnerClient
-const { issueGeneral, issueRealEstateLeasing, issueRefinedOil, issuePassengerTransport } =
+const { issueGeneral, realEstateLeasing, issueRefinedOil, issuePassengerTransport } =
   partner.invoice.applications
 const buyer = { type: 'ORGANIZATION', name: '示例公司', taxpayer_id: 'TEST001' } as const
 const tx = { pay_channel: 'WECHAT_PAY', transaction_id: 'TX001', amount: 1000 } as const
@@ -34,7 +34,7 @@ const item = {
 const general = { ...input, fapiao_information: { ...invoice, items: [item] } }
 issueGeneral(general) satisfies APIPromise<void>
 const lease = { ...item, tax_code: '3040502020101000000', unit: 'SQUARE_METER' } as const
-issueRealEstateLeasing({
+realEstateLeasing({
   ...input,
   fapiao_information: { ...invoice, items: [lease] },
 }) satisfies APIPromise<void>

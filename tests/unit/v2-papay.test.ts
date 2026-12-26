@@ -1,6 +1,11 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import {
+  launchContractPayment,
+  parseContractChange,
+  parseContractPayment,
+} from '../../examples/v2-papay-frontend.js'
+import {
   PayV2Client,
   RequestValidationError,
   ResponseValidationError,
@@ -12,7 +17,7 @@ import {
   type RequestDetails,
 } from '../../src/v2/index.js'
 import { parseXml, type Fields } from '../../src/v2/xml.js'
-import { config, base, digest, papaySamples, xml, clientFor } from '../v2-helpers.js'
+import { config, base, digest, paid, papaySamples, xml, clientFor } from '../v2-helpers.js'
 
 const entrust = {
   plan_id: '123',
@@ -40,14 +45,16 @@ const apply = {
   total_fee: 100,
   notify_url: entrust.notify_url,
 }
-const sample = (name: string) => papaySamples.find((c) => c.name === 'papay.' + name)!.success
+const sample = (name: string) => papaySamples.find((c) => c.name === name)!.success
 const invoke = (client: PayV2Client, name: string, params: object) =>
-  (Reflect.get(client.papay, name.slice('papay.'.length)) as (p: object) => Promise<unknown>)(
-    params,
-  )
+  (
+    name.split('.').reduce((resource, key) => Reflect.get(resource, key), client as object) as (
+      p: object,
+    ) => Promise<unknown>
+  )(params)
 
 for (const { name, params, success, failure, invalid } of papaySamples) {
-  const h5 = name === 'papay.h5'
+  const h5 = name === 'papay.h5EntrustWeb'
   const algorithm = h5 ? 'HMAC-SHA256' : 'MD5'
   test('V2 ' + name + ' 平台错误、错身份和签名不符时不交付，拒绝注入内部字段', async () => {
     const call = (fields: Fields, sign?: string) =>
@@ -65,7 +72,7 @@ for (const { name, params, success, failure, invalid } of papaySamples) {
       stage: 'return_code',
       signed: false,
     })
-    if (name === 'papay.get')
+    if (name === 'papay.queryContract')
       await assert.rejects(call(failure), { name: 'V2APIError', signed: false })
     else if (!h5) await assert.rejects(call(failure), SignatureError)
     if (!h5) {
@@ -128,16 +135,19 @@ test('纯签约在签名前注入时间版本，H5 原串签名后单次编码�
           requests.push(req)
           const get = req.method === 'GET'
           return new Response(
-            xml(sample(get ? 'h5' : 'preEntrust'), signType ?? (get ? 'HMAC-SHA256' : 'MD5')),
+            xml(
+              sample(get ? 'papay.h5EntrustWeb' : 'papay.preEntrustWeb'),
+              signType ?? (get ? 'HMAC-SHA256' : 'MD5'),
+            ),
           )
         },
       },
     })
-    const { preEntrust, h5: start } = pay.papay
-    const ticket = await preEntrust(entrust)
+    const { preEntrustWeb, h5EntrustWeb } = pay.papay
+    const ticket = await preEntrustWeb(entrust)
     assert.equal(ticket.pre_entrustweb_id, 'app123')
-    const { data } = await start(h5).withResponse()
-    assert.equal(data.redirect_url, sample('h5').redirect_url)
+    const { data } = await h5EntrustWeb(h5).withResponse()
+    assert.equal(data.redirect_url, sample('papay.h5EntrustWeb').redirect_url)
     assert.equal(requests.length, 2)
     for (const req of requests) {
       const get = req.method === 'GET'
@@ -173,18 +183,18 @@ test('纯签约只允许微信支付 HTTPS 签约地址，拒绝重定向和预�
     'https://payapp.weixin.qq.com/\\evil',
   ]) {
     await assert.rejects(
-      clientFor(xml({ ...sample('h5'), redirect_url })).papay.h5(h5),
+      clientFor(xml({ ...sample('papay.h5EntrustWeb'), redirect_url })).papay.h5EntrustWeb(h5),
       ResponseValidationError,
     )
   }
-  await assert.rejects(clientFor('', 302).papay.h5(h5), HTTPError)
+  await assert.rejects(clientFor('', 302).papay.h5EntrustWeb(h5), HTTPError)
   await assert.rejects(
-    clientFor(xml({ ...sample('h5'), sign: 'BAD' })).papay.h5(h5),
+    clientFor(xml({ ...sample('papay.h5EntrustWeb'), sign: 'BAD' })).papay.h5EntrustWeb(h5),
     SignatureError,
   )
   const legacy = { ...base, pre_entrustweb_id: 'old' }
   assert.equal(
-    (await clientFor(xml(legacy, 'MD5')).papay.preEntrust(entrust)).pre_entrustweb_id,
+    (await clientFor(xml(legacy, 'MD5')).papay.preEntrustWeb(entrust)).pre_entrustweb_id,
     'old',
   )
   for (const patch of [
@@ -195,14 +205,14 @@ test('纯签约只允许微信支付 HTTPS 签约地址，拒绝重定向和预�
     { miniprogram_username: 'gh_user', miniprogram_path: 'x'.repeat(257) },
   ]) {
     await assert.rejects(
-      clientFor(xml({ ...legacy, ...patch }, 'MD5')).papay.preEntrust(entrust),
+      clientFor(xml({ ...legacy, ...patch }, 'MD5')).papay.preEntrustWeb(entrust),
       ResponseValidationError,
     )
   }
 })
 
 test('签约序列号、协议号、展示名称和通知地址受限，参数错误不发送', async () => {
-  const api = clientFor('').papay
+  const api = clientFor('')
   for (const patch of [
     { plan_id: 'a' },
     { plan_id: '1'.repeat(29) },
@@ -216,12 +226,15 @@ test('签约序列号、协议号、展示名称和通知地址受限，参数�
     { contract_display_account: '🧾' },
     { notify_url: 'https://x.example/?a=1' },
   ]) {
-    await assert.rejects(api.preEntrust({ ...entrust, ...patch }), RequestValidationError)
-    await assert.rejects(api.h5({ ...h5, ...patch }), RequestValidationError)
+    await assert.rejects(api.papay.preEntrustWeb({ ...entrust, ...patch }), RequestValidationError)
+    await assert.rejects(api.papay.h5EntrustWeb({ ...h5, ...patch }), RequestValidationError)
   }
-  await assert.rejects(api.h5({ ...h5, return_appid: 'bad value' }), RequestValidationError)
   await assert.rejects(
-    api.preEntrust({ ...entrust, return_app: 'N' } as never),
+    api.papay.h5EntrustWeb({ ...h5, return_appid: 'bad value' }),
+    RequestValidationError,
+  )
+  await assert.rejects(
+    api.papay.preEntrustWeb({ ...entrust, return_app: 'N' } as never),
     RequestValidationError,
   )
   for (const patch of [
@@ -235,12 +248,12 @@ test('签约序列号、协议号、展示名称和通知地址受限，参数�
     { time_start: '20261201120000', time_expire: '20261201120000' },
   ])
     await assert.rejects(
-      api.contractOrder({ ...contract, trade_type: 'APP', ...patch }),
+      api.pay.contractOrder({ ...contract, trade_type: 'APP', ...patch }),
       RequestValidationError,
     )
   for (const trade_type of ['JSAPI', 'NATIVE'])
     await assert.rejects(
-      api.contractOrder({ ...contract, trade_type } as never),
+      api.pay.contractOrder({ ...contract, trade_type } as never),
       RequestValidationError,
     )
   for (const patch of [
@@ -251,13 +264,13 @@ test('签约序列号、协议号、展示名称和通知地址受限，参数�
     { detail: 'x'.repeat(8193) },
     { spbill_create_ip: '-' },
   ])
-    await assert.rejects(api.apply({ ...apply, ...patch }), RequestValidationError)
+    await assert.rejects(api.pay.papPayApply({ ...apply, ...patch }), RequestValidationError)
 })
 
 test('支付中签约核对身份与签约字段，单独保留预签约失败，按渠道交付调起参数', async () => {
   for (const trade_type of ['JSAPI', 'NATIVE', 'APP', 'MWEB'] as const) {
     const success = {
-      ...sample('contractOrder'),
+      ...sample('pay.contractOrder'),
       trade_type,
       ...(trade_type === 'NATIVE'
         ? { code_url: 'weixin://wxpay/bizpayurl?pr=1' }
@@ -277,14 +290,14 @@ test('支付中签约核对身份与签约字段，单独保留预签约失败�
         },
       },
     })
-    const result = await pay.papay.contractOrder(params)
+    const result = await pay.pay.contractOrder(params)
     assert.equal(result.trade_type, trade_type)
     assert.equal(captured.contract_mchid, config.mchId)
     assert.equal(captured.contract_appid, config.appId)
     assert.equal(captured.sign_type, undefined)
     assert.equal(captured.sign, digest(captured))
     const call = (patch: Fields) =>
-      clientFor(xml({ ...success, ...patch }, 'MD5')).papay.contractOrder(params)
+      clientFor(xml({ ...success, ...patch }, 'MD5')).pay.contractOrder(params)
     assert.equal(
       (await call({ contract_result_code: 'FAIL', contract_err_code: 'ALREADY_SIGNED' }))
         .contract_result_code,
@@ -312,8 +325,131 @@ test('支付中签约核对身份与签约字段，单独保留预签约失败�
   }
 })
 
+test('支付中签约下单、调起、两条通知固定 MD5，普通 HMAC 支付不能回退到 MD5', async () => {
+  const params = { ...contract, trade_type: 'JSAPI' as const, openid: paid.openid }
+  const sent: Fields[] = []
+  const client = new PayV2Client({
+    ...config,
+    signType: 'HMAC-SHA256',
+    transport: {
+      async send({ body }) {
+        const fields = parseXml(body).fields
+        sent.push(fields)
+        return new Response(
+          xml({ ...sample('pay.contractOrder'), trade_type: fields.trade_type! }, 'MD5'),
+        )
+      },
+    },
+  })
+  await assert.rejects(
+    launchContractPayment(client, { ...params, notify_url: params.contract_notify_url }),
+    /分别配置/,
+  )
+  const { paySign, ...js } = await launchContractPayment(client, params)
+  assert.equal(sent.length, 1)
+  assert.equal(sent[0]!.sign, digest(sent[0]!))
+  assert.equal(js.signType, 'MD5')
+  assert.equal(paySign, digest(js))
+  const { contractPayment } = client.frontend
+  const order = await client.pay.contractOrder(params)
+  const { paySign: miniSign, ...mini } = await contractPayment({
+    channel: 'miniapp',
+    order: structuredClone(order),
+  })
+  assert.equal(mini.signType, 'MD5')
+  assert.equal(miniSign, digest({ appId: config.appId, ...mini }))
+  const appOrder = await client.pay.contractOrder({ ...contract, trade_type: 'APP' })
+  const { sign, ...app } = await contractPayment({ channel: 'app', order: appOrder })
+  assert.equal(sign, digest(app))
+  const payment = { ...base, ...paid, out_trade_no: order.out_trade_no, cash_fee: '100' }
+  const rawBody = Buffer.from(xml(payment, 'MD5'))
+  const change = Buffer.from(
+    xml(
+      {
+        return_code: 'SUCCESS',
+        result_code: 'SUCCESS',
+        mch_id: config.mchId,
+        contract_id: byId.contract_id,
+        plan_id: String(params.plan_id),
+        contract_code: params.contract_code,
+        request_serial: params.request_serial,
+        openid: params.openid,
+        change_type: 'ADD',
+        operate_time: '2026-12-01 08:00:00',
+      },
+      'MD5',
+    ),
+  )
+  const received = await parseContractPayment(client, rawBody)
+  assert.equal(received.out_trade_no, order.out_trade_no)
+  assert.equal(received.total_fee, String(params.total_fee))
+  const agreement = await parseContractChange(client, change)
+  assert.equal(agreement.contract_code, params.contract_code)
+  assert.equal(agreement.openid, received.openid)
+  await assert.rejects(parseContractPayment(client, change), { code: 'RESOURCE' })
+  await assert.rejects(parseContractChange(client, rawBody), { code: 'RESOURCE' })
+  await assert.rejects(client.notifications.parse({ scenario: 'payment', rawBody }), {
+    code: 'SIGNATURE',
+  })
+  const hmacBody = Buffer.from(xml(payment, 'HMAC-SHA256'))
+  await assert.rejects(parseContractPayment(client, hmacBody), { code: 'SIGNATURE' })
+  await assert.rejects(
+    parseContractPayment(client, Buffer.from(xml({ ...payment, trade_type: 'MICROPAY' }, 'MD5'))),
+    { code: 'RESOURCE' },
+  )
+  await assert.rejects(
+    client.notifications.parse({ scenario: 'contract_payment', rawBody, subMchId: '123' } as never),
+    { code: 'INPUT' },
+  )
+  assert.equal(
+    (await client.notifications.parse({ scenario: 'payment', rawBody: hmacBody })).result_code,
+    'SUCCESS',
+  )
+  const standard = await client.frontend.payment({ channel: 'jsapi', prepay_id: 'wxRegular' })
+  assert.equal(standard.signType, 'HMAC-SHA256')
+})
+
+test('支付中签约调起拒绝错渠道、修改过的回包、跨商户和签约失败', async () => {
+  const params = { ...contract, trade_type: 'JSAPI' as const, openid: paid.openid }
+  const success = sample('pay.contractOrder')
+  const client = clientFor(xml(success, 'MD5'))
+  const { contractPayment } = client.frontend
+  const order = await client.pay.contractOrder(params)
+  await assert.rejects(
+    contractPayment({ channel: 'jsapi', order: { ...order, out_trade_no: 'OTHER' } }),
+    SignatureError,
+  )
+  const failed = clientFor(xml({ ...success, contract_result_code: 'FAIL' }, 'MD5'))
+  await assert.rejects(launchContractPayment(failed, params), /预签约失败/)
+  await assert.rejects(
+    contractPayment({ channel: 'jsapi', order: await failed.pay.contractOrder(params) }),
+    RequestValidationError,
+  )
+  for (const patch of [
+    { channel: 'app' },
+    { channel: 'native' },
+    { order: null },
+    { sub_appid: 'wxSub' },
+    { signType: 'HMAC-SHA256' },
+    ...[
+      { mch_id: '123' },
+      { contract_appid: 'wxOther' },
+      { contract_mchid: '123' },
+      { prepay_id: '' },
+      { out_trade_no: ' ' },
+    ].map((fields) => {
+      const data = { ...success, ...fields }
+      return { order: { ...data, sign: digest(data) } }
+    }),
+  ])
+    await assert.rejects(
+      contractPayment({ channel: 'jsapi', order, ...patch } as never),
+      RequestValidationError,
+    )
+})
+
 test('查约与解约支持两种定位方式，拒绝错单号与非法协议状态', async () => {
-  const get = sample('get'),
+  const get = sample('papay.queryContract'),
     remark = { contract_termination_remark: '关闭续费' }
   for (const selector of [byId, byCode]) {
     for (const contract_state of ['0', '1', '9']) {
@@ -325,23 +461,27 @@ test('查约与解约支持两种定位方式，拒绝错单号与非法协议�
           : {}),
       }
       assert.equal(
-        (await clientFor(xml(fields, 'MD5')).papay.get(selector)).contract_state,
+        (await clientFor(xml(fields, 'MD5')).papay.queryContract(selector)).contract_state,
         contract_state,
       )
     }
     const mismatch =
       'contract_id' in selector ? { contract_id: 'other' } : { contract_code: 'other' }
     await assert.rejects(
-      clientFor(xml({ ...get, ...mismatch }, 'MD5')).papay.get(selector),
+      clientFor(xml({ ...get, ...mismatch }, 'MD5')).papay.queryContract(selector),
       ResponseValidationError,
     )
-    const done = sample('terminate')
+    const done = sample('papay.deleteContract')
     await assert.rejects(
-      clientFor(xml({ ...done, ...mismatch }, 'MD5')).papay.terminate({ ...selector, ...remark }),
+      clientFor(xml({ ...done, ...mismatch }, 'MD5')).papay.deleteContract({
+        ...selector,
+        ...remark,
+      }),
       ResponseValidationError,
     )
     assert.equal(
-      (await clientFor(xml(done, 'MD5')).papay.terminate({ ...selector, ...remark })).contract_id,
+      (await clientFor(xml(done, 'MD5')).papay.deleteContract({ ...selector, ...remark }))
+        .contract_id,
       byId.contract_id,
     )
   }
@@ -353,9 +493,9 @@ test('查约与解约支持两种定位方式，拒绝错单号与非法协议�
     { contract_code: 'a' },
     { plan_id: 'a', contract_code: 'b' },
   ]) {
-    await assert.rejects(clientFor('').papay.get(params as never), RequestValidationError)
+    await assert.rejects(clientFor('').papay.queryContract(params as never), RequestValidationError)
     await assert.rejects(
-      clientFor('').papay.terminate({ ...params, ...remark } as never),
+      clientFor('').papay.deleteContract({ ...params, ...remark } as never),
       RequestValidationError,
     )
   }
@@ -375,7 +515,7 @@ test('查约与解约支持两种定位方式，拒绝错单号与非法协议�
     { contract_state: '1', contract_termination_remark: 'x'.repeat(513) },
   ])
     await assert.rejects(
-      clientFor(xml({ ...get, ...patch }, 'MD5')).papay.get(byId),
+      clientFor(xml({ ...get, ...patch }, 'MD5')).papay.queryContract(byId),
       ResponseValidationError,
     )
 })
@@ -390,10 +530,10 @@ test('扣款仅受理，默认注入 PAP。六个端点均不重放超时请求�
         return new Response(xml({ ...base, contract_id: byId.contract_id }, 'MD5'))
       },
     },
-  }).papay.apply(apply)
+  }).pay.papPayApply(apply)
   assert.equal(fields.trade_type, 'PAP')
   await assert.rejects(
-    clientFor(xml({ ...base, contract_id: 'wrong' }, 'MD5')).papay.apply(apply),
+    clientFor(xml({ ...base, contract_id: 'wrong' }, 'MD5')).pay.papPayApply(apply),
     ResponseValidationError,
   )
   const events: RequestDetails[] = []

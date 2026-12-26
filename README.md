@@ -14,10 +14,26 @@ SDK 负责参数校验、请求签名、响应验签和通知解密。应用负�
 
 ## 安装
 
-需要 Node.js 22 或更高版本。在应用项目中运行以下命令安装 SDK 和 Zod 4。
+需要 Node.js 22 或更高版本。**本文示例适用于 SDK 2.x**，涵盖微信支付 API v2 和 v3。已安装 `wechatpay-next@1.0.0` 的项目请使用 [1.0.0 文档](https://github.com/iDigimon/wechatpay-next/blob/v1.0.0/README.md)。升级前请核对[方法名和监控操作名的变化](CHANGELOG.md#从-100-升级)。
+
+**从当前源码安装**　在 SDK 仓库根目录使用 pnpm 12.3.4 构建本地安装包。开发期间可直接使用这个包运行下文示例。
 
 ```sh
-npm install wechatpay-next zod@4
+pnpm install --frozen-lockfile
+pnpm build
+pnpm pack --pack-destination package-output
+```
+
+在应用目录里用上一步实际生成的 `.tgz` 路径安装 SDK 和 Zod 4。请将以下示例路径替换为本地文件的绝对路径。
+
+```sh
+npm install /path/to/wechatpay-next/package-output/wechatpay-next-2.0.0-dev.0.tgz zod@4
+```
+
+**从 npm 安装**　2.x 正式版发布后，在应用目录指定主版本，避免误装接口不同的 1.x。
+
+```sh
+npm install wechatpay-next@2 zod@4
 ```
 
 支持 [ESM 和 CommonJS](#模块与类型)。私钥和 API 密钥只保存在服务端。
@@ -62,8 +78,8 @@ try {
     merchantPrivateKey: readFileSync(merchantKeyPath),
     platformKeys,
   })
-  const { data, response } = await pay.transactions
-    .get({ out_trade_no: orderNo }, { timeout: 5_000, maxRetries: 1 })
+  const { data, response } = await pay
+    .transactions({ out_trade_no: orderNo }, { timeout: 5_000, maxRetries: 1 })
     .withResponse()
   // 应用按本地订单核对商户、AppID、单号、金额、币种与交易状态。
   console.log(data.trade_state, response.headers.get('request-id'))
@@ -79,8 +95,14 @@ try {
 
 - `merchantSerialNo` 是商户 API 证书序列号，`merchantPrivateKey` 是对应的 RSA 私钥。`platformKeys` 放微信支付公钥或平台证书。证书项形如 `{ kind: 'certificate', certificate: pem }`。只传 PEM 内容或 Node 密钥／证书对象。下单和调起支付需要 `appId`。
 - 支持[公钥切换](https://pay.wechatpay.cn/doc/v3/merchant/4012154180)。同时配置多个受信材料时，设置 `activePlatformId` 指定出站使用的公钥 ID 或平台证书序列号。轮换时先并存，再切换，最后移除旧项。SDK 不自动下载证书。入站和出站均按平台返回的标识严格验签，保持服务器时钟同步。
-- 查询支持 `{ transaction_id }` 或 `{ out_trade_no }`，恰选一个。普通 `await` 直接返回业务数据。保存同一个 `APIPromise` 后调用 `.withResponse()` 可获得状态码与筛选后的响应头，共用一次执行。
+- 按微信支付订单号查单可用 `await pay.transactions({ transaction_id: '1217752501201407033233368018' })`。SDK 从客户端配置的 `mchId` 自动填入 `mchid`。按商户订单号查单时调用 `pay.transactions({ out_trade_no })`，两种订单号只传一个。普通 `await` 直接返回业务数据。保存同一个 `APIPromise` 后调用 `.withResponse()` 可获得状态码与筛选后的响应头，共用一次执行。
 - 客户端配置与请求仅支持已声明字段。未知字段只报告父路径和 `unknown_field`，避免把未受信的字段名写入日志。金额为安全整数分，币种为 CNY。公网回调地址使用 HTTPS 且不带查询串和片段。当前不支持专线 HTTP 回调地址。
+
+### V3 路径与调用方法
+
+- 按路径末尾的渠道下单。例如 `POST https://api.mch.weixin.qq.com/v3/pay/transactions/h5` 对应 `pay.transaction.h5(params)`。
+- 查单直接调用 `pay.transactions(params)` 或 `pay.combineTransactions(params)`。关单等操作保留动作名，例如 `pay.transactions.close(params)`。
+- 方法名尽量沿用 URL 路径末段，多个单词用小驼峰，例如 `/preview-url` 对应 `previewUrl`。同一 REST 资源有多种操作时，用 `get`、`list`、`create` 等区分。
 
 ## 下单与退款
 
@@ -93,12 +115,12 @@ const params = {
   notify_url: 'https://merchant.example/notify/payment',
   amount: { total: 125 },
 }
-const { prepay_id } = await pay.transactions.jsapi.prepay({ ...params, payer: { openid } })
+const { prepay_id } = await pay.transaction.jsapi({ ...params, payer: { openid } })
 const launch = await pay.frontend.payment({ channel: 'miniapp', prepay_id })
 // 只把 launch 交给小程序。公众号页面改用 channel: 'jsapi'。
 
 // Native 是另一笔订单。应用将 code_url 转换成二维码展示给用户。
-const { code_url } = await pay.transactions.native.prepay({ ...params, out_trade_no: otherOrderNo })
+const { code_url } = await pay.transaction.native({ ...params, out_trade_no: otherOrderNo })
 ```
 
 `time_expire` 需包含秒和时区，例如 `2030-10-10T12:45:00+08:00`。服务端返回的 `prepay_id` 与调起接口共用校验规则。调起参数在本地生成。支付结果以[服务端通知](https://pay.wechatpay.cn/doc/v3/merchant/4012791861)或主动查单为准。仅关闭已确认未支付的订单，`await pay.transactions.close({ out_trade_no })` 成功返回 `undefined`，HTTP 状态为 204。
@@ -128,7 +150,7 @@ V3 请求文本只接受占用 1 至 3 个 UTF-8 字节的字符。四字节字�
 ```ts
 import { isPaidTransaction } from 'wechatpay-next'
 
-const order = await pay.transactions.get({ out_trade_no: orderNo })
+const order = await pay.transactions({ out_trade_no: orderNo })
 if (isPaidTransaction(order)) {
   // 由应用在事务内核对本地商户、应用、单号、交易号、金额和币种。
   await orders.verifyAndCommitOnce(order)
@@ -140,17 +162,17 @@ if (isPaidTransaction(order)) {
 [APP 下单](https://pay.weixin.qq.com/doc/v3/merchant/4013070347.md)后，在服务端生成调起参数。下例的 `order` 包含已保存的 `out_trade_no`、`description`、`notify_url` 和 `amount`。
 
 ```ts
-const { prepay_id } = await pay.transactions.app.prepay(order)
+const { prepay_id } = await pay.transaction.app(order)
 const launch = await pay.frontend.payment({ channel: 'app', platform: 'ios', prepay_id })
 ```
 
 `platform` 可选 `ios`、`android` 或 `harmony`。签名原文使用原始 `prepay_id`。客户端使用 `sign`，iOS 取 `package`，Android 与鸿蒙取 `packageValue`。[服务商 APP](https://pay.weixin.qq.com/doc/v3/partner/4013080233.md)下单传 `sub_mchid`。用子商户应用时下单另传 `sub_appid`，调起时同时传这两个值。用服务商应用调起时两者都省略。
 
-[H5 下单](https://pay.weixin.qq.com/doc/v3/merchant/4012791834.md)调用 `transactions.h5.prepay`，服务商同样传 `sub_mchid`。`scene_info.payer_client_ip` 填真实客户端 IP，`scene_info.h5_info.type` 按实际场景填 `Wap`、`iOS` 或 `Android`。返回的 `h5_url` 有效期 5 分钟。保持原链接及查询串不变，指定回跳页面时仅追加 `&redirect_url=` 和经过 `encodeURIComponent` 编码的可信地址。回跳后按本地订单查单，客户端调起结果不能作为入账依据。见 [APP 与 H5 示例](examples/channels.ts)。
+[H5 下单](https://pay.weixin.qq.com/doc/v3/merchant/4012791834.md)调用 `transaction.h5`，服务商同样传 `sub_mchid`。`scene_info.payer_client_ip` 填真实客户端 IP，`scene_info.h5_info.type` 按实际场景填 `Wap`、`iOS` 或 `Android`。返回的 `h5_url` 有效期 5 分钟。保持原链接及查询串不变，指定回跳页面时仅追加 `&redirect_url=` 和经过 `encodeURIComponent` 编码的可信地址。回跳后按本地订单查单，客户端调起结果不能作为入账依据。见 [APP 与 H5 示例](examples/channels.ts)。
 
 ### 异常退款
 
-用原 `out_refund_no` 调用 `refunds.get`，确认状态为 `ABNORMAL` 并核对原交易与金额后，再调用 `refunds.applyAbnormal`。传入微信支付退款号 `refund_id`、原商户退款单号 `out_refund_no` 和 `type`。服务商另传 `sub_mchid`。
+用原 `out_refund_no` 调用 `refunds.get`，确认状态为 `ABNORMAL` 并核对原交易与金额后，再调用 `refunds.applyAbnormalRefund`。传入微信支付退款号 `refund_id`、原商户退款单号 `out_refund_no` 和 `type`。服务商另传 `sub_mchid`。
 
 - `USER_BANK_CARD` 需提供 `bank_type`、`bank_account` 和 `real_name`。服务端传明文，SDK 用当前出站平台材料加密卡号和姓名。禁止记录敏感字段。
 - `MERCHANT_BANK_CARD` 退至商户银行卡，省略上述三个用户字段。结果不明时按原退款单号补查。见[异常退款处理示例](examples/security.ts)。
@@ -179,7 +201,7 @@ const partner = new PartnerClient({
 })
 
 // 从服务端已授权的商户配置和登录用户中取得子商户号、AppID 和 OpenID。
-const { prepay_id } = await partner.transactions.jsapi.prepay({
+const { prepay_id } = await partner.transaction.jsapi({
   sub_mchid,
   sub_appid,
   payer: { sub_openid },
@@ -190,7 +212,7 @@ const { prepay_id } = await partner.transactions.jsapi.prepay({
 })
 const launch = await partner.frontend.payment({ channel: 'miniapp', prepay_id, sub_appid })
 // 后续按原子商户号和单号核对订单。
-const order = await partner.transactions.get({ sub_mchid, out_trade_no: orderNo })
+const order = await partner.transactions({ sub_mchid, out_trade_no: orderNo })
 ```
 
 **跨子商户统一发号。** [商户订单号](https://pay.wechatpay.cn/doc/v3/partner/4012738519)在同一服务商商户号下唯一，[商户退款单号](https://pay.wechatpay.cn/doc/v3/partner/4012739034)在服务商系统内唯一。建议数据库分别为 `(sp_mchid, out_trade_no)` 和 `(sp_mchid, out_refund_no)` 建立唯一约束。两家子商户使用同一服务商时也不能各自从相同的编号开始。应用仍须保存 `sub_mchid` 并在查询、授权和入账时核对归属。
@@ -223,14 +245,14 @@ await saveApplicationId(business_code, applyment_id)
 const status = await applications.get({ applyment_id })
 ```
 
-- [文件上传](examples/partner-media.ts)传 `Uint8Array` 或 `Buffer`，文件名含后缀且不含路径。JPG/JPEG、PNG、BMP 和[视频](https://pay.weixin.qq.com/doc/v3/partner/4012761084.md)上限为 5 MiB。视频使用 `media.uploadVideo`。[进件上传正文](https://pay.weixin.qq.com/doc/v3/partner/4012760490.md)的 `file` 条目还允许最大 7.5 MiB 的 PDF，文件名说明仍只列图片。仅在业务明确接受 PDF 时使用。SDK 检查后缀和大小，计算 SHA-256，用 `meta` 的 JSON 原文签名并发送 multipart。文件内容与用途由业务方确认。
+- [文件上传](examples/partner-media.ts)传 `Uint8Array` 或 `Buffer`，文件名含后缀且不含路径。JPG/JPEG、PNG、BMP 和[视频](https://pay.weixin.qq.com/doc/v3/partner/4012761084.md)上限为 5 MiB。视频使用 `media.videoUpload`。[进件上传正文](https://pay.weixin.qq.com/doc/v3/partner/4012760490.md)的 `file` 条目还允许最大 7.5 MiB 的 PDF，文件名说明仍只列图片。仅在业务明确接受 PDF 时使用。SDK 检查后缀和大小，计算 SHA-256，用 `meta` 的 JSON 原文签名并发送 multipart。文件内容与用途由业务方确认。
 - [提交进件](https://pay.weixin.qq.com/doc/v3/partner/4012719997.md)时，资料字段使用上传返回的 `media_id`，禁止填路径或 URL。联系人、证件持有人、受益人、开户人等需加密的字段传明文，SDK 在签名前完成加密。不要记录资料、账户、签约链接及驳回详情。进件账号按[开户行长度表](https://pay.weixin.qq.com/doc/v3/partner/4012082813.md)校验。优惠费率分别使用 `debit_activities_rate`、`credit_activities_rate`，已停用的 `activities_rate` 不再接受。
 - [补查进度](examples/sub-applications.ts)时只传 `applyment_id` 或 `business_code` 之一。超过安全整数范围的单号返回十进制字符串，原样保存和传回。提交超时用 `applications.get({ business_code })` 补查。核对两种编号及已绑定的子商户，仅 `APPLYMENT_STATE_FINISHED` 表示完成。待签约与开通权限中也可能已有商户号。按[查询字段表](https://pay.weixin.qq.com/doc/v3/partner/4012697052.md)仅驳回状态接受 `audit_detail`。
 
 ### 结算账户与身份核实
 
-1. 通过 `partner.banks.personal` 或 `corporate` 查询开户银行。若 `need_bank_branch` 为真，带 `bank_alias_code` 和 `city_code` 调用 `branches`。翻页保留原筛选条件，按 `offset` 和 `limit` 递进。见[银行和支行示例](examples/partner-banks.ts)。
-2. [修改结算账户](examples/sub-settlement.ts)使用 `subMerchants.settlement.modify`。银行账号传数字字符串，最多 32 位，保留前导零。账号和可选户名由 SDK 加密。“其他银行”须在支行全名与联行号中选一项。保存 `sub_mchid` 和 `application_no`，用 `getApplication` 查询审核状态，再用 `get` 核对生效账户的验证状态。响应中的账户信息已掩码。审核中禁止重复提交。
+1. 通过 `partner.banks.personalBanking` 或 `partner.banks.corporateBanking` 查询开户银行。若 `need_bank_branch` 为真，带 `bank_alias_code` 和 `city_code` 调用 `partner.banks.branches`。翻页保留原筛选条件，按 `offset` 和 `limit` 递进。见[银行和支行示例](examples/partner-banks.ts)。
+2. [修改结算账户](examples/sub-settlement.ts)使用 `subMerchants.settlement.modifySettlement`。银行账号传数字字符串，最多 32 位，保留前导零。账号和可选户名由 SDK 加密。“其他银行”须在支行全名与联行号中选一项。保存 `sub_mchid` 和 `application_no`，用 `getApplication` 查询审核状态，再用 `get` 核对生效账户的验证状态。响应中的账户信息已掩码。审核中禁止重复提交。
 3. [不活跃商户身份核实](examples/inactive-verifications.ts)按[支持商户表](https://pay.weixin.qq.com/doc/v3/partner/4012471357.md)仅对 `new PartnerClient({ ...credentials, partnerType: 'platform' })` 开放。`subMerchants.verifications.create({ sub_mchid })` 只表示受理。用 `get({ sub_mchid, verification_id })` 补查，仅 `SUCCESS` 表示通过。超时未取得申请号或核实单号时保留提交记录，先人工核实。
 
 ### 经营管控和订阅通知
@@ -299,7 +321,7 @@ const goods = await gifts.goods.list({ activity_id, offset: 0, limit: 50 })
 ```
 
 - `list` 按页查询活动，`offset` 是页码，`limit` 最大 100。名称支持模糊查询。核对原 `out_request_no`、创建商户和归属商户，再使用活动 ID。活动详情可能省略完整发券名单。
-- 仍具权限时，`create` 的商户请求号按商户号、日期和流水组成。单券填 1 张，礼包填 3 至 5 张并提供缩略图。活动最长 90 天，另核实库存、同品牌关系、商家券有效期与使用场景。营销图片用 `marketing.media.upload`。服务商接口不自行补入 `sub_mchid`。
+- 仍具权限时，`create` 的商户请求号按商户号、日期和流水组成。单券填 1 张，礼包填 3 至 5 张并提供缩略图。活动最长 90 天，另核实库存、同品牌关系、商家券有效期与使用场景。营销图片用 `marketing.media.imageUpload`。服务商接口不自行补入 `sub_mchid`。
 - `merchants.add` 和 `merchants.remove` 保留各自的变更单号。新增即使返回 HTTP 200 也要核对 `invalid_merchant_id_list`。删除后核对完整分页名单。`terminate` 使用空正文 POST，终止前核对活动归属。超时或结果不明时只补查，禁止直接重复操作。见[活动核对与发券名单变更](examples/pay-gift.ts)。
 
 ### 商户平台处置通知
@@ -348,7 +370,7 @@ const state = withdrawal.withdrawl_apply.state
 | ---------------- | ------------------------- | ----------------------------- |
 | `applications`   | `create`、`get`、`revoke` | 平台商户 `platform`           |
 | `subjects`       | `listSubMerchants`        | 平台商户                      |
-| `cancellations`  | `validate`                | 普通服务商 `service_provider` |
+| `cancellations`  | `validateCancel`          | 普通服务商 `service_provider` |
 | `cancellations`  | `create`、`get`           | 平台商户                      |
 | `subjectChanges` | `create`、`get`、`revoke` | 普通服务商、平台商户          |
 
@@ -384,7 +406,7 @@ if (row.applyment_state === 'FINISH' && row.sub_mchid) {
 
 按[注销提现新流程](https://pay.weixin.qq.com/doc/v3/partner/4018153750.md)分别核实注销资格、商户意愿和资金清退结果。历史申请另用[旧流程](#平台收付通旧版注销和提现)查证，两套单号与申请流程相互独立。
 
-1. [资格校验](https://pay.weixin.qq.com/doc/v3/partner/4016420099.md)的角色栏标明普通服务商，调用 `partner.ecommerce.cancellations.validate({ sub_mchid })`。首次注销示例仅在商户状态为 `NORMAL`、结果为 `ALLOW_CANCEL_WITHDRAW` 且没有阻塞原因时继续。余额为查询时的快照。
+1. [资格校验](https://pay.weixin.qq.com/doc/v3/partner/4016420099.md)的角色栏标明普通服务商，调用 `partner.ecommerce.cancellations.validateCancel({ sub_mchid })`。首次注销示例仅在商户状态为 `NORMAL`、结果为 `ALLOW_CANCEL_WITHDRAW` 且没有阻塞原因时继续。余额为查询时的快照。
 2. 平台商户用 `platform.ecommerce.cancellations.create(params)` [提交申请](https://pay.weixin.qq.com/doc/v3/partner/4013892756.md)。先锁定商户、复核授权并保存唯一的 `out_request_no`。申请提现时传 `withdraw: 'APPLY_WITHDRAW'` 和 `payee_info`，对私收款还需证件资料。按主体、证照状态及是否再次提现核实材料要求。
 3. 用 `cancellations.get({ out_request_no })` 或 `cancellations.get({ applyment_id })` 补查。这里的微信单号是字符串。只在 `WAITING_MERCHANT_CONFIRM` 时向已授权人员展示确认链接。`REVOKED` 表示申请已撤销，`CANCELED` 表示商户已注销，不能回退到可交易状态。
 4. 涉及提现时，即使 `cancel_state` 为 `FINISH`，也要核对 `withdraw_state` 和各账户打款结果。银行退票或异常入金后的再次提现需单独核实并补充材料。见[资格校验、预占与查单示例](examples/ecommerce-cancellations.ts)。
@@ -395,15 +417,17 @@ if (row.applyment_state === 'FINISH' && row.sub_mchid) {
 
 用 `PartnerClient.ecommerce` 接入。根据签名方的身份设置 `partnerType`，并核实产品权限及与二级商户的绑定关系。下表的请求均由对应的合作伙伴商户号签名。
 
-| 入口                  | 可调用身份                           | 用途                           |
-| --------------------- | ------------------------------------ | ------------------------------ |
-| `transactions`        | 平台商户下单，两种身份均可查单、关单 | 普通支付                       |
-| `combineTransactions` | 平台商户、普通服务商                 | 合单下单、查询和关闭           |
-| `profitSharing`       | 平台商户                             | 分账、解冻、回退、接收方管理   |
-| `subsidies`           | 普通服务商                           | 请求补差、取消补差、补差回退   |
-| `refunds`             | 平台商户                             | 商品单退款、异常退款、垫付回补 |
+| 入口                  | 可调用身份           | 用途                           |
+| --------------------- | -------------------- | ------------------------------ |
+| `transaction`         | 平台商户             | 普通支付下单                   |
+| `transactions`        | 平台商户、普通服务商 | 普通支付查单和关单             |
+| `combineTransaction`  | 平台商户、普通服务商 | 合单下单                       |
+| `combineTransactions` | 平台商户、普通服务商 | 合单查询和关闭                 |
+| `profitSharing`       | 平台商户             | 分账、解冻、回退、接收方管理   |
+| `subsidies`           | 普通服务商           | 请求补差、取消补差、补差回退   |
+| `refunds`             | 平台商户             | 商品单退款、异常退款、垫付回补 |
 
-平台收付通的普通支付和合单支付分别使用 `ecommerce.transactions` 和 `ecommerce.combineTransactions`。客户端根级的 `transactions` 和 `combineTransactions` 不接受平台专用字段。分账和退款分别使用 `ecommerce.profitSharing` 和 `ecommerce.refunds`。参数和返回类型见 [API 索引](API.md#平台收付通交易分账与退款)。
+平台收付通的普通支付和合单支付都从 `ecommerce` 入口调用。客户端根级的支付接口不接受平台专用字段。分账和退款分别使用 `ecommerce.profitSharing` 和 `ecommerce.refunds`。参数和返回类型见 [API 索引](API.md#平台收付通交易分账与退款)。
 
 ### 下单、调起和核账
 
@@ -411,10 +435,10 @@ if (row.applyment_state === 'FINISH' && row.sub_mchid) {
 import { PartnerClient } from 'wechatpay-next'
 
 const platform = new PartnerClient({ ...platformConfig, partnerType: 'platform' })
-const { transactions } = platform.ecommerce
+const { transaction } = platform.ecommerce
 
 // 先持久化平台、二级商户、订单号、金额和补差上限。下单只执行一次。
-const { prepay_id } = await transactions.jsapi.prepay({
+const { prepay_id } = await transaction.jsapi({
   sub_mchid: order.sub_mchid,
   out_trade_no: order.out_trade_no,
   description: '茶具',
@@ -428,23 +452,24 @@ const launch = await platform.frontend.payment({ channel: 'jsapi', prepay_id })
 
 - [普通支付](https://pay.weixin.qq.com/doc/v3/partner/4012714678.md)在订单上指定 `settle_info`，[合单](https://pay.weixin.qq.com/doc/v3/partner/4012760615.md)在各项 `sub_orders` 上分别指定。传入补差金额时必须开启分账，每笔补差为 1 至 500000 分。无需补差可省略该金额。上例买家订单金额为 1200 分，另预留 100 分的补差上限。
 - 合单包含 1 至 50 笔商品单。SDK 注入平台商户号。JSAPI、小程序、APP 和 H5 合单支持 `time_start`，若指定 `time_expire` 则须晚于起始时间。Native 合单不传起始时间。关闭合单时传回全部原商品单标识。
-- JSAPI 和小程序都用 `jsapi.prepay`。按获取 OpenID 的应用调用 `frontend.payment`。传入 `sub_openid` 时须能确定唯一的 `sub_appid`。使用子应用调起 [APP](https://pay.weixin.qq.com/doc/v3/partner/4012090168.md) 时同时提供对应的 `sub_appid` 和 `sub_mchid`。[合单 APP](https://pay.weixin.qq.com/doc/v3/partner/4012090949.md) 需核实下单应用与商户号的绑定。H5 跳转到 `h5_url`，Native 把 `code_url` 生成二维码。
-- 下单超时按原单号查证。普通支付用 `get({ sub_mchid, out_trade_no })` 或 `get({ sub_mchid, transaction_id })`。合单用 `get({ combine_out_trade_no })`，逐项核对原商品单和付款币种。见[普通支付与合单示例](examples/ecommerce-payments.ts)。
+- JSAPI 和小程序都用 `transaction.jsapi` 下单，合单时用 `combineTransaction.jsapi`。按获取 OpenID 的应用调用 `frontend.payment`。传入 `sub_openid` 时须能确定唯一的 `sub_appid`。使用子应用调起 [APP](https://pay.weixin.qq.com/doc/v3/partner/4012090168.md) 时同时提供对应的 `sub_appid` 和 `sub_mchid`。[合单 APP](https://pay.weixin.qq.com/doc/v3/partner/4012090949.md) 需核实下单应用与商户号的绑定。H5 跳转到 `h5_url`，Native 把 `code_url` 生成二维码。
+- 下单超时按原单号查证。普通支付用 `transactions({ sub_mchid, out_trade_no })` 或 `transactions({ sub_mchid, transaction_id })`。合单用 `combineTransactions({ combine_out_trade_no })`，逐项核对原商品单和付款币种。见[普通支付与合单示例](examples/ecommerce-payments.ts)。
 
 ### 补差、分账和两种回退
 
 1. 发生补差时，支付结算完成后、分账前用普通服务商客户端调用 [`subsidies.create`](https://pay.weixin.qq.com/doc/v3/partner/4012477631.md)。核对运营账户余额，金额与下单一致，发生退款后可减少。若已发生退款且无需再补差，在分账前用 [`cancel`](https://pay.weixin.qq.com/doc/v3/partner/4012477639.md)。HTTP 200 仍需检查 `result`。补差重入有效期为 180 天，系统异常时必须核实原单号和完整原参数，禁止改金额重发。
-2. 用 `profitSharing.receivers.add`、`delete` 管理接收方，`remaining` 查询剩余待分金额。按[分账常见问题](https://pay.weixin.qq.com/doc/v3/partner/4012525463.md)加密添加接收方的姓名。SDK 也会加密分账明细的 `receiver_name`。传入明文即可。个人接收方使用平台配置的 AppID。
-3. [`profitSharing.create`](https://pay.weixin.qq.com/doc/v3/partner/4012691594.md) 和 `unfreeze` 异步受理，分别保存唯一的 `out_order_no`，用 `get` 查单。单笔支付最多分账 50 次，每次最多 50 名接收方。`finish: true` 仅允许分给平台自身，剩余资金解冻给二级商户。分账单 `FINISHED` 后逐笔核对接收方及 `result`。
+2. 用 `profitSharing.receivers.add`、`delete` 管理接收方，`amounts` 查询剩余待分金额。按[分账常见问题](https://pay.weixin.qq.com/doc/v3/partner/4012525463.md)加密添加接收方的姓名。SDK 也会加密分账明细的 `receiver_name`。传入明文即可。个人接收方使用平台配置的 AppID。
+3. [`ecommerce.profitSharing.create`](https://pay.weixin.qq.com/doc/v3/partner/4012691594.md) 和 `ecommerce.profitSharing.finishOrder` 异步受理，分别保存唯一的 `out_order_no`，用 `get` 查单。单笔支付最多分账 50 次，每次最多 50 名接收方。`finish: true` 仅允许分给平台自身，剩余资金解冻给二级商户。分账单 `FINISHED` 后逐笔核对接收方及 `result`。
 4. 二级商户余额不足且需要收回分账款时，先用 [`returns.create`](https://pay.weixin.qq.com/doc/v3/partner/4012477737.md)，再用 `returns.get` 核对。只允许回退已完成分账中成功的商户号接收方。180 天内一张分账单最多 50 次回退，累计金额含在途回退不得超过该接收方的成功金额。见[分账与回退示例](examples/ecommerce-sharing.ts)。
 5. 退款涉及已成功的补差时，另用 [`subsidies.return`](https://pay.weixin.qq.com/doc/v3/partner/4012477636.md)。一张微信退款单仅能回退一次，只有用户账户异常无法退款时可省略 `refund_id`。指定 `from` 时仅允许一个出资账户，其金额须等于本次回退额。先核对账户余额和原补差剩余额度。见[补差、取消与回退示例](examples/ecommerce-subsidies.ts)。
 
 ### 电商退款、垫付与回补
 
-- [`refunds.create`](https://pay.weixin.qq.com/doc/v3/partner/4012476892.md) 按原交易或原商品单申请。配置平台 `appId` 以注入 `sp_appid`。支付成功后 365 天内申请，每笔订单每分钟最多一次，部分退款最多 50 次。不同退款使用不同的 `out_refund_no`，同一次退款保留原编号。SDK 按字段表拒绝同时传入 `amount.from` 与 `funds_account`。指定多账户出资不能垫付。
+- 先从原支付记录确定收款方。二级商户收款时传入对应的 `sub_mchid`，个人收款时可省略该字段。显式传入 `sub_mchid: undefined` 会在发送前报错。
+- [`ecommerce.refunds.apply`](https://pay.weixin.qq.com/doc/v3/partner/4012476892.md) 按原交易或原商品单申请。配置平台 `appId` 以注入 `sp_appid`。支付成功后 365 天内申请，每笔订单每分钟最多一次，部分退款最多 50 次。不同退款使用不同的 `out_refund_no`，同一次退款保留原编号。SDK 按字段表拒绝同时传入 `amount.from` 与 `funds_account`。指定多账户出资不能垫付。
 - 受理后用 `refunds.get({ sub_mchid, out_refund_no })` 或 `refunds.get({ sub_mchid, refund_id })` 查结果。开通垫付后可指定 `refund_account: 'REFUND_SOURCE_PARTNER_ADVANCE'`。按查单返回的实际出资方、`amount.advance` 和成功状态核实垫付金额。
 - 确认二级商户出款账户余额足够后，调用 [`returnAdvance`](https://pay.weixin.qq.com/doc/v3/partner/4012476927.md)，再用 `getReturnAdvance` 核对出款方、入账方及金额。微信支付对 `PROCESSING` 的回补会在 90 天内定期重试。`FAILED` 后该退款单不能再发起回补。
-- 仅在确认异常状态后使用 [`applyAbnormal`](https://pay.weixin.qq.com/doc/v3/partner/4015181616.md)。退至用户银行卡时由 SDK 加密卡号与姓名，核实授权并避免记录原文。见[退款申请、异常处理与回补示例](examples/ecommerce-refunds.ts)。
+- 仅在确认异常状态后使用 [`applyAbnormalRefund`](https://pay.weixin.qq.com/doc/v3/partner/4015181616.md)。退至用户银行卡时由 SDK 加密卡号与姓名，核实授权并避免记录原文。见[退款申请、异常处理与回补示例](examples/ecommerce-refunds.ts)。
 
 ### 平台收付通通知
 
@@ -470,17 +495,17 @@ const launch = await platform.frontend.payment({ channel: 'jsapi', prepay_id })
 const { balances, withdrawals } = platform.ecommerce
 const seller = { sub_mchid: '1900000109' }
 const available = await balances.subMerchants.get({ ...seller, account_type: 'BASIC' })
-const snapshot = await balances.subMerchants.dayEnd({ ...seller, date: '2026-12-23' })
+const snapshot = await balances.subMerchants.endDayBalance({ ...seller, date: '2026-12-23' })
 const detail = await withdrawals.subMerchants.get({ ...seller, out_request_no: 'W2026122401' })
 ```
 
 [余额示例](examples/ecommerce-balances.ts)按北京时间核对最近 90 天的账务日，建议次日上午 10 点以后查询。金额以分为单位。可用余额看 `available_amount`，未返回 `pending_amount` 时无法推算总余额。每次查询都是独立快照。
 
-| 主体                   | 实时和日终余额                                                                                                                                                | 提现申请与查单                                                                                                                                                                                                                           |
-| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 平台自身               | `balances.get` 和 [`dayEnd`](https://pay.weixin.qq.com/doc/v3/partner/4012476702.md) 必填 `account_type`，日终日期可选                                        | [`withdrawals.create`](https://pay.weixin.qq.com/doc/v3/partner/4012476670.md) 指定账户及金额，`get` 传 `out_request_no` 或 `withdraw_id`                                                                                                |
-| 二级商户               | `balances.subMerchants.get` 和 [`dayEnd`](https://pay.weixin.qq.com/doc/v3/partner/4012476693.md) 必填 `sub_mchid`，日终还需日期，账户限 `BASIC` 或 `DEPOSIT` | [`withdrawals.subMerchants.create`](https://pay.weixin.qq.com/doc/v3/partner/4012476652.md) 指定金额，`get` 传二级商户号和两种单号之一                                                                                                   |
-| 二级商户按日终余额提现 | 从前一日基本户余额计算。`ONLY_DAY_END_BALANCE` 在当前余额不足时报错，`ALLOW_CURRENT_BALANCE` 取两者较小值，再扣 `reserve_amount`                              | [`withdrawals.dayEnd.create`](https://pay.weixin.qq.com/doc/v3/partner/4013328143.md) 建议 10 点后、23 点 55 分前发起，不传 `amount`。[`get`](https://pay.weixin.qq.com/doc/v3/partner/4013328163.md) 用 `sub_mchid` 和 `out_request_no` |
+| 主体                   | 实时和日终余额                                                                                                                                                       | 提现申请与查单                                                                                                                                                                                                                           |
+| ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 平台自身               | `balances.get` 和 [`dayEndBalance`](https://pay.weixin.qq.com/doc/v3/partner/4012476702.md) 必填 `account_type`，日终日期可选                                        | [`withdrawals.create`](https://pay.weixin.qq.com/doc/v3/partner/4012476670.md) 指定账户及金额，`get` 传 `out_request_no` 或 `withdraw_id`                                                                                                |
+| 二级商户               | `balances.subMerchants.get` 和 [`endDayBalance`](https://pay.weixin.qq.com/doc/v3/partner/4012476693.md) 必填 `sub_mchid`，日终还需日期，账户限 `BASIC` 或 `DEPOSIT` | [`withdrawals.subMerchants.create`](https://pay.weixin.qq.com/doc/v3/partner/4012476652.md) 指定金额，`get` 传二级商户号和两种单号之一                                                                                                   |
+| 二级商户按日终余额提现 | 从前一日基本户余额计算。`ONLY_DAY_END_BALANCE` 在当前余额不足时报错，`ALLOW_CURRENT_BALANCE` 取两者较小值，再扣 `reserve_amount`                                     | [`withdrawals.dayEnd.create`](https://pay.weixin.qq.com/doc/v3/partner/4013328143.md) 建议 10 点后、23 点 55 分前发起，不传 `amount`。[`get`](https://pay.weixin.qq.com/doc/v3/partner/4013328163.md) 用 `sub_mchid` 和 `out_request_no` |
 
 按[提现示例](examples/ecommerce-withdrawals.ts)先持久化完整请求，再发起预约。商户单号限 1 至 32 位字母或数字。单笔上限 8 亿元，微信侧防重 6 天，查单窗口 90 天。应用仍须长期防重。写请求不自动重发。
 
@@ -492,19 +517,19 @@ const detail = await withdrawals.subMerchants.get({ ...seller, out_request_no: '
 
 在同一客户端的 `ecommerce.bills` 下申请并下载。将验签后的原始结果交给 `download` 或 `downloadToFile`。下载凭证与普通 `client.bills` 分开，勿记录链接。分账链接 30 秒内有效，其他链接 5 分钟内有效。见[六类账单示例](examples/ecommerce-bills.ts)。
 
-| 方法                                                                                                                                      | 资格与范围                                                                                                                                                                                 |
-| ----------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| [`trade`](https://pay.weixin.qq.com/doc/v3/partner/4012760667.md) 和 [`fundFlow`](https://pay.weixin.qq.com/doc/v3/partner/4012760672.md) | 普通服务商、平台商户。交易账单可选 `sub_mchid`，资金账单仅含自身账户                                                                                                                       |
-| [`profitSharing`](https://pay.weixin.qq.com/doc/v3/partner/4012761131.md)                                                                 | 官方支持商户栏仅列普通服务商，使用 `partnerType: 'service_provider'` 的对应凭据                                                                                                            |
-| [`subMerchantFundFlow`](https://pay.weixin.qq.com/doc/v3/partner/4012760697.md)                                                           | 平台商户单独开通权限，申请近三个月全部二级商户的资金账单。必须传 `account_type: 'ALL'` 和 `algorithm`，不传 `sub_mchid`。单个子商户仍走 [`client.bills.subMerchantFundFlow`](#api-v3-账单) |
-| [`withdrawalExceptions`](https://pay.weixin.qq.com/doc/v3/partner/4012476678.md)                                                          | 平台商户指定 `bill_type: 'NO_SUCC'`。按异常发生日查询近 90 天平台及二级商户的失败和退票记录。次日 9 点起可下载，注意跨日重复和补录                                                         |
-| [`overseas`](https://pay.weixin.qq.com/doc/v3/partner/4012476132.md)                                                                      | 平台商户按出账日期申请购付汇账单，仅含已成功出境记录，金额单位为元。可用最长 20 位的 `sub_mchid` 筛选，不支持 `tar_type`                                                                   |
+| 方法                                                                                                                                          | 资格与范围                                                                                                                                                                                     |
+| --------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [`tradeBill`](https://pay.weixin.qq.com/doc/v3/partner/4012760667.md) 和 [`fundFlow`](https://pay.weixin.qq.com/doc/v3/partner/4012760672.md) | 普通服务商、平台商户。交易账单可选 `sub_mchid`，资金账单仅含自身账户                                                                                                                           |
+| [`profitSharing`](https://pay.weixin.qq.com/doc/v3/partner/4012761131.md)                                                                     | 官方支持商户栏仅列普通服务商，使用 `partnerType: 'service_provider'` 的对应凭据                                                                                                                |
+| [`subMerchantFundFlow`](https://pay.weixin.qq.com/doc/v3/partner/4012760697.md)                                                               | 平台商户单独开通权限，申请近三个月全部二级商户的资金账单。必须传 `account_type: 'ALL'` 和 `algorithm`，不传 `sub_mchid`。单个子商户仍走 [`client.bills.subMerchantFundFlowBill`](#api-v3-账单) |
+| [`withdrawalExceptions`](https://pay.weixin.qq.com/doc/v3/partner/4012476678.md)                                                              | 平台商户指定 `bill_type: 'NO_SUCC'`。按异常发生日查询近 90 天平台及二级商户的失败和退票记录。次日 9 点起可下载，注意跨日重复和补录                                                             |
+| [`overseas`](https://pay.weixin.qq.com/doc/v3/partner/4012476132.md)                                                                          | 平台商户按出账日期申请购付汇账单，仅含已成功出境记录，金额单位为元。可用最长 20 位的 `sub_mchid` 筛选，不支持 `tar_type`                                                                       |
 
 交易、分账和购付汇账单省略 `sub_mchid` 会扩大到全部，显式传 `undefined` 会被拒绝。加密账单建议选 `AEAD_AES_256_GCM`。`SM4_GCM` 需要运行环境提供相应算法。分片数为 0 时跳过下载。大文件用 `downloadToFile`，按序校验后再创建目标文件。详见[下载限制](#api-v3-账单)。
 
 ### 跨境付款与购付汇
 
-1. 用 [`overseas.remaining`](https://pay.weixin.qq.com/doc/v3/partner/4012476109.md) 查询原支付单剩余可出境金额，单位为人民币分。用本地事务核对在途金额，保存唯一的 `out_order_id` 和完整请求。额度查询的二级商户号和交易号最长 32 位，申请及查单最长 64 位。
+1. 用 [`overseas.availableAbroadAmounts`](https://pay.weixin.qq.com/doc/v3/partner/4012476109.md) 查询原支付单剩余可出境金额，单位为人民币分。用本地事务核对在途金额，保存唯一的 `out_order_id` 和完整请求。额度查询的二级商户号和交易号最长 32 位，申请及查单最长 64 位。
 2. [`overseas.create`](https://pay.weixin.qq.com/doc/v3/partner/4012476113.md) 的 `goods_info` 必填栏和描述不一致，SDK 按描述要求 1 至 10 项。填写境外卖家、收款人、匹配的三位大写币种及物流信息。无物流且定金单独出境时可省略物流与关联尾款号。
 3. [预售订单](https://pay.weixin.qq.com/doc/v3/partner/4015593257.md)须核对定金与尾款支付人一致、支付时间均在 1096 天内。定金低于 1000 元且不超过总价的 20%。尾款关联原定金交易号。累计金额与历史订单关系由业务端核实。
 4. `ACCEPT` 表示受理。超时或未确认时，用 [`overseas.get`](https://pay.weixin.qq.com/doc/v3/partner/4012476127.md) 按原商户出境单号、二级商户号和交易号补查。`FAIL` 核对 `fail_reason`，`SUCCESS` 核对实际外币金额、汇率和购汇时间。`foreign_amount` 用收款币种的最小单位，`rate` 为汇率乘以 10 的 8 次方。见[申请和结果核对示例](examples/ecommerce-overseas.ts)。
@@ -516,8 +541,8 @@ const detail = await withdrawals.subMerchants.get({ ...seller, out_request_no: '
 ### 商户接入与抬头
 
 1. [生成邀请](https://pay.weixin.qq.com/doc/v3/partner/4015941495.md)前保存 `invite_code`。`merchants.getInviteUrl` 支持指定子商户号或税号，两者互斥，也可都不指定。数电发票须选能力，多个能力按同名查询参数分别编码。SDK 加密 `operate_user`。此 GET 会创建邀请，不自动重放。
-2. 按状态和不超过七天的时间窗调用 `merchants.listInvited`。接受邀请后还要用 `merchants.checkStatus` 核对接入状态、开票人和具体能力授权。开票前须[创建卡券模板](https://pay.weixin.qq.com/doc/v3/partner/4015792562.md)。`templates.create` 会覆盖旧模板，保留普通和专用模板 ID。`merchants.configure` 用 `sub_mch_code` 设置回调和开票入口，其余接口用 `sub_mchid`。见[接入示例](examples/invoice-merchants.ts)。
-3. 非微信支付场景先调用 `titles.getUrl`，让用户填写抬头并授权。收到通知后用 `titles.get` 查询。申请单号 `fapiao_apply_id` 沿用原值。微信支付账单开票使用微信支付交易单号，场景填 `WITH_WECHATPAY`。企业抬头须有税号。
+2. 按状态和不超过七天的时间窗调用 `merchants.listInvited`。接受邀请后还要用 `merchants.checkStatus` 核对接入状态、开票人和具体能力授权。开票前须[创建卡券模板](https://pay.weixin.qq.com/doc/v3/partner/4015792562.md)。`templates.create` 会覆盖旧模板，保留普通和专用模板 ID。`merchants.developmentConfig` 用 `sub_mch_code` 设置回调和开票入口，其余接口用 `sub_mchid`。见[接入示例](examples/invoice-merchants.ts)。
+3. 非微信支付场景先调用 `titles.titleUrl`，让用户填写抬头并授权。收到通知后用 `titles.get` 查询。申请单号 `fapiao_apply_id` 沿用原值。微信支付账单开票使用微信支付交易单号，场景填 `WITH_WECHATPAY`。企业抬头须有税号。
 
 ### 开票、冲红与插卡
 
@@ -534,15 +559,15 @@ for (const ticket of result.fapiao_information ?? []) {
 | 业务                                                                   | `invoice.applications` 方法 | 调用要点                                                                                           |
 | ---------------------------------------------------------------------- | --------------------------- | -------------------------------------------------------------------------------------------------- |
 | [通用](https://pay.weixin.qq.com/doc/v3/partner/4015792574.md)         | `issueGeneral`              | 同笔交易的支付单号与商户单号二选一，最多关联十笔交易                                               |
-| [不动产租赁](https://pay.weixin.qq.com/doc/v3/partner/4015941740.md)   | `issueRealEstateLeasing`    | 核对租赁地址、租期和单位，车位按规定提供车牌                                                       |
+| [不动产租赁](https://pay.weixin.qq.com/doc/v3/partner/4015941740.md)   | `realEstateLeasing`         | 核对租赁地址、租期和单位，车位按规定提供车牌                                                       |
 | [成品油](https://pay.weixin.qq.com/doc/v3/partner/4016760559.md)       | `issueRefinedOil`           | 普通行传真实数量和单位。经销企业须自行确认资质并填写油品信息                                       |
 | [旅客运输](https://pay.weixin.qq.com/doc/v3/partner/4025863376.md)     | `issuePassengerTransport`   | 核对运输编码、行程和旅客证件                                                                       |
 | [冲红](https://pay.weixin.qq.com/doc/v3/partner/4015792575.md)         | `reverse`                   | 仅微信支付侧开具的发票可冲红。先查原蓝票，确认冲红失败后方可用原发票单号改原因重试，间隔至少五分钟 |
-| [自行开票插卡](https://pay.weixin.qq.com/doc/v3/partner/4015792579.md) | `insert`                    | 一笔微信支付订单只插卡一次，一次最多五张。非数电票同时传发票代码、校验码和密码                     |
+| [自行开票插卡](https://pay.weixin.qq.com/doc/v3/partner/4015792579.md) | `insertCards`               | 一笔微信支付订单只插卡一次，一次最多五张。非数电票同时传发票代码、校验码和密码                     |
 
 [四行业开票示例](examples/invoice-issue.ts)按分核对含税合计。数量单位为 10⁻⁸，税率单位为万分之一，折扣行紧随被折扣行。仅在确认蓝票开具失败或已冲红后才考虑更换 `fapiao_id`，同一申请单最多五个发票单号。用户手机号、邮箱、租赁产权证号和旅客证件号码传明文，SDK 按字段加密。查询响应中的手机号、邮箱验签后解密。不要记录请求、回包、证件或下载链接。
 
-[自行开票示例](examples/invoice-cards.ts)用 `files.upload` [上传 PDF](https://pay.weixin.qq.com/doc/v3/partner/4015792580.md)，文件不能超过 2 MiB。SDK 从文件快照计算 SM3，仅签名 multipart 的 `meta` 原文，保留协议字段 `digest_alogrithm`。三天内用返回的 `fapiao_media_id` 插卡。上传和下载需要 Node.js 的加密库支持 SM3。
+[自行开票示例](examples/invoice-cards.ts)用 `files.uploadFapiaoFile` [上传 PDF](https://pay.weixin.qq.com/doc/v3/partner/4015792580.md)，文件不能超过 2 MiB。SDK 从文件快照计算 SM3，仅签名 multipart 的 `meta` 原文，保留协议字段 `digest_alogrithm`。三天内用返回的 `fapiao_media_id` 插卡。上传和下载需要 Node.js 的加密库支持 SM3。
 
 ### 发票下载与通知
 
@@ -595,7 +620,7 @@ async function queryMedicalOrder(
 
 按[直连](https://pay.weixin.qq.com/doc/v3/merchant/4026276043.md)或[间连](https://pay.weixin.qq.com/doc/v3/partner/4027117105.md)指引完成省医保准入、医院立项及[用户签约](https://pay.weixin.qq.com/doc/v3/merchant/4026379305.md)。用扫码得到的 `ectoken` 向省中台查签约状态并预结算。有现金时先换取本笔付款凭据和支付渠道，再做医保结算与自费支付。省中台接口由接入方对接。
 
-[直连自费示例](examples/medical-one-code.ts)核对渠道、订单和金额后，用换得的付款码调用 `PayV2Client.transactions.micropay`。间连走对应收单机构。不要拿电子凭证或旧码扣款。`USERPAYING` 或结果未知时等待后按原单查证，双方成功后再入账。
+[直连自费示例](examples/medical-one-code.ts)核对渠道、订单和金额后，用换得的付款码调用 `PayV2Client.pay.microPay`。间连走对应收单机构。不要拿电子凭证或旧码扣款。`USERPAYING` 或结果未知时等待后按原单查证，双方成功后再入账。
 
 **测试环境仍可能真实扣款。** `med_ins_test_env: true` 仅切换医保局侧，一码付测试的自费部分同样会真实扣款。按[环境切换](https://pay.weixin.qq.com/doc/v3/merchant/4021773498.md)和[一码付验收](https://pay.weixin.qq.com/doc/v3/merchant/4026303367.md)要求核对授权、密钥和回调配置后再切正式环境。
 
@@ -650,9 +675,9 @@ async function startScore(partner: PartnerClient, input: PartnerPayScoreOrderCre
 
 停车缴费由车主主动支付。停车场与服务商自行提供缴费页，微信负责邀约。接入前按[开发指引](https://pay.weixin.qq.com/doc/v3/partner/4020339052.md)和[接入易错点](https://pay.weixin.qq.com/doc/v3/partner/4054257726.md)逐场验收。
 
-1. 用 `reminders.applications.create` 进件。固定间隔、分段、按次分别使用 `fixed_interval_rule`、`duration_segment_rule`、`pre_entry_rule`。保存审核单号和商户停车场编号，按这两个编号查询或撤回。用 `applications.list` 查历史，`getLot` 确认已启用并保存微信停车场编号。
+1. 用 `reminders.applications.create` 进件。固定间隔、分段、按次分别使用 `fixed_interval_rule`、`duration_segment_rule`、`pre_entry_rule`。保存审核单号和商户停车场编号，按这两个编号查询或撤回。用 `applications.list` 查历史，`parkingLot` 确认已启用并保存微信停车场编号。
 2. 用 `entry` 上报入场和实际车型，保存本笔 `out_serial_number`，后续沿用同一 `parking_id`。微信支付成功后可用 `payment` 单独同步，也可在 `exit` 离场时一并上报。同一笔付款只上报一次。使用特约商户收款时在 `payment` 中带上 `sub_mchid`。月卡等费用用 `extPayment`。
-3. **主动查费**用 `queryFee`，`out_parking_id` 对应进件的 `out_parking_lot_id`。**微信同步查费**用 `wechatpay-next/callbacks` 的 `ParkingFeeResponder`。构造时传入通知配置、商户私钥、商户证书序列号和进件时登记的 `parkingInfoScvUrl`。该 HTTPS 地址不能带查询参数，须来自服务端可信配置。
+3. **主动查费**用 `parkingFee`，`out_parking_id` 对应进件的 `out_parking_lot_id`。**微信同步查费**用 `wechatpay-next/callbacks` 的 `ParkingFeeResponder`。构造时传入通知配置、商户私钥、商户证书序列号和进件时登记的 `parkingInfoScvUrl`。该 HTTPS 地址不能带查询参数，须来自服务端可信配置。
 4. [同步查费应答](https://pay.weixin.qq.com/doc/v3/partner/4024070065.md)的建连上限为 2 秒、读写上限为 3 秒。`respond` 默认给验签、解密、本地查费与签名共 2,500 毫秒。按接收请求后实际剩余时间缩短预算，并向数据库传递取消信号。验签失败须拒绝请求。已验证但查无停车单时返回 `FAIL` 和可公开的原因。业务成功和失败均返回带商户 `Authorization` 的 HTTP 200，直接发送已签名的 JSON 原文，不能返回异步通知的 204。
 
 重复查费按可信商户和停车单查最新值。多笔支付须累计各渠道已付金额，按实时计费返回应付金额，封顶或全免可按已结清处理。应答使用 `PARKING_STATUS_*`，主动查费结果使用 `PARKING_STATE_*`。车牌号、签约凭证和通知明文不写日志。
@@ -688,14 +713,14 @@ async function startScore(partner: PartnerClient, input: PartnerPayScoreOrderCre
 
 ### 点金和小程序返回键
 
-`goldPlan.change` 按 `sub_mchid` 开通或关闭点金计划。省略 `operation_pay_scene` 时仅处理 JSAPI，小程序用 `MINIPROGRAM`，两个场景一起用 `JSAPI_AND_MINIPROGRAM`。商家小票用 `changeReceipt`。广告展示用 `openAds` 和 `closeAds`，传入同业过滤标签会覆盖原配置。`setIndustryFilters` 每次传 1 至 3 个不同标签，清空须到商户平台操作。
+`goldPlan.changeGoldPlanStatus` 按 `sub_mchid` 开通或关闭点金计划。省略 `operation_pay_scene` 时仅处理 JSAPI，小程序用 `MINIPROGRAM`，两个场景一起用 `JSAPI_AND_MINIPROGRAM`。商家小票用 `changeCustomPageStatus`。广告展示用 `openAdvertisingShow` 和 `closeAdvertisingShow`，传入同业过滤标签会覆盖原配置。`setAdvertisingIndustryFilter` 每次传 1 至 3 个不同标签，清空须到商户平台操作。
 
 在小程序调用 `wx.requestPayment` 时追加 [`payCompletedPageOptions.showNavBackButton`](https://pay.weixin.qq.com/doc/v3/partner/4012072514.md)，默认显示。需要跳转时，在成功回调中注册 `res.payCompletedPage?.onUnload`。返回键配置不参与支付签名，页面退出后仍须由服务端查单或接收支付通知。
 
 ### 创建商品券与配置批次
 
 1. 用 `partner.brand.authorities.get` 确认商品券权限。先部署通知入口，再用 `productCoupons.callbacks.set({ notify_url })` 设置地址。用 `callbacks.get({})` 查证。**所有品牌共用服务商的地址**，切换前要确认新入口能处理全部存量业务。
-2. 用 `media.upload` 上传 JPG、PNG 或 BMP，最多 2 MiB，文件名最长 150 个字符。取 `image_url`。创建时须提供背景图，省略商品图由平台生成。另可按服务商唯一 `task_id` 提交拼图或抠图，受理后按原品牌、任务号和类型查询。拼图仅支持单券，抠图使用 `https://wxpaylogo.qpic.cn/` 下的素材。仅 `SUCCESS` 时读取对应类型的结果。
+2. 用 `productCoupons.media.uploadImage` 上传 JPG、PNG 或 BMP，最多 2 MiB，文件名最长 150 个字符。取 `image_url`。创建时须提供背景图，省略商品图由平台生成。另可按服务商唯一 `task_id` 提交拼图或抠图，受理后按原品牌、任务号和类型查询。拼图仅支持单券，抠图使用 `https://wxpaylogo.qpic.cn/` 下的素材。仅 `SUCCESS` 时读取对应类型的结果。
 3. 创建时区分适用范围 `scope` 与使用次数 `usage_mode`。单券全场或品类的优惠配置在 `single_usage_info`。指定商品（`scope: 'SINGLE'`）须提供套餐，单券优惠写在批次的 `single_usage_rule`。只有指定商品可用兑换券。商品编码列表限指定商品或品类，最多 100 项。金额单位为分，`percent_off: 30` 表示减免 30%。
 4. 按品牌保存唯一 `out_request_no` 和原请求。写入结果未明时先核对原单。修改仅影响新发的券，失效商品券不会撤销已发用户券。
 
@@ -704,7 +729,7 @@ async function startScore(partner: PartnerClient, input: PartnerPayScoreOrderCre
 | `SINGLE`             | 创建时传 `stock`，追加用 `stocks.create`                                           | 按 `stock_id` 管理发放预算、门店和券码。                                                                                            |
 | `PROGRESSIVE_BUNDLE` | 传 `stock_bundle` 和 `progressive_bundle_usage_info`，追加用 `stockBundles.create` | 3 至 15 轮，每轮一个批次，索引从 0 开始。间隔为 0 至 7 个自然日，次轮起优惠力度不能逐轮降低。按组变更预算和门店，日限额只约束首轮。 |
 
-批次和关联门店列表沿用上一页的 `next_page_token`，总数只在首页返回。门店关联与预上传券码每次最多 200 项，逐项处理失败结果。调整预算先查询当前额度，提交时在总预算和日预算中选一项。预上传模式还须检查剩余可用券码。
+查询批次和关联门店（`stocks.associatedStores`）时沿用上一页的 `next_page_token`，总数只在首页返回。门店关联与预上传券码（`stocks.uploadCouponCodes`）每次最多 200 项，逐项处理失败结果。调整预算先查询当前额度，提交时在总预算和日预算中选一项。预上传模式还须检查剩余可用券码。
 
 ### 设置投放计划
 
@@ -725,7 +750,7 @@ async function checkDelivery(partner: PartnerClient, brand_id: string, plan_id: 
 ### 领券、核销与退券
 
 - **发放**　单券用 `users.send`，多次优惠用 `userBundles.send`，首轮发一张，核销后再发下一张。投放计划由平台发券，服务商收到通知后直接进入确认流程。发券所用 `appid` 必须与用户 OpenID 对应。
-- **小程序**　组件发券先绑定会员优惠活动。调用 `users.preSend` 或 `userBundles.preSend` 后用 `productCouponReceiveLaunch` 组装参数。每次预发生成新 token，有效期 5 分钟，勿记录或跨用户复用。核销组件用 `productCouponUseLaunch`，由服务端核对实际批次、券码与账号。两个组件都用 `wx.openBusinessView`，要求微信 8.0.30 及基础库 2.28.1 或更高版本。组件回调只用于引导用户和触发查询。
+- **小程序**　组件发券先绑定会员优惠活动。调用 `users.preSendCoupon` 或 `userBundles.preSendCouponBundle` 后用 `productCouponReceiveLaunch` 组装参数。每次预发生成新 token，有效期 5 分钟，勿记录或跨用户复用。核销组件用 `productCouponUseLaunch`，由服务端核对实际批次、券码与账号。两个组件都用 `wx.openBusinessView`，要求微信 8.0.30 及基础库 2.28.1 或更高版本。组件回调只用于引导用户和触发查询。
 - **确认与核销**　每张领券通知按品牌、批次和券码去重。品牌账本发券后调用 `users.confirm`。查到 `EFFECTIVE` 才能核销，`users.use` 在支付和支付分订单中选一种，核实真实订单、商品和金额。会员卡积分兑券使用[会员积分流程](#入会确认与积分)，不发送普通领券通知。
 - **退券**　`users.return` 核对原核销流水，支付退款另行处理。只有仍在有效期内的券才能重新使用，退回前一轮不会回退整个券组进度。失效单张用户券用 `users.deactivate`，整组用 `userBundles.deactivate`，逐张核对历史状态。超时保留原单，用 `users.get` 或 `users.list` 查证。
 
@@ -750,10 +775,10 @@ async function checkDelivery(partner: PartnerClient, brand_id: string, plan_id: 
 
 ### 入驻、门店与名片
 
-1. [上传图片](examples/brand-assets.ts)时区分用途。入驻 Logo 和证明用 `partner.media.upload` 取得 `media_id`，名片会员素材用 `partner.marketing.media.upload` 取得 `media_url`。两者都先校验 JPG、PNG 或 BMP，文件上限分别为 5 MiB 和 2 MiB。
+1. [上传图片](examples/brand-assets.ts)时区分用途。入驻 Logo 和证明用 `partner.media.upload` 取得 `media_id`，名片会员素材用 `partner.marketing.media.imageUpload` 取得 `media_url`。两者都先校验 JPG、PNG 或 BMP，文件上限分别为 5 MiB 和 2 MiB。
 2. 将管理员姓名和身份证号以明文交给 SDK 加密。提交前保存 `business_code`。断线或收到[订阅通知](#经营管控和订阅通知)时，用原业务编号或申请单号 `applyment_id` 二选一查进度。仅在 `APPLYMENT_STATE_FINISH` 后绑定 `brand_id`。切勿记录授权二维码或明文证件。
 3. `brand.authorities.get({ brand_id })` 返回托管方式和产品权限。核对 `authorization_product` 后管理门店，分别处理资料审核 `audit_state` 与营业状态 `store_state`。临时停业用 `close`，恢复用 `resume`。永久删除用 `delete({ brand_id, store_id })`，门店号在路径中，品牌 ID 在签名正文中，成功返回 204。
-4. 名片在 `DRAFTING` 时可预览，提交发布后查到 `PUBLISHED` 才生效。同一业务编号重新配置会覆盖整份申请。交易连接按支付场景提交账号，只有支付分使用 `service_id`。申请中用 `links.cancel`，已生效用原交易账号调用 `links.unbind`。
+4. 名片在 `DRAFTING` 时可调用 `brand.cards.previewUrl` 获取预览链接，提交发布后查到 `PUBLISHED` 才生效。同一业务编号重新配置会覆盖整份申请。交易连接按支付场景提交账号，只有支付分使用 `service_id`。申请中用 `links.cancelApplyment`，已生效用原交易账号调用 `links.unbindCardLink`。
 
 ### 入会、确认与积分
 
@@ -793,8 +818,8 @@ const attach = brandMemberAttach({ attach: 'order=123', cell: '1_400', card_id: 
 
 使用 `partner.brand.profitSharing`。先核对品牌主 `brand_mchid`、原交易出资方 `sub_mchid` 和接收方授权。接收方姓名由 SDK 加密。商户接收方填商户全称，服务商 OpenID 使用配置的应用，子商户 OpenID 需带 `sub_appid`。
 
-- `remaining` 返回剩余可分金额（分），`maxRatio` 返回上限（万分比）。按原支付单锁定累计已分和在途金额。每笔支付最多分账 50 次，单次最多 50 个接收方。用 `finish` 指明是否完结，单独解冻用新的分账单号。
-- 超时用原单号查证。`FINISHED` 仍需逐笔核对 `result`。仅向已开通回退且分账成功的商户接收方发起回退。`order_id` 和 `out_order_no` 二选一，按 `out_return_no` 核实回退结果。
+- `amounts` 返回剩余可分金额（分），`brandConfigs` 返回上限（万分比）。按原支付单锁定累计已分和在途金额。每笔支付最多分账 50 次，单次最多 50 个接收方。用 `finish` 指明是否完结，单独解冻时用新的分账单号调用 `brand.profitSharing.finishOrder`。
+- 超时或受理响应校验失败时，用原 `out_order_no` 查证，避免重新分账。`FINISHED` 必须覆盖全部接收方，仍需逐笔核对 `result`。仅向已开通回退且分账成功的商户接收方发起回退。`order_id` 和 `out_order_no` 二选一，按 `out_return_no` 核实回退结果。
 - [动账通知](examples/brand-notifications.ts)使用接收方凭据、可信出资方 `forSubMerchant(subMchId)` 和场景 `partner_brand_profitsharing`。分账和回退都使用 `TRANSACTION.SUCCESS`，结合验签后的摘要与本地单据判断方向。
 - [核账](examples/brand-assets.ts)复用 `partner.bills.profitSharing`。省略 `sub_mchid` 会申请整个服务商的分账账单。30 秒内把申请结果交给同一客户端的 `bills.downloadToFile`。
 
@@ -811,7 +836,7 @@ const attach = brandMemberAttach({ attach: 'order=123', cell: '1_400', card_id: 
 
 ### 代金券与明细下载
 
-用 [`marketing.media.upload({ filename, file })`](https://pay.weixin.qq.com/doc/v3/merchant/4012557233.md) 上传不超过 2 MiB 的 JPG、PNG 或 BMP 图片，取 `media_url` 设置券面。进件和投诉的素材标识不能用于此处。
+用 [`marketing.media.imageUpload({ filename, file })`](https://pay.weixin.qq.com/doc/v3/merchant/4012557233.md) 上传不超过 2 MiB 的 JPG、PNG 或 BMP 图片，取 `media_url` 设置券面。进件和投诉的素材标识不能用于此处。
 
 1. 用 [`stocks.create`](https://pay.weixin.qq.com/doc/v3/merchant/4012534633.md) 创建普通固定面额批次。归属商户由 SDK 注入。总预算等于张数乘单张面额，金额单位为分。先保存唯一的 `out_request_no`。用 `get`、`list`、`merchants`、`items` 核对批次与适用范围，再依状态调用 `start`、`pause` 或 `restart`。
 2. [跨商户发券](https://pay.weixin.qq.com/doc/v3/partner/4012463807.md)时，发券方签名，`openid` 属于发券方配置的 `appId`，`stock_creator_mchid` 填原批次创建方。发券前持久化唯一单号，结果不明时按原凭证查券，见[幂等发券与补查](examples/favor.ts)。
@@ -823,8 +848,8 @@ const scope = { stock_id, stock_creator_mchid }
 const stock = await favor.stocks.get(scope)
 const page = await favor.coupons.list({ openid, stock_id, creator_mchid: stock_creator_mchid })
 
-// 仅批次创建方，活动结束次日 10 点后申请。退款明细用 flows.refund。
-const flow = await favor.flows.use({ stock_id })
+// 仅批次创建方，活动结束次日 10 点后申请。退款明细用 flows.refundFlow。
+const flow = await favor.flows.useFlow({ stock_id })
 const size = await favor.flows.downloadToFile(flow, destination, { timeout: 120_000 })
 ```
 
@@ -881,7 +906,12 @@ if (first) {
   const { complaint_id } = first
   const detail = await partner.complaints.get({ complaint_id })
   if (detail.complainted_mchid !== subMchId) throw new Error('投诉归属不匹配')
-  const history = await partner.complaints.history({ complaint_id, offset: 0, limit: 100 })
+  // 方法名沿用微信支付路径 negotiation-historys 的拼写。
+  const history = await partner.complaints.negotiationHistorys({
+    complaint_id,
+    offset: 0,
+    limit: 100,
+  })
   // 仅向有权处理该投诉的人员展示协商记录。
 }
 ```
@@ -890,12 +920,12 @@ if (first) {
 
 ### 回复、退款审批和完结
 
-| 方法                   | 处理要点                                                                                                                                                           |
-| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `respond`              | 传投诉单号、被诉商户号和回复正文。最多 4 张反馈图片，使用投诉图片上传返回的 `media_id`。HTTPS 跳转链接和文案成对提供。                                             |
-| `respondImmediate`     | 仅处理 `need_immediate_service` 为真的投诉。按消息类型传文字、图片、链接、推荐问题、按钮或按钮组。先保存唯一 `idempotent_id`，成功后保存 `log_id` 与协商历史对应。 |
-| `updateRefundProgress` | 以投诉单号定位。`APPROVE` 给出预计发起退款的工作日数，0 表示当天。`REJECT` 给出拒绝原因，可附最多 4 张举证图片。                                                   |
-| `complete`             | 核实用户问题已解决后反馈完成。处理完成会触发满意度评价。                                                                                                           |
+| 方法                       | 处理要点                                                                                                                                                           |
+| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `response`                 | 传投诉单号、被诉商户号和回复正文。最多 4 张反馈图片，使用投诉图片上传返回的 `media_id`。HTTPS 跳转链接和文案成对提供。                                             |
+| `responseImmediateService` | 仅处理 `need_immediate_service` 为真的投诉。按消息类型传文字、图片、链接、推荐问题、按钮或按钮组。先保存唯一 `idempotent_id`，成功后保存 `log_id` 与协商历史对应。 |
+| `updateRefundProgress`     | 以投诉单号定位。`APPROVE` 给出预计发起退款的工作日数，0 表示当天。`REJECT` 给出拒绝原因，可附最多 4 张举证图片。                                                   |
+| `complete`                 | 核实用户问题已解决后反馈完成。处理完成会触发满意度评价。                                                                                                           |
 
 **同意退款后还要单独发起原路退款。** 按[退款审批说明](https://pay.weixin.qq.com/doc/v3/merchant/4012467256.md)核对原订单、已退金额和本次退款额。退款到账后平台自动完成投诉。不要根据通知或审批接口的成功响应重复退款。
 
@@ -917,11 +947,11 @@ if (first) {
 
 ## 合单支付
 
-两个客户端都有 `combineTransactions`，可用 `app.prepay`、`h5.prepay`、`native.prepay` 和 `jsapi.prepay`（含小程序）下单。`combine_appid` 和 `combine_mchid` 来自配置。直连提供 2 至 10 笔商品单，每笔指定参与商户 `mchid`。服务商提供 1 至 50 笔，每笔传 `sub_mchid`，由 SDK 写入服务商 `mchid`。商品单号 `out_trade_no` 不能重复。
+普通商户和服务商均可调用 `combineTransaction.app`、`combineTransaction.h5`、`combineTransaction.native` 和 `combineTransaction.jsapi`（含小程序）下单。`combine_appid` 和 `combine_mchid` 来自配置。直连提供 2 至 10 笔商品单，每笔指定参与商户 `mchid`。服务商提供 1 至 50 笔，每笔传 `sub_mchid`，由 SDK 写入服务商 `mchid`。商品单号 `out_trade_no` 不能重复。
 
 合单 APP 直接用配置中的合单应用与商户号调起。服务商用 `sub_openid` 下单时，JSAPI 或小程序调起使用对应商品单的 `sub_appid`。见[合单调起与入账示例](examples/combine.ts)。
 
-- `combineTransactions.get({ combine_out_trade_no })` 按合单商户订单号查询。查单数据可能不全，须逐笔核对本地商品单。关闭整笔未支付合单时调用 `combineTransactions.close({ combine_out_trade_no, sub_orders })`，传入原商品单标识。单笔退款由有权操作该商品单的商户或服务商按子单交易号调用 `refunds.create` 和 `refunds.get`。
+- `combineTransactions({ combine_out_trade_no })` 按合单商户订单号查询。查单数据可能不全，须逐笔核对本地商品单。关闭整笔未支付合单时调用 `combineTransactions.close({ combine_out_trade_no, sub_orders })`，传入原商品单标识。单笔退款由有权操作该商品单的商户或服务商按子单交易号调用 `refunds.create` 和 `refunds.get`。
 - 普通支付和合单支付的成功通知都是 `TRANSACTION.SUCCESS`。用不同可信路由指定 `combine` 或 `partner_combine`。按合单号锁定本地记录，核对合单应用、商户号、完整的商品单集合、每笔交易号、状态、金额与币种，按通知 ID 和交易号幂等处理。跨子商户合单应走共享入口，并逐笔核对归属。
 
 ## 分账与回退
@@ -930,8 +960,8 @@ if (first) {
 
 ```ts
 // 服务商示例。出资方、接收方与分账单号均来自已保存的业务记录。
-const { unsplit_amount } = await partner.profitSharing.remaining({ transaction_id })
-const { max_ratio } = await partner.profitSharing.maxRatio({ sub_mchid })
+const { unsplit_amount } = await partner.profitSharing.amounts({ transaction_id })
+const { max_ratio } = await partner.profitSharing.merchantConfigs({ sub_mchid })
 // 核对剩余金额、最大比例、费用和已预占金额。在事务内保存申请并取得首次提交权。
 const order = await partner.profitSharing.create({
   transaction_id,
@@ -942,7 +972,7 @@ const order = await partner.profitSharing.create({
 })
 ```
 
-- **身份与额度**　`remaining` 两种角色都只传交易号。仅服务商支持 `maxRatio`，比例按万分比表示。分账金额为整数分，每笔交易最多发起 50 次，每次 1 至 50 个接收方。另见[额度预检、分账与超时补查](examples/profit-sharing.ts)。
+- **身份与额度**　`amounts` 两种角色都只传交易号。仅服务商支持 `merchantConfigs`，比例按万分比表示。分账金额为整数分，每笔交易最多发起 50 次，每次 1 至 50 个接收方。另见[额度预检、分账与超时补查](examples/profit-sharing.ts)。
 - **接收方**　添加和删除时客户端须配置 `appId`。添加和分账时，商户号接收方的 `name` 必填，传商户全称，小微商户或个体户传开户人姓名。个人姓名可选。SDK 在签名前加密姓名，请勿记录明文。`PERSONAL_OPENID` 使用客户端应用，服务商的 `PERSONAL_SUB_OPENID` 需传 `sub_appid`。移除关系用 `receivers.delete`。见[接收方管理](examples/sharing-receivers.ts)。
 - **查单与解冻**　写操作不会自动重试。超时或 `PROCESSING` 时保留预占，用 `profitSharing.get` 传原 `transaction_id` 和 `out_order_no` 补查，服务商另传原 `sub_mchid`。`FINISHED` 仍需逐笔核对接收方、金额与 `result`，仅 `SUCCESS` 确认入账。最后一次分账可设 `unfreeze_unsplit: true`，或另用新商户分账单号调用 `profitSharing.unfreeze`。解冻后不能再分账。
 - **回退**　原分账已完成且商户接收方分账成功、已授权回退时，用 `profitSharing.returns.create` 申请。原单标识在 `order_id` 和 `out_order_no` 中选一个，原商户单号含 `|` 时用 `order_id` 申请。用 `returns.get` 按 `out_return_no` 和原 `out_order_no` 补查。见[回退额度、单号复用与状态核对](examples/sharing-returns.ts)。
@@ -990,10 +1020,10 @@ const app = pay.frontend.transfer({ channel: 'app', platform: 'ios', package_inf
 
 ### 免确认收款授权
 
-`transfers.authorizations.create` 单独申请授权，或用 `transfers.createWithAuthorization` 在转账时传入 `authorization_info` 一并申请。独立申请返回的 `package_info` 同样交给 `frontend.transfer`，用户需在 24 小时内确认。转账成功也可能未授权，需分别保存和查询两张单据。
+`transfers.authorizations.create` 单独申请授权，或用 `transfers.preTransferWithAuthorization` 在转账时传入 `authorization_info` 一并申请。独立申请返回的 `package_info` 同样交给 `frontend.transfer`，用户需在 24 小时内确认。转账成功也可能未授权，需分别保存和查询两张单据。
 
 - `authorizations.get({ out_authorization_no })` 查询授权。校验商户应用、用户和授权单，只向 `TAKING_EFFECT` 的账户转账。请求中传 `is_display_authorization: true` 可获取生效授权的信息页参数，10 分钟有效，不能用于申请授权。
-- `transfers.createAuthorized` 只能传 `authorization_id` 或 `out_authorization_no` 中的一个。授权后转账查单可能没有 `openid`，请核对本地保存的授权和收款人。若 HTTP 200 的转账结果为非成功状态，按[官方说明](https://pay.weixin.qq.com/doc/v3/merchant/4014399371.md)联系平台核实。
+- `transfers.transfer` 只能传 `authorization_id` 或 `out_authorization_no` 中的一个。授权后转账查单可能没有 `openid`，请核对本地保存的授权和收款人。若 HTTP 200 的转账结果为非成功状态，按[官方说明](https://pay.weixin.qq.com/doc/v3/merchant/4014399371.md)联系平台核实。
 - 解除前先停止本地新付款，核实授权已生效且微信授权单号与本地记录相符，再调用 `authorizations.close({ out_authorization_no })`，核对 `CLOSED`。授权关闭不代表原转账已撤销。见[授权、转账和解除示例](examples/transfer-authorization.ts)。
 
 ### 转账与授权通知
@@ -1016,15 +1046,19 @@ const app = pay.frontend.transfer({ channel: 'app', platform: 'ios', package_inf
 ## API v3 账单
 
 ```ts
-const bill = await pay.bills.trade({ bill_date: '2026-12-20', bill_type: 'ALL', tar_type: 'GZIP' })
+const bill = await pay.bills.tradeBill({
+  bill_date: '2026-12-20',
+  bill_type: 'ALL',
+  tar_type: 'GZIP',
+})
 const bytes = await pay.bills.download(bill, { timeout: 60_000 })
 ```
 
-账单日期为 `YYYY-MM-DD`，请替换为已出账且在平台可查范围内的日期。两种角色均可用 `bills.trade` 申请交易账单、`bills.fundFlow` 申请自身资金账单。服务商申请交易账单时，省略 `sub_mchid` 表示全部，显式传入空值会被拒绝。[小微商户的交易明细](https://pay.weixin.qq.com/doc/v3/partner/4013080595.md)只能通过全量账单获取。
+账单日期为 `YYYY-MM-DD`，请替换为已出账且在平台可查范围内的日期。两种角色均可用 `bills.tradeBill` 申请交易账单、`bills.fundFlowBill` 申请自身资金账单。服务商申请交易账单时，省略 `sub_mchid` 表示全部，显式传入空值会被拒绝。[小微商户的交易明细](https://pay.weixin.qq.com/doc/v3/partner/4013080595.md)只能通过全量账单获取。
 
 用 `bills.profitSharing({ bill_date, tar_type: 'GZIP' })` 申请近三个月的分账账单。服务商可传 `sub_mchid` 限定出资商户，省略时申请全部，显式传入 `undefined` 会被拒绝。[分账账单](https://pay.weixin.qq.com/doc/v3/merchant/4012529628.md)金额单位是元，不含未成功的分账单。见[指定子商户下载示例](examples/profit-sharing.ts)。
 
-单个子商户资金账单须开通“下载二级商户资金账单”权限，调用 `partner.bills.subMerchantFundFlow`，提供 `sub_mchid`、`bill_date`、`account_type` 和 `algorithm`。推荐 `AEAD_AES_256_GCM`，`SM4_GCM` 需运行环境提供相应密码算法。`download_bill_count` 为 0 时跳过下载。
+单个子商户资金账单须开通“下载二级商户资金账单”权限，调用 `partner.bills.subMerchantFundFlowBill`，提供 `sub_mchid`、`bill_date`、`account_type` 和 `algorithm`。推荐 `AEAD_AES_256_GCM`，`SM4_GCM` 需运行环境提供相应密码算法。`download_bill_count` 为 0 时跳过下载。
 
 - 将同一客户端验签后的申请结果原对象交给下载方法。SDK 仅接受官方主域名的受支持下载路径，按原查询串签名，拒绝过期链接、篡改、重定向及校验失败的文件。**分账账单须在 30 秒内发起下载**，交易和资金账单为 5 分钟。过期后重新申请。不要记录下载链接。
 - `download` 返回解密、解压并核验摘要后的 `Buffer`，传输和输出默认各限 64 MiB。大文件可用 `downloadToFile(bill, path, options)`，默认各限 64 GiB，成功返回字节数。可设置 `maxDownloadBytes`、`maxOutputBytes`、`timeout` 和 `signal`。目标目录须可写且支持硬链接，文件须不存在。
@@ -1137,15 +1171,17 @@ async function requestPayment(prepay_id: string, orderExpiresAt: number) {
 
 ## API v2
 
-从 `wechatpay-next/v2` 导入 `PayV2Client`，也可使用根入口的同名具名导出。每个客户端绑定一个商户号、AppID 和 32 字节 APIv2 密钥。APIv2 密钥和 APIv3 密钥分别配置，只保留在服务端。[签名算法](https://pay.wechatpay.cn/doc/v2/merchant/4011985891)可选的接口中，H5 纯签约默认使用 HMAC-SHA256，其他接口默认使用 MD5。统一下单、调起和普通支付通知共用 `signType`。固定算法的接口由 SDK 自动选择。
+V2 和 V3 使用独立的客户端。可从 `wechatpay-next/v2` 导入 `PayV2Client`，也可使用根入口的同名具名导出。V2 方法按请求路径组织，例如 `/pay/unifiedorder` 对应 `client.pay.unifiedOrder(params)`，`/secapi/pay/refund` 对应 `client.secapi.pay.refund(params)`。类型参数也用同一路径，例如 `V2Params<'pay.unifiedOrder'>`。
+
+每个客户端绑定一个商户号、AppID 和 32 字节 APIv2 密钥。APIv2 密钥和 APIv3 密钥分别配置，只保留在服务端。[签名算法](https://pay.wechatpay.cn/doc/v2/merchant/4011985891)可选的接口中，H5 纯签约默认使用 HMAC-SHA256，其他接口默认使用 MD5。统一下单、调起和普通支付通知共用 `signType`。固定算法的接口由 SDK 自动选择。
 
 ### 下单和查单
 
 ```ts
 import PayV2Client from 'wechatpay-next/v2'
 
-const payV2 = new PayV2Client({ mchId, appId, apiV2Key, signType: 'HMAC-SHA256' })
-const { prepay_id } = await payV2.transactions.prepay({
+const client = new PayV2Client({ mchId, appId, apiV2Key, signType: 'HMAC-SHA256' })
+const { prepay_id } = await client.pay.unifiedOrder({
   trade_type: 'JSAPI',
   body: '示例商品',
   out_trade_no: orderNo,
@@ -1154,12 +1190,12 @@ const { prepay_id } = await payV2.transactions.prepay({
   notify_url: 'https://merchant.example/v2/payment',
   openid,
 })
-const launch = await payV2.frontend.payment({ channel: 'miniapp', prepay_id })
+const launch = await client.frontend.payment({ channel: 'miniapp', prepay_id })
 // 交给小程序调起，后续按原订单号核实。
-const order = await payV2.transactions.get({ out_trade_no: orderNo })
+const order = await client.pay.orderQuery({ out_trade_no: orderNo })
 ```
 
-- [统一下单](https://pay.wechatpay.cn/doc/v2/merchant/4011936530)支持 JSAPI（含小程序）、NATIVE、APP、MWEB。Native 传 `product_id`，H5 传 `scene_info`。付款码支付调用 `transactions.micropay`。
+- [统一下单](https://pay.wechatpay.cn/doc/v2/merchant/4011936530)支持 JSAPI（含小程序）、NATIVE、APP、MWEB。Native 传 `product_id`，H5 传 `scene_info`。付款码支付调用 `pay.microPay`。
 - [服务商](https://pay.wechatpay.cn/doc/v2/partner/4011939925)使用自己的凭据，在支持的接口上传 `sub_mch_id`（V3 写作 `sub_mchid`）。用子商户应用下单时用 `sub_appid`、`sub_openid` 替换示例中的 `openid`，调起时传相同的 `sub_appid`。
 - 请求金额使用整数分。响应和通知保留 XML 字段名和字符串值，例如 `order.total_fee === '125'`。入账前核对商户、应用、订单号、交易号、金额、币种和 `trade_state`。Native 和 H5 分别按 `trade_type` 推导出必填的 `code_url` 和 `mweb_url`。
 - 已支付查单、付款码支付成功和支付通知均要求现金金额，支持零现金。返回券额时，现金与券额之和须等于订单总额。
@@ -1167,7 +1203,7 @@ const order = await payV2.transactions.get({ out_trade_no: orderNo })
 - [服务商 APP 调起](https://pay.wechatpay.cn/doc/v2/partner/4011941437)必须传入下单时的 `sub_mch_id`，SDK 用它填写 `partnerid`，签名密钥仍由服务商提供。使用服务商应用时省略 `sub_appid`，使用子商户应用时传入原值。直连 APP 调起时两个字段都省略。
 
 ```ts
-const appLaunch = await payV2.frontend.payment({
+const appLaunch = await client.frontend.payment({
   channel: 'app',
   prepay_id: appPrepayId,
   sub_mch_id: subMchId,
@@ -1177,7 +1213,7 @@ const appLaunch = await payV2.frontend.payment({
 
 ### 交易保障
 
-批量调用 `reports.submit` 时传 `trades` 数组，元素类型为 `V2ReportTrade`。SDK 将明细放入 XML 的 CDATA 节点。
+批量调用 `payitil.report` 时传 `trades` 数组，元素类型为 `V2ReportTrade`。SDK 将明细放入 XML 的 CDATA 节点。
 
 - [普通商户付款码批量上报](https://pay.wechatpay.cn/doc/v2/merchant/4011939966)的 `interface_url` 固定为 `https://api.mch.weixin.qq.com/pay/batchreport/micropay/total`。单独定义参数对象时可用 `as const` 保留地址的字面量类型。
 - [服务商批量上报](https://pay.wechatpay.cn/doc/v2/partner/4011941680)需包含 `sub_mch_id`，并按所报接口填写完整 URL。
@@ -1185,7 +1221,7 @@ const appLaunch = await payV2.frontend.payment({
 - [服务商按次上报](https://pay.wechatpay.cn/doc/v2/partner/4011941350)不传 `trades`，应保留 `execute_time_` 末尾的下划线。下例上报一次统一下单调用。
 
 ```ts
-await payV2.reports.submit({
+await client.payitil.report({
   sub_mch_id: '1900000109',
   interface_url: 'https://api.mch.weixin.qq.com/pay/unifiedorder',
   user_ip: '192.0.2.1',
@@ -1202,13 +1238,13 @@ await payV2.reports.submit({
 import { readFileSync } from 'node:fs'
 import PayV2Client, { findV2Refund } from 'wechatpay-next/v2'
 
-const payV2 = new PayV2Client({
+const client = new PayV2Client({
   mchId,
   appId,
   apiV2Key,
   certificate: { cert: readFileSync(certPath), key: readFileSync(keyPath) },
 })
-await payV2.refunds.create({
+await client.secapi.pay.refund({
   out_trade_no: orderNo,
   out_refund_no: refundNo,
   total_fee: 125,
@@ -1216,7 +1252,7 @@ await payV2.refunds.create({
   notify_url: 'https://merchant.example/v2/refund',
 })
 // 退款受理后按单号定位当前页的明细，避免取错第一行。
-const page = await payV2.refunds.get({ out_refund_no: refundNo })
+const page = await client.pay.refundQuery({ out_refund_no: refundNo })
 const refund = findV2Refund(page, { out_refund_no: refundNo })
 // 金额保留 XML 字符串。核对退款单号、原订单、金额和最终状态后再确认结果。
 const status = refund?.refund_status
@@ -1232,14 +1268,14 @@ const status = refund?.refund_status
 
 ### 存量红包与银行卡付款
 
-[小程序红包](https://pay.weixin.qq.com/doc/v2/merchant/4011937411.md)和[付款到银行卡](https://pay.weixin.qq.com/doc/v2/merchant/4011939805.md)仅供已开通相应产品的直连商户。新商户可评估[商家转账](https://pay.weixin.qq.com/doc/v3/merchant/4012711988.md)。以下代码沿用上节配置了商户证书的 `payV2`，每次请求只发送一次。先保存原单和参数，按商户和单号串行操作。请勿记录原始报文、卡号、姓名、摘要、签名或领取凭据。
+[小程序红包](https://pay.weixin.qq.com/doc/v2/merchant/4011937411.md)和[付款到银行卡](https://pay.weixin.qq.com/doc/v2/merchant/4011939805.md)仅供已开通相应产品的直连商户。新商户可评估[商家转账](https://pay.weixin.qq.com/doc/v3/merchant/4012711988.md)。以下代码沿用上节配置了商户证书的 `client`，每次请求只发送一次。先保存原单和参数，按商户和单号串行操作。请勿记录原始报文、卡号、姓名、摘要、签名或领取凭据。
 
 #### 发放、领取与查询小程序红包
 
 使用小程序的 AppID 和用户在该小程序的 OpenID。商户单号由商户号、发放日期 `YYYYMMDD` 和当天唯一的 10 位数字组成。金额单位为分，超出 100 至 20000 时必须提供获批的 `scene_id`（`PRODUCT_1` 至 `PRODUCT_8`）。[发放](https://pay.weixin.qq.com/doc/v2/merchant/4011937425.md)时 SDK 固定填入 `total_num=1` 和 `notify_way=MINI_PROGRAM_JSAPI`。
 
 ```ts
-const packet = await payV2.redPackets.sendMiniProgram({
+const packet = await client.mmpaymkttransfers.sendMiniProgramHb({
   mch_billno: billNo,
   send_name: '示例商户',
   re_openid: miniOpenId,
@@ -1249,10 +1285,10 @@ const packet = await payV2.redPackets.sendMiniProgram({
   remark: '扫码领取',
 })
 // 保存 packet.send_listid。只把 launch 交给这位用户的小程序。
-const launch = await payV2.frontend.redPacket(packet)
+const launch = await client.frontend.redPacket(packet)
 
 // 用户操作后，服务端按保存的原单号查询。
-const record = await payV2.redPackets.get({ mch_billno: billNo })
+const record = await client.mmpaymkttransfers.getHbInfo({ mch_billno: billNo })
 ```
 
 同一客户端只接受未经修改的发放响应原对象，在收到响应后 24 小时内生成[领取参数](https://pay.weixin.qq.com/doc/v2/merchant/4011937428.md)。SDK 将原始 `package` 编码一次，按规则用小写 MD5 签名，`signType` 不参与签名。小程序直接调用 `wx.sendBizRedPacket(launch)`，仅支持微信扫码进入的真机场景 1011、1025、1047、1124。前端回调后仍须[查询近 30 天的红包](https://pay.weixin.qq.com/doc/v2/merchant/4011937431.md)，核对单号、金额和领取明细。`SENT` 表示待领，`RECEIVED` 表示已领。未领取的红包通常在 24 小时后退回，退款中状态拼作 `RFUND_ING`。
@@ -1264,9 +1300,8 @@ const record = await payV2.redPackets.get({ mch_billno: billNo })
 仅支持新资金流账户向经用户授权的对私储蓄卡付款。核实收款人和[银行编号](https://pay.weixin.qq.com/doc/v2/merchant/4011941281.md)，银行开放范围以商户权限为准。付款单号为 8 至 32 位英文字母或数字，金额为正整数分，另计手续费。每笔和同商户同卡每日上限均为 2 万元，商户每日上限为 10 万元，应用需控制累计额度。
 
 ```ts
-const bank = payV2.bankTransfers
-const public_key = await bank.getPublicKey()
-const accepted = await bank.create({
+const public_key = await client.risk.getPublicKey()
+const accepted = await client.mmpaysptrans.payBank({
   public_key,
   partner_trade_no: transferNo,
   bank_no: cardNumber,
@@ -1275,7 +1310,7 @@ const accepted = await bank.create({
   amount: 10000,
 })
 // 保存 accepted.payment_no 和 accepted.cmms_amt。稍后按原单号查证。
-const result = await bank.get({ partner_trade_no: transferNo })
+const result = await client.mmpaysptrans.queryBank({ partner_trade_no: transferNo })
 ```
 
 [获取公钥](https://pay.weixin.qq.com/doc/v2/merchant/4011941097.md)仅使用 `https://fraud.mch.weixin.qq.com`，其余四个请求使用 `https://api.mch.weixin.qq.com`。两域均须双向 TLS。取钥可选 MD5 或 HMAC-SHA256，其他四个请求固定 MD5。回包包含签名时会验签。[付款](https://pay.weixin.qq.com/doc/v2/merchant/4011939840.md)只接受同一客户端的取钥响应原对象。SDK 将卡号和姓名分别用 RSA-OAEP（SHA-1、MGF1）加密并转成 Base64，再签名发送。请在受信任的服务端处理明文。
@@ -1286,33 +1321,32 @@ const result = await bank.get({ partner_trade_no: transferNo })
 
 ### V2 分账与回退
 
-普通商户开通分账并设置分账比例后，[下单](https://pay.weixin.qq.com/doc/v2/merchant/4011936530.md)时传 `profit_sharing: 'Y'`。先核对支付结果，再按微信订单号分账。V2 分账和回退接口固定使用 HMAC-SHA256，`create`、`createMulti`、`finish` 和 `returns.create` 需要上节的商户证书。客户端只发送一次。
+普通商户开通分账并设置分账比例后，[下单](https://pay.weixin.qq.com/doc/v2/merchant/4011936530.md)时传 `profit_sharing: 'Y'`。先核对支付结果，再按微信订单号分账。V2 分账和回退接口固定使用 HMAC-SHA256，`secapi.pay` 下的分账、完结与回退请求需要上节的商户证书。客户端只发送一次。
 
 ```ts
 import { parseV2SharingReceivers } from 'wechatpay-next/v2'
 
-const sharing = payV2.profitSharing
 // 首次合作先添加接收方。须取得身份校验授权，避免记录姓名或完整报文。
 const account = { type: 'MERCHANT_ID', account: receiverMchId } as const
-await sharing.receivers.add({
+await client.pay.profitSharingAddReceiver({
   receiver: { ...account, name: receiverFullName, relation_type: 'STORE' },
 })
 
 // 分账单号和请求快照须在提交前保存。金额单位为分。
 const key = { transaction_id: transactionId, out_order_no: sharingNo }
-const result = await sharing.createMulti({
+const result = await client.secapi.pay.multiProfitSharing({
   ...key,
   receivers: [{ ...account, amount: 75, description: '门店分成' }],
 })
-const order = result.status === 'PROCESSING' ? await sharing.get(key) : result
+const order = result.status === 'PROCESSING' ? await client.pay.profitSharingQuery(key) : result
 const details = parseV2SharingReceivers(order)
 // 仅在 FINISHED 后核对每项账号、金额与本地记录，逐笔确认 SUCCESS。
 ```
 
-- **接收方**　`receiver` 传对象，`receivers` 传数组。添加商户接收方必填全称，小微商户或个体户填开户人姓名。个人使用 `PERSONAL_OPENID`，姓名可选。关系为 `CUSTOM` 时必填 `custom_relation`。删除时用 `sharing.receivers.remove({ receiver: account })`。分账申请明细仅个人可传 `name`。SDK 将接收方序列化为 JSON 后参与 V2 签名。
-- **单次或多次**　[单次分账](https://pay.weixin.qq.com/doc/v2/merchant/4011941670.md)用 `create`，成功后余额自动解冻，不能继续分账。[多次分账](https://pay.weixin.qq.com/doc/v2/merchant/4011983158.md)用 `createMulti`，可指定本商户释放部分资金。每笔订单最多分 50 次，每次最多 50 个接收方。用 `getAmounts({ transaction_id })` 查询剩余待分金额 `unsplit_amount`。无需分账或多次分账结束时，用新单号调用 `finish({ transaction_id, out_order_no, description })` 解冻余额。
-- **查证**　每次新分账与完结都需要独立的商户分账单号。超时、断连、验签失败或处理中时，保留预占并用原单号 `get(key)` 补查。XML 的 `receivers` 保留 JSON 原文，解析函数将申请与查询的账号字段统一为 `account`。整单 `FINISHED` 仍可能有 `CLOSED` 明细。查询结果缺少金额时先对账再入账。
-- **回退**　[申请回退](https://pay.weixin.qq.com/doc/v2/merchant/4011984166.md)只适用于已授权的商户接收方，时限 180 天，累计金额不得超过该接收方原分账成功金额。用 `returns.create` 传 `order_id` 或 `out_order_no` 二选一，另传 `out_return_no`、`return_account_type: 'MERCHANT_ID'`、`return_account`、`return_amount` 和 `description`。`returns.get` 用原分账单标识和原回退单号查询。仅 `result === 'SUCCESS'` 表示资金已回退，给付款人退款仍须另调退款接口。见[超时补查和回退核对示例](examples/v2-profit-sharing.ts)。
+- **接收方**　`receiver` 传对象，`receivers` 传数组。添加商户接收方必填全称，小微商户或个体户填开户人姓名。个人使用 `PERSONAL_OPENID`，姓名可选。关系为 `CUSTOM` 时必填 `custom_relation`。删除时用 `client.pay.profitSharingRemoveReceiver({ receiver: account })`。分账申请明细仅个人可传 `name`。SDK 将接收方序列化为 JSON 后参与 V2 签名。
+- **单次或多次**　[单次分账](https://pay.weixin.qq.com/doc/v2/merchant/4011941670.md)用 `secapi.pay.profitSharing`，成功后余额自动解冻，不能继续分账。[多次分账](https://pay.weixin.qq.com/doc/v2/merchant/4011983158.md)用 `secapi.pay.multiProfitSharing`，可指定本商户释放部分资金。每笔订单最多分 50 次，每次最多 50 个接收方。用 `pay.profitSharingOrderAmountQuery({ transaction_id })` 查询剩余待分金额 `unsplit_amount`。无需分账或多次分账结束时，用新单号调用 `secapi.pay.profitSharingFinish({ transaction_id, out_order_no, description })` 解冻余额。
+- **查证**　每次新分账与完结都需要独立的商户分账单号。超时、断连、验签失败或处理中时，保留预占并用原单号 `pay.profitSharingQuery(key)` 补查。XML 的 `receivers` 保留 JSON 原文，解析函数将申请与查询的账号字段统一为 `account`。整单 `FINISHED` 仍可能有 `CLOSED` 明细。查询结果缺少金额时先对账再入账。
+- **回退**　[申请回退](https://pay.weixin.qq.com/doc/v2/merchant/4011984166.md)只适用于已授权的商户接收方，时限 180 天，累计金额不得超过该接收方原分账成功金额。用 `secapi.pay.profitSharingReturn` 传 `order_id` 或 `out_order_no` 二选一，另传 `out_return_no`、`return_account_type: 'MERCHANT_ID'`、`return_account`、`return_amount` 和 `description`。`pay.profitSharingReturnQuery` 用原分账单标识和原回退单号查询。仅 `result === 'SUCCESS'` 表示资金已回退，给付款人退款仍须另调退款接口。见[超时补查和回退核对示例](examples/v2-profit-sharing.ts)。
 - **回包与动账通知**　查分账和查余额只传商户身份，不带 `appid`。查余额及两条回退接口只有 `return_code`，错误码为 `error_code`。[V2 发起的分账动账通知](https://pay.weixin.qq.com/doc/v2/merchant/4011984273.md)由商户接收方通过 V3 的 `Notifications.parse` 验签解密，使用 `scenario: 'profitsharing'` 和接收方 APIv3 密钥。按通知 ID 与业务单号幂等落库后应答，见[分账动账通知](#分账动账通知)。
 
 ### Native 短链接
@@ -1320,7 +1354,7 @@ const details = parseV2SharingReceivers(order)
 [转换短链接](https://pay.weixin.qq.com/doc/v2/merchant/4011937195.md)主要用于 Native 模式一。传入本商户原始 `weixin://wxpay/bizpayurl?...` 链接，最长 512 字符。SDK 保留原串参与签名，再对整个 `long_url` 编码一次写入 XML。请勿提前编码、重排参数或记录链接。支持客户端的 MD5 和 HMAC-SHA256 配置，无需商户证书。
 
 ```ts
-const { short_url } = await payV2.tools.shortUrl({ long_url: originalNativeUrl })
+const { short_url } = await client.tools.shortUrl({ long_url: originalNativeUrl })
 // 将 short_url 原样交给二维码生成器。
 ```
 
@@ -1328,26 +1362,36 @@ const { short_url } = await payV2.tools.shortUrl({ long_url: originalNativeUrl }
 
 ### 委托代扣与预扣费通知
 
-直连商户需先开通委托代扣并配置模板。签约、扣款、解约使用 `PayV2Client.papay`。需要独立发送预扣费通知时，使用同一商户和 AppID 的 V3 客户端 `WeChatPay.papay.notify`。各渠道权限和调用路径见 [API 索引](API.md#委托代扣)。
+直连商户需先开通委托代扣并配置模板。签约、扣款和解约使用 `PayV2Client` 下的 `papay` 和 `pay`。需要独立发送预扣费通知时，使用同一商户和 AppID 的 V3 客户端 `WeChatPay.papay.notify`。各渠道权限和调用路径见 [API 索引](API.md#委托代扣)。
 
 **签约入口**
 
-| 场景       | 服务端调用                             | 客户端处理                                                                                |
-| ---------- | -------------------------------------- | ----------------------------------------------------------------------------------------- |
-| 公众号     | `payV2.frontend.papay.jsapi(params)`   | 用 `window.location.href` 打开生成的地址                                                  |
-| 小程序     | `payV2.frontend.papay.miniapp(params)` | 把返回值交给 `wx.navigateToMiniProgram`                                                   |
-| APP        | `payV2.papay.preEntrust(params)`       | 将完整回包交给服务端 `frontend.papay.app`，客户端用返回参数立即调起 `WXLaunchMiniProgram` |
-| H5         | `payV2.papay.h5(params)`               | 用 `window.location.href` 跳转到 `redirect_url`，有效期 10 分钟                           |
-| 支付中签约 | `payV2.papay.contractOrder(params)`    | 检查 `contract_result_code`，按 JSAPI、APP、NATIVE 或 MWEB 调起，分别核对支付与签约结果   |
+| 场景       | 服务端调用                              | 客户端处理                                                                                |
+| ---------- | --------------------------------------- | ----------------------------------------------------------------------------------------- |
+| 公众号     | `client.frontend.papay.jsapi(params)`   | 用 `window.location.href` 打开生成的地址                                                  |
+| 小程序     | `client.frontend.papay.miniapp(params)` | 把返回值交给 `wx.navigateToMiniProgram`                                                   |
+| APP        | `client.papay.preEntrustWeb(params)`    | 将完整回包交给服务端 `frontend.papay.app`，客户端用返回参数立即调起 `WXLaunchMiniProgram` |
+| H5         | `client.papay.h5EntrustWeb(params)`     | 用 `window.location.href` 跳转到 `redirect_url`，有效期 10 分钟                           |
+| 支付中签约 | `client.pay.contractOrder(params)`      | 检查 `contract_result_code`，按 JSAPI、APP、NATIVE 或 MWEB 调起，分别核对支付与签约结果   |
 
 - 先保存唯一的 `contract_code` 和 `request_serial`。序列号支持正的安全整数或 int64 范围内的十进制字符串，验签结果保留原文。公众号和支付中签约的 `plan_id` 用数字，其他签约渠道及查约、解约用数字字符串。回调地址传原始、不带查询参数的 HTTPS 地址。公众号、小程序和 H5 的回调地址先按原值签名，再由 SDK 编码一次。
 - [APP 预签约凭据](https://pay.weixin.qq.com/doc/v2/merchant/4011986804.md)有效期两小时，[首次调起](https://pay.weixin.qq.com/doc/v2/merchant/4015996790.md)目前限两分钟内。仅已开通旧权限的 iOS、Android 存量模板使用 `legacyApp`。鸿蒙使用新版，见[各渠道签约示例](examples/v2-papay-frontend.ts)。
 - [H5 纯签约](https://pay.weixin.qq.com/doc/v2/merchant/4011987295.md)需要单独申请并配置跳转页面。页面声明 `<meta name="referrer" content="no-referrer-when-downgrade">`，保留原始跳转地址。H5 响应可无签名，带签名时必须通过校验，SDK 只接受 `https://payapp.weixin.qq.com`。自定义 `V2Transport` 需支持 GET，`target` 含签名查询串，`body` 为空，禁止记录完整 URL 或跟随重定向。
 - APP 预签约默认 MD5，H5 默认 HMAC-SHA256，均可用客户端 `signType` 指定。其余四个代扣请求固定 MD5。支付中签约的 `notify_url` 接收普通支付通知，按 MD5 验签，`contract_notify_url` 接收签约通知。支付中签约和解约的成功回包按官方字段表校验，前者要求 `nonce_str`、`contract_result_code`，后者要求 `plan_id`、`contract_code`。部分官方示例省略了这些字段。
 
+**支付中签约的调起与通知**　即使普通下单配置为 `HMAC-SHA256`，签约支付也要用专用入口。先核对签约结果，把完整的下单响应交给 `contractPayment`，不要只提取 `prepay_id` 传给普通 `payment`。参见[调起示例](examples/v2-papay-frontend.ts)。
+
+```ts
+const order = await client.pay.contractOrder(params)
+if (order.contract_result_code !== 'SUCCESS') throw new Error('签约受理失败，请核对签约结果')
+const launch = await client.frontend.contractPayment({ channel: 'jsapi', order })
+```
+
+`notify_url` 和 `contract_notify_url` 要指向不同的服务端入口。前者调用 `client.notifications.parse({ scenario: 'contract_payment', rawBody })`，后者选择 `papay_contract`。普通统一下单回调继续使用 `payment`。根据预先配置的入口选择场景，验签失败时直接拒绝。
+
 **按模板选择一种[扣费模式](https://pay.weixin.qq.com/doc/v2/merchant/4011986682.md)**
 
-1. 自动通知模式直接调用 `payV2.papay.apply`，通常由微信通知用户并在 24 小时后扣费。
+1. 自动通知模式直接调用 `client.pay.papPayApply`，通常由微信通知用户并在 24 小时后扣费。
 2. 独立通知模式需额外开通权限。先从已核验的协议记录取得 `contract_id`，用 V3 下发[预扣费通知](https://pay.weixin.qq.com/doc/v2/merchant/4011987402.md)。HTTP 204 验签成功后返回 `void`。通知当日及次日按北京时间等待，第 3 天起才可扣费。省略 `deduct_duration` 时默认 7 天，显式指定时限 1 至 3 天。通知和扣款均安排在北京时间 07:00 至 22:00，金额按整数分，实际扣款不得超过通知金额。见[周期示例](examples/papay-notify.ts)。
 
 ```ts
@@ -1363,14 +1407,14 @@ await pay.papay.notify({
 
 **核对授权和扣款结果**
 
-- 用 `payV2.papay.get({ contract_id })` 或 `get({ plan_id, contract_code })` 查约。`contract_state` 为 `'0'` 才是已签约，`'1'` 为未签约，`'9'` 为签约中。解约用 `papay.terminate`，沿用一种定位方式并传 `contract_termination_remark`。收到解约通知后停止新扣款，继续核对已受理的原单。
-- [扣款示例](examples/v2-papay.ts)在查约后复核用户、协议、序列号和本地授权，按周期预占订单，再调用 `papay.apply`。SDK 自动设置 `trade_type=PAP`。申请成功只代表受理，`ACCEPT` 仍在等待扣款。遇到超时、断线、`ORDER_ACCEPTED` 或申请结果未知，用原商户订单号调用 `transactions.get` 补查，避免换单重扣。
-- 服务端按回调入口选择 `papay_contract`（签约、解约）或 `papay_payment`（扣款成功、失败），将原始 XML 字节传给 `payV2.notifications.parse`，两种场景均固定 MD5 验签。核对本地记录后幂等保存，再应答。若**扣款结果通知**返回 `SYSTEMERROR`，先查原单，核对交易类型和金额，订单生成满 5 分钟后按状态关单并再次查询。确认已关闭且仍获授权后再决定是否重新申请。见[通知与补查示例](examples/v2-papay-notifications.ts)。
-- 示例使用进程内状态。生产环境需用持久化、唯一约束和事务处理重复请求、乱序通知及重启恢复。退款和对账复用 `refunds.create`、`refunds.get` 与 `bills.trade`。
+- 用 `client.papay.queryContract({ contract_id })` 或 `client.papay.queryContract({ plan_id, contract_code })` 查约。`contract_state` 为 `'0'` 才是已签约，`'1'` 为未签约，`'9'` 为签约中。解约用 `papay.deleteContract`，沿用一种定位方式并传 `contract_termination_remark`。收到解约通知后停止新扣款，继续核对已受理的原单。
+- [扣款示例](examples/v2-papay.ts)在查约后复核用户、协议、序列号和本地授权，按周期预占订单，再调用 `pay.papPayApply`。SDK 自动设置 `trade_type=PAP`。申请成功只代表受理，`ACCEPT` 仍在等待扣款。遇到超时、断线、`ORDER_ACCEPTED` 或申请结果未知，用原商户订单号调用 `pay.orderQuery` 补查，避免换单重扣。
+- 服务端按回调入口选择 `papay_contract`（签约、解约）或 `papay_payment`（扣款成功、失败），将原始 XML 字节传给 `client.notifications.parse`，两种场景均固定 MD5 验签。核对本地记录后幂等保存，再应答。若**扣款结果通知**返回 `SYSTEMERROR`，先查原单，核对交易类型和金额，订单生成满 5 分钟后按状态关单并再次查询。确认已关闭且仍获授权后再决定是否重新申请。见[通知与补查示例](examples/v2-papay-notifications.ts)。
+- 示例使用进程内状态。生产环境需用持久化、唯一约束和事务处理重复请求、乱序通知及重启恢复。退款和对账复用 `secapi.pay.refund`、`pay.refundQuery` 与 `pay.downloadBill`。
 
 ### 交易账单和资金账单
 
-服务商调用 `bills.trade` 时，省略 `sub_mch_id` 会下载全量交易账单。只下载一家子商户的账单时，应从已授权的配置中取得子商户号并显式传入。传入空值会在发送前失败。
+服务商调用 `pay.downloadBill` 时，省略 `sub_mch_id` 会下载全量交易账单。只下载一家子商户的账单时，应从已授权的配置中取得子商户号并显式传入。传入空值会在发送前失败。
 
 下载返回原始 `Buffer`，保留 GZIP 压缩格式。传输和解压上限各为 64 MiB。下载阶段检查文件开头、压缩格式和解压是否成功。[资金账单](https://pay.wechatpay.cn/doc/v2/merchant/4011935220)若带 `Digest`，SDK 会校验 `SHA=` 后的 40 位十六进制摘要。协议未明确 GZIP 摘要覆盖范围，SDK 接受与下载字节或解压原文匹配的值。格式错误或不匹配会抛出 `ResponseValidationError`。通过 `.withResponse()` 读取 `response.headers.get('digest')`，未提供摘要时返回 `null`，下载仍可成功。
 
@@ -1379,9 +1423,9 @@ await pay.papay.notify({
 ```ts
 import { validateV2Bill } from 'wechatpay-next/v2'
 
-const raw = await payV2.bills.trade({ bill_date: '20261201', tar_type: 'GZIP' })
+const raw = await client.pay.downloadBill({ bill_date: '20261201', tar_type: 'GZIP' })
 await validateV2Bill('trade', raw, { maxOutputBytes: 16 * 1024 * 1024 })
-// 资金账单使用 await validateV2Bill('fundFlow', rawFundFlow)
+// 资金账单通过 client.pay.downloadFundFlow(params) 下载，再调用 validateV2Bill('fundFlow', rawFundFlow)
 ```
 
 校验器自动识别 GZIP，文件不完整或汇总不符时抛出 `ResponseValidationError`。校验明细时分批让出事件循环，可传入 `{ signal }` 取消。校验器在解压前后和批次之间检查取消信号，取消时抛出 `AbortError`。大账单建议放在独立对账任务或 Worker 中运行，避免拖慢支付通知。历史格式的列名可能不同，可按相应版本处理原始字节。文件摘要和内部汇总都通过后，应用仍需核对商户、账单日期与本地流水。
@@ -1403,7 +1447,7 @@ async function handlePayment(rawBody: Uint8Array) {
 }
 ```
 
-也可直接使用 `payV2.notifications`。HTTP 框架应限制 XML 正文在 2 MiB 以内并保留原始字节。服务商应从可信配置传入预期的 `subMchId`，可同时传 `subAppId`。SDK 校验[支付通知](https://pay.wechatpay.cn/doc/v2/merchant/4011937152)签名。应用实现 `verifyAndCommitOnce`，核对本地订单、金额和交易状态并幂等入账，可靠持久化后再应答。成功和失败均返回 HTTP 200 和 XML，可用 `new Response(reply.body, reply)` 发送。
+也可直接使用 `client.notifications`。HTTP 框架应限制 XML 正文在 2 MiB 以内并保留原始字节。服务商应从可信配置传入预期的 `subMchId`，可同时传 `subAppId`。SDK 校验[支付通知](https://pay.wechatpay.cn/doc/v2/merchant/4011937152)签名。应用实现 `verifyAndCommitOnce`，核对本地订单、金额和交易状态并幂等入账，可靠持久化后再应答。成功和失败均返回 HTTP 200 和 XML，可用 `new Response(reply.body, reply)` 发送。
 
 [退款通知](https://pay.wechatpay.cn/doc/v2/merchant/4011940955)使用 `scenario: 'refund'`。SDK 解密 `req_info` 并返回退款字段。退款通知通常没有独立签名，应用应按本地退款单号主动查询，核对原交易、退款标识、金额与状态后再更新账务。
 
@@ -1418,13 +1462,13 @@ V2 默认超时 10 秒，单次可传 `timeout` 和 `signal`，所有请求均�
 [调起示例](examples/v2-launch.ts)覆盖公众号、小程序、APP、Native 和 H5。Native 原始链接两小时内有效。H5 的 `mweb_url` 五分钟内有效，保留原查询参数、Referer 和授权域名，仅追加一次编码的固定 `redirect_url`。回跳后先核实原单。
 
 - [付款码](https://pay.weixin.qq.com/doc/v2/merchant/4011937125.md)与单品优惠的 `detail` 上限为 6,000 字节，普通统一下单上限为 6,144 字节。支持门店 `scene_info.store_info`。按[单品优惠规则](https://pay.weixin.qq.com/doc/v2/partner/4011983208.md)在付款码或非 H5 统一下单传 `version: '1.0'` 和含 `goods_detail` 的 `detail`，查单也传该版本。调用 `parseV2Promotions(result)` 解析验签后的付款码、查单或支付通知，缺少 `promotion_detail` 返回空数组。单品优惠订单走普通 V2 退款时只支持整单退。
-- [付款码仿真](https://pay.weixin.qq.com/doc/v2/merchant/4011984810.md)使用独立的 `V2SandboxClient.open(config)`，见[仿真示例](examples/v2-sandbox.ts)。先取得仿真密钥，再调用 `micropay`、`get` 或需要双向证书的 `reverse`，无自动重试。仅用测试订单，按 1、2、3 分用例或 `negativeTest` 异常用例验收。返回的 `{ sandbox: true, data }` 仅用于联调，不可据此入账或履约。
+- [付款码仿真](https://pay.weixin.qq.com/doc/v2/merchant/4011984810.md)先调用 `const sandbox = await V2SandboxClient.xdc.apiV2GetSignKey.sign.getSignKey(config)` 取得仿真客户端。再从 `sandbox.xdc.apiV2Sandbox` 调用 `pay.microPay`、`pay.orderQuery` 或需要双向证书的 `secapi.pay.reverse`，无自动重试。见[仿真示例](examples/v2-sandbox.ts)。仅用测试订单，按 1、2、3 分用例或 `negativeTest` 异常用例验收。返回的 `{ sandbox: true, data }` 仅用于联调，不可据此入账或履约。
 
 ## 模块与类型
 
-同一安装包的 ESM 和 CommonJS 入口共享运行时类和声明。V2 和 V3 的资源方法均可解构后调用，例如 `const { get } = pay.transactions`。单独加载 `wechatpay-next/v2` 或 `wechatpay-next/x402` 无需初始化 V3 的 Zod 规则。
+同一安装包的 ESM 和 CommonJS 入口共享运行时类和声明。V2 和 V3 的资源方法均可解构后调用，例如 V3 的 `const { jsapi } = pay.transaction`。单独加载 `wechatpay-next/v2` 或 `wechatpay-next/x402` 无需初始化 V3 的 Zod 规则。
 
-封装库可从 `wechatpay-next/v2` 导入 `APIPromise`、`WithResponse` 和 `ResponseInfo`。直接导出客户端资源时，声明文件可引用 `TransactionsResource`、`RefundsResource` 等公共类型。调起参数（`PaymentParams`、`PartnerPaymentParams`）、通知参数和 V2 客户端选项用联合类型表达互斥关系，扩展选项时可用 `type Options = V2ClientOptions & { label: string }`。
+封装库可从 `wechatpay-next/v2` 导入 `APIPromise`、`WithResponse` 和 `ResponseInfo`。直接导出客户端资源时，声明文件可引用 `TransactionResource`、`RefundsResource` 等公共类型。调起参数（`PaymentParams`、`PartnerPaymentParams`）、通知参数和 V2 客户端选项用联合类型表达互斥关系，扩展选项时可用 `type Options = V2ClientOptions & { label: string }`。
 
 ```js
 // ESM

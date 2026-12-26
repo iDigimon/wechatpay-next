@@ -64,14 +64,14 @@ m.listInvited(page)
 m.checkStatus({ sub_mchid }) satisfies APIPromise<InvoiceMerchantStatus>
 // @ts-expect-error 不接受数字商户号
 m.checkStatus({ sub_mchid: 1 })
-m.configure({
+m.developmentConfig({
   sub_mch_code: sub_mchid,
   show_fapiao_cell: false,
 }) satisfies APIPromise<InvoiceConfiguration>
 // @ts-expect-error 配置有专用商户号字段
-m.configure({ sub_mchid, show_fapiao_cell: true })
+m.developmentConfig({ sub_mchid, show_fapiao_cell: true })
 // @ts-expect-error 至少变更一项
-m.configure({ sub_mch_code: sub_mchid })
+m.developmentConfig({ sub_mch_code: sub_mchid })
 const template = { sub_mchid, card_appid: 'wxCard' }
 const cell = { words: '更多', description: '点击', miniprogram_path: '/index' }
 templates.create({
@@ -81,13 +81,13 @@ templates.create({
 // @ts-expect-error 小程序原始 ID 和路径成对
 templates.create({ ...template, card_template_information: { custom_cell: cell } })
 const link = { ...key, source: 'WEB' as const, appid: 'wxCard', openid: 'user', total_amount: 1 }
-titles.getUrl({
+titles.titleUrl({
   ...link,
   show_email_cell: true,
   must_input_email: true,
 }) satisfies APIPromise<InvoiceTitleUrl>
 // @ts-expect-error 强制填写时须开启展示
-titles.getUrl({ ...link, must_input_phone: true })
+titles.titleUrl({ ...link, must_input_phone: true })
 titles.get({ ...key, scene: 'WITHOUT_WECHATPAY' }) satisfies APIPromise<InvoiceTitle>
 // @ts-expect-error 缺场景
 titles.get(key)
@@ -98,9 +98,9 @@ apps.reverse({ ...key, reverse_reason: 'ISSUE_ERROR' }) satisfies APIPromise<voi
 // @ts-expect-error 部分冲红还要提供原发票号码
 apps.reverse({ ...key, reverse_reason: 'ISSUE_ERROR', fapiao_information: [{ fapiao_id: 'F1' }] })
 const pdf = { sub_mchid, file: new Uint8Array(), filename: 'a.pdf' }
-files.upload(pdf) satisfies APIPromise<InvoiceFileUpload>
+files.uploadFapiaoFile(pdf) satisfies APIPromise<InvoiceFileUpload>
 // @ts-expect-error meta 由 SDK 计算
-files.upload({ ...pdf, meta: {} })
+files.uploadFapiaoFile({ ...pdf, meta: {} })
 const card = {
   fapiao_media_id: 'file-1',
   fapiao_number: '001',
@@ -117,15 +117,15 @@ const input = {
   buyer_information: { type: 'INDIVIDUAL', name: '示例' },
   fapiao_card_information: [card],
 } satisfies InvoiceInsertParams
-apps.insert(input) satisfies APIPromise<void>
-apps.insert({
+apps.insertCards(input) satisfies APIPromise<void>
+apps.insertCards({
   ...input,
   fapiao_card_information: [{ ...card, password: 'P', check_code: 'C', fapiao_code: 'N' }],
 })
 // @ts-expect-error 非数电票三个字段须齐全
-apps.insert({ ...input, fapiao_card_information: [{ ...card, password: 'P' }] })
+apps.insertCards({ ...input, fapiao_card_information: [{ ...card, password: 'P' }] })
 // @ts-expect-error 企业抬头必须有税号
-apps.insert({ ...input, buyer_information: { type: 'ORGANIZATION', name: '公司' } })
+apps.insertCards({ ...input, buyer_information: { type: 'ORGANIZATION', name: '公司' } })
 checkMerchant(partner, sub_mchid, 'CODE', page.query_time_start, page.query_time_end)
 readTitle(partner, sub_mchid, fapiao_apply_id)
 reverseInvoice(partner, { ...key, fapiao_id: 'F1' }, 'ISSUE_ERROR')

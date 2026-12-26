@@ -33,7 +33,7 @@ const sample = (method: string, variant = 'default') =>
   routes.find((r) => r.id === prefix + method && r.variant === variant)!
 const opts = { ...config, partnerType: 'platform' as const }
 const selected = contracts.filter((c) =>
-  /^v3\.partner\.ecommerce\.(transactions|combineTransactions|profitSharing|refunds|subsidies)\./.test(
+  /^v3\.partner\.ecommerce\.(transactions?|combineTransactions?|profitSharing|refunds|subsidies)\./.test(
     c.id,
   ),
 )
@@ -45,8 +45,8 @@ test('C2 的 17 条新增路由和 13 条复用路径按六种资格核对，身
       const row = sample(contract.id.slice(prefix.length))
       const providerOnly = contract.id.includes('.subsidies.')
       const shared =
-        contract.id.includes('.combineTransactions.') ||
-        (contract.id.includes('.transactions.') && !contract.id.endsWith('.prepay'))
+        /\.combineTransactions?\./.test(contract.id) ||
+        /\.transactions\.(getByOutTradeNo|getByTransactionId|close)$/.test(contract.id)
       const allowed =
         partnerType === 'service_provider'
           ? providerOnly || shared
@@ -87,25 +87,24 @@ test('平台预支付按每笔检查分账开关、补差上限和订单号，�
   }
   const platform = new PartnerClient({ ...opts, transport })
   const merchant = new WeChatPay({ ...config, transport })
-  const regular = sample('transactions.jsapi.prepay').params as EcommerceJsapiPrepayParams
-  const basket = sample('combineTransactions.jsapi.prepay')
-    .params as EcommerceCombineJsapiPrepayParams
+  const regular = sample('transaction.jsapi').params as EcommerceJsapiPrepayParams
+  const basket = sample('combineTransaction.jsapi').params as EcommerceCombineJsapiPrepayParams
   const first = basket.sub_orders[0]!
   const { sub_mchid, payer, ...base } = regular
   assert(sub_mchid && payer)
-  await assert.rejects(merchant.transactions.native.prepay(base), RequestValidationError)
+  await assert.rejects(merchant.transaction.native(base), RequestValidationError)
   const provider = new PartnerClient({ ...config, transport })
-  await assert.rejects(platform.transactions.jsapi.prepay(regular), PermissionError)
-  await assert.rejects(provider.transactions.jsapi.prepay(regular), RequestValidationError)
+  await assert.rejects(platform.transaction.jsapi(regular), PermissionError)
+  await assert.rejects(provider.transaction.jsapi(regular), RequestValidationError)
   await assert.rejects(
-    platform.combineTransactions.jsapi.prepay({ ...basket, time_start: undefined } as never),
+    platform.combineTransaction.jsapi({ ...basket, time_start: undefined } as never),
     PermissionError,
   )
   await assert.rejects(
-    provider.combineTransactions.jsapi.prepay({ ...basket, time_start: undefined } as never),
+    provider.combineTransaction.jsapi({ ...basket, time_start: undefined } as never),
     RequestValidationError,
   )
-  const { transactions, combineTransactions } = platform.ecommerce
+  const { transaction, combineTransaction } = platform.ecommerce
   for (const settle_info of [
     { subsidy_amount: 1 },
     { profit_sharing: false, subsidy_amount: 1 },
@@ -115,11 +114,11 @@ test('平台预支付按每笔检查分账开关、补差上限和订单号，�
     })),
   ]) {
     await assert.rejects(
-      transactions.jsapi.prepay({ ...regular, settle_info } as never),
+      transaction.jsapi({ ...regular, settle_info } as never),
       RequestValidationError,
     )
     await assert.rejects(
-      combineTransactions.jsapi.prepay({
+      combineTransaction.jsapi({
         ...basket,
         sub_orders: [basket.sub_orders[1], { ...first, settle_info }],
       } as never),
@@ -133,7 +132,7 @@ test('平台预支付按每笔检查分账开关、补差上限和订单号，�
     { time_start: basket.time_start },
   ])
     await assert.rejects(
-      transactions.jsapi.prepay({ ...regular, ...invalid } as never),
+      transaction.jsapi({ ...regular, ...invalid } as never),
       RequestValidationError,
     )
   for (const invalid of [
@@ -146,27 +145,27 @@ test('平台预支付按每笔检查分账开关、补差上限和订单号，�
     { sub_orders: Array.from({ length: 51 }, (_, i) => ({ ...first, out_trade_no: 'T' + i })) },
   ])
     await assert.rejects(
-      combineTransactions.jsapi.prepay({ ...basket, ...invalid } as never),
+      combineTransaction.jsapi({ ...basket, ...invalid } as never),
       RequestValidationError,
     )
-  const native = sample('combineTransactions.native.prepay')
+  const native = sample('combineTransaction.native')
   await assert.rejects(
     run(platform, native.id, { ...native.params, time_start: basket.time_start }),
     RequestValidationError,
   )
-  const app = sample('combineTransactions.app.prepay')
+  const app = sample('combineTransaction.app')
   await assert.rejects(
     run(platform, app.id, { ...app.params, combine_out_trade_no: 'ORD|01' }),
     RequestValidationError,
   )
   assert.equal(calls, 0)
-  await transactions.jsapi.prepay({
+  await transaction.jsapi({
     ...regular,
     out_trade_no: '01',
     settle_info: { profit_sharing: true, subsidy_amount: 500000 },
   })
-  await transactions.jsapi.prepay({ ...regular, settle_info: { profit_sharing: false } })
-  await combineTransactions.jsapi.prepay({
+  await transaction.jsapi({ ...regular, settle_info: { profit_sharing: false } })
+  await combineTransaction.jsapi({
     ...basket,
     combine_out_trade_no: '01',
     sub_orders: [{ ...first, out_trade_no: '02' }],
@@ -175,7 +174,7 @@ test('平台预支付按每笔检查分账开关、补差上限和订单号，�
 })
 
 test('合单按支付者选择应用，子 OpenID 需要唯一应用，多个商品单可属于同一应用', async () => {
-  const basket = sample('combineTransactions.jsapi.prepay', 'miniapp')
+  const basket = sample('combineTransaction.jsapi', 'miniapp')
     .params as EcommerceCombineJsapiPrepayParams
   const [first, second] = basket.sub_orders
   const client = new PartnerClient({
@@ -186,7 +185,7 @@ test('合单按支付者选择应用，子 OpenID 需要唯一应用，多个商
       },
     },
   })
-  const submit = client.ecommerce.combineTransactions.jsapi.prepay
+  const submit = client.ecommerce.combineTransaction.jsapi
   const multi = [first!, { ...second!, sub_appid: 'wx9999999999999999' }]
   await assert.rejects(submit({ ...basket, sub_orders: multi }), RequestValidationError)
   await assert.rejects(submit({ ...basket, sub_orders: [second!] }), RequestValidationError)
@@ -194,11 +193,11 @@ test('合单按支付者选择应用，子 OpenID 需要唯一应用，多个商
   await submit({ ...basket, sub_orders: multi, combine_payer_info: { openid: 'platform-user' } })
 })
 
-for (const kind of ['transactions', 'combineTransactions']) {
+for (const kind of ['transaction', 'combineTransaction']) {
   test('电商 ' + kind + ' 五种调起路径使用下单结果，校验签名和调起应用', async () => {
     for (const channel of ['jsapi', 'miniapp', 'app', 'native', 'h5'] as const) {
       const row = sample(
-        kind + '.' + (channel === 'miniapp' ? 'jsapi' : channel) + '.prepay',
+        kind + '.' + (channel === 'miniapp' ? 'jsapi' : channel),
         channel === 'miniapp' ? 'miniapp' : 'default',
       )
       const client = new PartnerClient({
@@ -208,7 +207,7 @@ for (const kind of ['transactions', 'combineTransactions']) {
             verifyRequest(req)
             if (channel === 'app') {
               const body = JSON.parse(req.body!.toString())
-              const source = kind === 'transactions' ? body : body.sub_orders[0]
+              const source = kind === 'transaction' ? body : body.sub_orders[0]
               assert.equal(source.sub_appid, 'wx0000000000000109')
               assert.equal(source.sub_mchid, '1900000109')
             }
@@ -227,12 +226,12 @@ for (const kind of ['transactions', 'combineTransactions']) {
       const prepay_id = row.success!.prepay_id as string
       const id = 'wx0000000000000109'
       const launchPayment = async () => {
-        if (channel === 'jsapi' && kind === 'transactions')
+        if (channel === 'jsapi' && kind === 'transaction')
           return startEcommerceJsapi(client, row.params as EcommerceJsapiPrepayParams)
-        if (channel === 'miniapp' && kind === 'combineTransactions')
+        if (channel === 'miniapp' && kind === 'combineTransaction')
           return startEcommerceBasket(client, row.params as EcommerceCombineJsapiPrepayParams)
         const input =
-          channel === 'app' && kind === 'transactions'
+          channel === 'app' && kind === 'transaction'
             ? { ...row.params, sub_appid: id }
             : row.params
         const prepared = (await run(client, row.id, input)) as { prepay_id: string }
@@ -269,9 +268,8 @@ for (const kind of ['transactions', 'combineTransactions']) {
 }
 
 test('平台查单补查原交易，合单逐项比对二级商户、币种和金额，允许乱序', async () => {
-  const order = sample('transactions.jsapi.prepay').params as EcommerceJsapiPrepayParams
-  const basket = sample('combineTransactions.jsapi.prepay')
-    .params as EcommerceCombineJsapiPrepayParams
+  const order = sample('transaction.jsapi').params as EcommerceJsapiPrepayParams
+  const basket = sample('combineTransaction.jsapi').params as EcommerceCombineJsapiPrepayParams
   let data = sample('transactions.getByOutTradeNo').success!
   const client = new PartnerClient({
     ...opts,

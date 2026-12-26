@@ -4,7 +4,7 @@ type Client = PartnerClient | WeChatPay
 
 // 直连或普通服务商上传营销图片。传图片字节，勿传进件素材标识。
 export async function uploadMarketingImage(client: Client, filename: string, file: Uint8Array) {
-  return (await client.marketing.media.upload({ filename, file })).media_url
+  return (await client.marketing.media.imageUpload({ filename, file })).media_url
 }
 
 /** 先保存原始授权对象和唯一业务请求标识。同一提交只调用一次，失败保留记录。 */
@@ -43,6 +43,6 @@ export async function saveFavorFlow(
   destination: string,
 ) {
   const flows = client.marketing.favor.flows
-  const info = await flows[kind]({ stock_id })
+  const info = await (kind === 'use' ? flows.useFlow : flows.refundFlow)({ stock_id })
   return flows.downloadToFile(info, destination, { timeout: 120_000 })
 }

@@ -22,7 +22,7 @@ function issue(client: PartnerClient, job: Issue) {
     case 'general':
       return applications.issueGeneral(job.input)
     case 'realEstateLeasing':
-      return applications.issueRealEstateLeasing(job.input)
+      return applications.realEstateLeasing(job.input)
     case 'refinedOil':
       return applications.issueRefinedOil(job.input)
     case 'passengerTransport':

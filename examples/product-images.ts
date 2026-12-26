@@ -12,7 +12,7 @@ export async function prepareCutOut(
   filename: string,
   file: Uint8Array,
 ): Promise<ProductCouponImageCreateParams> {
-  const { image_url } = await client.marketing.productCoupons.media.upload({ filename, file })
+  const { image_url } = await client.marketing.productCoupons.media.uploadImage({ filename, file })
   return { brand_id, task_id, image_generation_type: 'CUT_OUT', cut_out: { image_url } }
 }
 

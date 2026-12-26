@@ -16,7 +16,7 @@ import { config, routes, run, reply, v } from '../helpers.js'
 
 const prepay_id = 'wx_test_prepay'
 const sub = { sub_appid: 'wx0000000000000109', sub_mchid: '1900000109' }
-const orders = routes.filter((row) => /\.transactions\.(app|h5)\.prepay$/.test(row.id))
+const orders = routes.filter((row) => /\.transaction\.(app|h5)$/.test(row.id))
 
 test('APP 平台按原始预支付标识签名，服务商两种应用与商户号配对', async () => {
   const options = {
@@ -29,8 +29,7 @@ test('APP 平台按原始预支付标识签名，服务商两种应用与商户�
   }
   const direct = new WeChatPay(options)
   const partner = new PartnerClient(options)
-  const order = orders.find((row) => row.id === 'v3.transactions.app.prepay')!
-    .params as AppPrepayParams
+  const order = orders.find((row) => row.id === 'v3.transaction.app')!.params as AppPrepayParams
   const partnerOrder = { ...order, sub_mchid: sub.sub_mchid } satisfies PartnerAppPrepayParams
   for (const platform of ['ios', 'android', 'harmony'] as const) {
     for (const [result, appId, partnerId] of [
@@ -84,10 +83,10 @@ test('APP 拒绝缺少平台、跨身份调起与不完整的子商户参数', a
 })
 
 for (const row of orders.filter((x) => x.variant === 'default')) {
-  const prefix = row.id.slice(0, row.id.indexOf('transactions.'))
+  const prefix = row.id.slice(0, row.id.indexOf('transaction.'))
   const Client = prefix === 'v3.' ? WeChatPay : PartnerClient
   const identity = row.partnerType ? { ...config, partnerType: row.partnerType } : config
-  const isH5 = row.id.includes('.h5.')
+  const isH5 = row.id.endsWith('.h5')
   test(row.id + ' 无效请求在签名前失败，写超时不重放', async () => {
     let count = 0
     const transport = {
@@ -161,7 +160,7 @@ for (const row of orders.filter((x) => x.variant === 'default')) {
       assert.equal((await checkAfterRedirect(pay, String(out_trade_no))).trade_state, 'NOTPAY')
     } else {
       assert.deepEqual(await run(pay, row.id, row.params), row.success)
-      const order = await transactions.get(params as never)
+      const order = await transactions(params as never)
       assert.equal(order.trade_state, 'NOTPAY')
     }
     await transactions.close(params as never)
@@ -172,7 +171,7 @@ for (const row of orders.filter((x) => x.variant === 'default')) {
 }
 
 test('H5 收银台链接保留原始转义，拒绝无效或带凭据的地址', async () => {
-  const order = orders.find((row) => row.id === 'v3.transactions.h5.prepay')!
+  const order = orders.find((row) => row.id === 'v3.transaction.h5')!
   for (const h5_url of [
     '',
     'http://merchant.example',
@@ -190,7 +189,7 @@ test('H5 收银台链接保留原始转义，拒绝无效或带凭据的地址',
       },
     })
     await assert.rejects(
-      pay.transactions.h5.prepay(order.params as H5PrepayParams),
+      pay.transaction.h5(order.params as H5PrepayParams),
       ResponseValidationError,
     )
   }

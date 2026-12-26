@@ -157,7 +157,7 @@ for (const [role, Client] of [
     assert.deepEqual(await echo(probe), message)
     const expected = { ...card, ...(useCertificate ? sub : {}) }
     const params = Object.freeze({ ...expected })
-    const result = await client.refunds.applyAbnormal(params as never)
+    const result = await client.refunds.applyAbnormalRefund(params as never)
     assert.equal(result.status, 'PROCESSING')
     assert.deepEqual(probe, message)
     assert.deepEqual(params, expected)
@@ -213,12 +213,12 @@ for (const [role, Client] of [
       { ...merchantCard, real_name: '多余信息' },
     ]) {
       await assert.rejects(
-        client.refunds.applyAbnormal({ ...identity, ...invalid } as never),
+        client.refunds.applyAbnormalRefund({ ...identity, ...invalid } as never),
         RequestValidationError,
       )
     }
     const wrong = Client === PartnerClient ? card : { ...card, ...sub }
-    await assert.rejects(client.refunds.applyAbnormal(wrong as never), RequestValidationError)
+    await assert.rejects(client.refunds.applyAbnormalRefund(wrong as never), RequestValidationError)
     await assert.rejects(
       client.certificates.list({ apiV3Key: v.apiV3Key } as never),
       RequestValidationError,
@@ -250,7 +250,7 @@ for (const [role, Client] of [
         },
       })
       await assert.rejects(
-        client.refunds.applyAbnormal({ ...identity, ...merchantCard } as never),
+        client.refunds.applyAbnormalRefund({ ...identity, ...merchantCard } as never),
         ResponseValidationError,
       )
     }

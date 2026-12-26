@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { createPublicKey, verify } from 'node:crypto'
 import { test } from 'node:test'
+import { setImmediate as nextTurn } from 'node:timers/promises'
 import { inspect } from 'node:util'
 import { systemSources } from '../../src/auth/shared.js'
 import X402Client, {
@@ -476,6 +477,45 @@ test('发送与读流阶段断连均不重试，过滤传输层的异常和附�
     assert(!('body' in e))
     return true
   })
+})
+
+test('传输忽略中止或超时时只释放一次迟到的正文，迟到的拒绝不影响结果', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] })
+  for (const outcome of ['abort', 'timeout', 'failure', 'success']) {
+    const controller = new AbortController()
+    const { promise, resolve, reject } = Promise.withResolvers<Response>()
+    const send = t.mock.fn(() => promise)
+    const observe = t.mock.fn()
+    const dev = new X402Client({ ...credentials, transport: { send }, onRequest: observe })
+    const call = dev.preorder(current(), { signal: controller.signal, timeout: 5000 })
+    if (outcome !== 'success') {
+      if (outcome === 'timeout') t.mock.timers.tick(5000)
+      else controller.abort()
+      await assert.rejects(call, outcome === 'timeout' ? TimeoutError : AbortError)
+    }
+    const cancel = t.mock.fn()
+    if (outcome === 'failure') reject(new Error('迟到的传输错误'))
+    else {
+      resolve(
+        new Response(
+          new ReadableStream({
+            start(stream) {
+              if (outcome === 'success') {
+                stream.enqueue(Buffer.from(JSON.stringify(success)))
+                stream.close()
+              }
+            },
+            cancel,
+          }),
+        ),
+      )
+    }
+    if (outcome === 'success') assert.equal((await call).payment_code, success.payment_code)
+    await nextTurn()
+    assert.equal(cancel.mock.callCount(), outcome === 'abort' || outcome === 'timeout' ? 1 : 0)
+    assert.equal(send.mock.callCount(), 1)
+    assert.equal(observe.mock.callCount(), 1)
+  }
 })
 
 test('超时覆盖发送与读流，支持主动取消，预先取消时不发送', async () => {

@@ -35,12 +35,12 @@ function reject(name: V2Operation, input: unknown, field: string) {
 test('V2 单次分账不允许自己接收，多次可以释放给本商户。按接收方类型与账号去重', () => {
   const self = { ...share, account: config.mchId }
   const input = { ...order, receivers: [self, personal] }
-  reject('profitSharing.create', input, 'receivers.0.account')
+  reject('secapi.pay.profitSharing', input, 'receivers.0.account')
   assert.equal(
-    validateParams('profitSharing.createMulti', input, config.mchId).receivers,
+    validateParams('secapi.pay.multiProfitSharing', input, config.mchId).receivers,
     JSON.stringify(input.receivers),
   )
-  for (const name of ['profitSharing.create', 'profitSharing.createMulti'] as const) {
+  for (const name of ['secapi.pay.profitSharing', 'secapi.pay.multiProfitSharing'] as const) {
     const mixed = [share, { ...personal, account: share.account }]
     assert.equal(
       validateParams(name, { ...order, receivers: mixed }, config.mchId).receivers,
@@ -57,7 +57,7 @@ test('V2 单次分账不允许自己接收，多次可以释放给本商户。�
 })
 
 test('V2 分账按发送的 UTF-8 JSON 验证接收方计数、金额、姓名和描述', () => {
-  const name = 'profitSharing.create'
+  const name = 'secapi.pay.profitSharing'
   const receivers = Array.from({ length: 50 }, (_, i) => ({ ...share, account: String(i + 1) }))
   assert.equal(validateParams(name, { ...order, receivers }).receivers, JSON.stringify(receivers))
   for (const invalid of [
@@ -102,7 +102,7 @@ test('V2 先签名有序接收方 JSON，XML 转义后仍可还原特殊字符�
       },
     },
   })
-  await assert.rejects(client.profitSharing.create({ ...order, receivers }), V2APIError)
+  await assert.rejects(client.secapi.pay.profitSharing({ ...order, receivers }), V2APIError)
   assert.equal(sent.length, 1)
   assert.match(sent[0]!.toString(), /配送费 &amp; &lt;订单&gt; \]\]&gt;/)
   const { fields } = parseXml(sent[0]!)
@@ -111,8 +111,8 @@ test('V2 先签名有序接收方 JSON，XML 转义后仍可还原特殊字符�
 })
 
 test('V2 添加分账接收方按类型要求商户全称、个人可选姓名和自定义关系，删除仅填账号及类型', () => {
-  const add = 'profitSharing.receivers.add'
-  const remove = 'profitSharing.receivers.remove'
+  const add = 'pay.profitSharingAddReceiver'
+  const remove = 'pay.profitSharingRemoveReceiver'
   const custom = { ...person, relation_type: 'CUSTOM', custom_relation: '人'.repeat(10) }
   for (const receiver of [store, custom, { ...person, relation_type: 'USER', name: '甲' }]) {
     assert.equal(validateParams(add, { receiver }).receiver, JSON.stringify(receiver))
@@ -143,15 +143,19 @@ test('V2 添加分账接收方按类型要求商户全称、个人可选姓名�
 
 test('V2 分账查询与完结按操作限制单号和说明，回退标识二选一且仅可由其他商户回退', () => {
   const finish = { ...order, description: '完成' }
-  assert.deepEqual(validateParams('profitSharing.finish', finish), finish)
-  reject('profitSharing.finish', order, 'description')
-  reject('profitSharing.finish', { ...finish, description: '文'.repeat(81) }, 'description')
-  reject('profitSharing.get', { ...order, out_order_no: 'bad!' }, 'out_order_no')
-  reject('profitSharing.get', { ...order, out_order_no: 'a'.repeat(65) }, 'out_order_no')
-  reject('profitSharing.getAmounts', { transaction_id: '1'.repeat(33) }, 'transaction_id')
-  reject('profitSharing.getAmounts', order, 'params')
-  const create = 'profitSharing.returns.create'
-  const get = 'profitSharing.returns.get'
+  assert.deepEqual(validateParams('secapi.pay.profitSharingFinish', finish), finish)
+  reject('secapi.pay.profitSharingFinish', order, 'description')
+  reject(
+    'secapi.pay.profitSharingFinish',
+    { ...finish, description: '文'.repeat(81) },
+    'description',
+  )
+  reject('pay.profitSharingQuery', { ...order, out_order_no: 'bad!' }, 'out_order_no')
+  reject('pay.profitSharingQuery', { ...order, out_order_no: 'a'.repeat(65) }, 'out_order_no')
+  reject('pay.profitSharingOrderAmountQuery', { transaction_id: '1'.repeat(33) }, 'transaction_id')
+  reject('pay.profitSharingOrderAmountQuery', order, 'params')
+  const create = 'secapi.pay.profitSharingReturn'
+  const get = 'pay.profitSharingReturnQuery'
   for (const name of [create, get] as const) {
     const base = name === create ? returned : { out_return_no: returned.out_return_no }
     for (const id of [{ order_id: 'W01' }, { out_order_no: order.out_order_no }])
@@ -180,22 +184,26 @@ test('V2 分账拒绝错身份和未通过校验的请求，错误不泄露原�
       throw new Error()
     },
   }
-  const { profitSharing: api } = new PayV2Client({
+  const api = new PayV2Client({
     ...config,
     transport,
     certificateTransport: transport,
   })
   const wrong = { ...order, sub_mch_id: merchant.account }
   const sent = [
-    api.create({ ...order, receivers: [{ ...share, account: config.mchId }] }),
-    api.createMulti({ ...order, receivers: [personal, personal] }),
-    api.get(wrong),
-    api.finish({ ...wrong, description: '完结' }),
-    api.getAmounts(wrong),
-    api.receivers.add({ receiver: { ...store, account: 'bad' } } as never),
-    api.receivers.remove({ receiver: store }),
-    api.returns.create({ ...returned, order_id: 'W01', return_account: config.mchId } as never),
-    api.returns.get({ ...wrong, out_return_no: 'R01' }),
+    api.secapi.pay.profitSharing({ ...order, receivers: [{ ...share, account: config.mchId }] }),
+    api.secapi.pay.multiProfitSharing({ ...order, receivers: [personal, personal] }),
+    api.pay.profitSharingQuery(wrong),
+    api.secapi.pay.profitSharingFinish({ ...wrong, description: '完结' }),
+    api.pay.profitSharingOrderAmountQuery(wrong),
+    api.pay.profitSharingAddReceiver({ receiver: { ...store, account: 'bad' } } as never),
+    api.pay.profitSharingRemoveReceiver({ receiver: store }),
+    api.secapi.pay.profitSharingReturn({
+      ...returned,
+      order_id: 'W01',
+      return_account: config.mchId,
+    } as never),
+    api.pay.profitSharingReturnQuery({ ...wrong, out_return_no: 'R01' }),
   ]
   await Promise.all(
     sent.map((call) =>

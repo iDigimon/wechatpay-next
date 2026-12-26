@@ -1,6 +1,6 @@
 import { RequestValidationError } from '../core/errors.js'
 import type { BrandMemberPreAuthToken } from '../generated/models.js'
-import { paymentDateTime } from './formats.js'
+import { paymentDateTime, validPathSegment } from './formats.js'
 import { checkInput, hasOnlyDataFields } from './input.js'
 
 export interface BrandMemberAttachParams {
@@ -24,14 +24,12 @@ export function validBrandCell(value: string) {
   return value.length <= 128 && /^\d{1,5}(?:_[^_&[\]\s\p{Cc}\p{Cs}]+)*$/u.test(value)
 }
 
+export function validMemberCode(value: unknown): value is string {
+  return typeof value === 'string' && /^[!-~]{1,32}$/.test(value) && validPathSegment(value)
+}
+
 function validId(value: unknown) {
-  return (
-    typeof value === 'string' &&
-    value.length > 0 &&
-    value.length <= 32 &&
-    /^[!-~]+$/.test(value) &&
-    !/[&[\]]/.test(value)
-  )
+  return validMemberCode(value) && !/[&[\]]/.test(value)
 }
 
 /**

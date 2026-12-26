@@ -16,10 +16,10 @@ const common = {
   send_request_no: 'issue201',
 }
 users
-  .preSend({ ...common, stock_id: '1' })
+  .preSendCoupon({ ...common, stock_id: '1' })
   .then((token) => productCouponReceiveLaunch(token) satisfies ProductCouponReceiveLaunch)
 userBundles
-  .preSend({ ...common, stock_bundle_id: '2' })
+  .preSendCouponBundle({ ...common, stock_bundle_id: '2' })
   .then((token) => productCouponReceiveLaunch(token) satisfies ProductCouponReceiveLaunch)
 const receive = productCouponReceiveLaunch({ token: 't' })
 receive.businessType satisfies 'wxpayCouponUse'

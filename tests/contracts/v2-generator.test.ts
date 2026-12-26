@@ -20,34 +20,34 @@ test('V2 删除退款单号、重复必填字段或改变注入策略时，生�
   const file = join(cwd, 'spec/v2.jsonl')
   const original = readFileSync(file, 'utf8')
   for (const [before, after, expected] of [
-    ['"refund_id",', '', 'refunds.create.refund_id'],
-    ['"refund_id",', '"refund_id","refund_id",', 'refunds.create.required'],
-    ['"profile":"redPacket"', '"profile":"standard"', 'redPackets.send.profile'],
-    ['"method":"GET"', '"method":"POST"', 'papay.h5.method'],
-    ['"format":"xml"', '"format":"json"', 'papay.h5.format'],
-    ['"profile":"papayOrder"', '"profile":"standard"', 'papay.contractOrder.profile'],
-    ['"singleCode":true', '"singleCode":false', 'profitSharing.getAmounts.singleCode'],
-    ['"profile":"merchantOnly"', '"profile":"standard"', 'profitSharing.get.profile'],
+    ['"refund_id",', '', 'secapi.pay.refund.refund_id'],
+    ['"refund_id",', '"refund_id","refund_id",', 'secapi.pay.refund.required'],
+    ['"profile":"redPacket"', '"profile":"standard"', 'mmpaymkttransfers.sendRedPack.profile'],
+    ['"method":"GET"', '"method":"POST"', 'papay.h5EntrustWeb.method'],
+    ['"format":"xml"', '"format":"json"', 'papay.h5EntrustWeb.format'],
+    ['"profile":"papayOrder"', '"profile":"standard"', 'pay.contractOrder.profile'],
+    ['"singleCode":true', '"singleCode":false', 'pay.profitSharingOrderAmountQuery.singleCode'],
+    ['"profile":"merchantOnly"', '"profile":"standard"', 'pay.profitSharingQuery.profile'],
     [
       '/secapi/pay/profitsharing","cert":true',
       '/secapi/pay/profitsharing","cert":false',
-      'profitSharing.create.cert',
+      'secapi.pay.profitSharing.cert',
     ],
     [
       '"origin":"https://fraud.mch.weixin.qq.com"',
       '"origin":"https://example.com"',
-      'bankTransfers.getPublicKey.origin',
+      'risk.getPublicKey.origin',
     ],
-    ['"true_name_md5",', '', 'bankTransfers.get.true_name_md5'],
+    ['"true_name_md5",', '', 'mmpaysptrans.queryBank.true_name_md5'],
     [
       '/mmpaymkttransfers/sendminiprogramhb","cert":true',
       '/mmpaymkttransfers/sendminiprogramhb","cert":false',
-      'redPackets.sendMiniProgram.cert',
+      'mmpaymkttransfers.sendMiniProgramHb.cert',
     ],
     ['"short_url"', '"long_url"', 'tools.shortUrl.short_url'],
-    ['"doc":"4011936530",', '', 'transactions.prepay.doc'],
-    ['"title":"统一下单"', '"title":" "', 'transactions.prepay.title'],
-    ['/pay/unifiedorder', '/pay/unifiedorderr', 'transactions.prepay.path'],
+    ['"doc":"4011936530",', '', 'pay.unifiedOrder.doc'],
+    ['"title":"统一下单"', '"title":" "', 'pay.unifiedOrder.title'],
+    ['/pay/unifiedorder', '/pay/unifiedorderr', 'pay.unifiedOrder.path'],
   ] as const) {
     const modified = original.replace(before, after)
     assert.notEqual(modified, original)
@@ -91,17 +91,17 @@ test('生成器在检查和写入模式下都拒绝路径漂移，渲染或替�
     assert(!readdirSync(cwd).some((name) => name.startsWith('.wechatpay-gen-')))
   }
   writeFileSync(file, spec.replace('/pay/unifiedorder', '/pay/unifiedorderr'))
-  failure('transactions.prepay.path', ['--check'])
-  failure('transactions.prepay.path')
+  failure('pay.unifiedOrder.path', ['--check'])
+  failure('pay.unifiedOrder.path')
   writeFileSync(file, spec.replace('"doc":"4011936530",', ''))
-  failure('transactions.prepay.doc')
+  failure('pay.unifiedOrder.doc')
   writeFileSync(file, spec.replace('"title":"统一下单",', ''))
-  failure('transactions.prepay.title')
+  failure('pay.unifiedOrder.title')
   writeFileSync(file, spec)
   const samplePath = join(cwd, 'tests/fixtures/v2-sharing.jsonl')
   const samples = readFileSync(samplePath, 'utf8')
   writeFileSync(samplePath, samples.replace('"unsplit_amount"', '"other_amount"'))
-  failure('profitSharing.getAmounts.unsplit_amount')
+  failure('pay.profitSharingOrderAmountQuery.unsplit_amount')
   writeFileSync(samplePath, samples)
   const stale = join(cwd, 'src/generated/stale.ts')
   writeFileSync(stale, '// existing')

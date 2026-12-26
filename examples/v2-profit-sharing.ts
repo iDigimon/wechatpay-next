@@ -29,28 +29,31 @@ function uncertain(error: unknown) {
 export async function shareV2(
   client: PayV2Client,
   kind: 'create' | 'createMulti',
-  saved: V2Params<'profitSharing.create'>,
+  saved: V2Params<'secapi.pay.profitSharing'>,
   action: 'submit' | 'query',
 ) {
-  const sharing = client.profitSharing
+  const { pay, secapi } = client
   const request = structuredClone(saved)
   const { transaction_id, out_order_no, receivers } = request
   let order
   if (action === 'submit') {
-    const balance = await sharing.getAmounts({ transaction_id })
+    const balance = await pay.profitSharingOrderAmountQuery({ transaction_id })
     const total = receivers.reduce((sum, receiver) => sum + receiver.amount, 0)
     // 还需在本地核对最大分账比例以及在途预留，余额查询不能替代并发控制。
     if (!Number.isSafeInteger(total) || total > Number(balance.unsplit_amount))
       throw new Error('超过剩余待分金额')
     try {
       // 单次分账自动解冻余额，多次分账保留余额。
-      order = await sharing[kind](request)
+      order =
+        kind === 'create'
+          ? await secapi.pay.profitSharing(request)
+          : await secapi.pay.multiProfitSharing(request)
     } catch (error) {
       if (!uncertain(error)) throw error
     }
   }
   if (!order || order.status === 'PROCESSING') {
-    const checked = await sharing.get({ transaction_id, out_order_no })
+    const checked = await pay.profitSharingQuery({ transaction_id, out_order_no })
     if (order && checked.order_id !== order.order_id) throw new Error('微信分账单号与原申请不符')
     order = checked
   }
@@ -76,19 +79,19 @@ export async function shareV2(
 /** 无需分账或多次分账结束后，使用新的商户分账单号释放余额，按完结单号补查。 */
 export async function finishV2(
   client: PayV2Client,
-  saved: V2Params<'profitSharing.finish'>,
+  saved: V2Params<'secapi.pay.profitSharingFinish'>,
   action: 'submit' | 'query',
 ) {
   const { transaction_id, out_order_no } = saved
   let accepted
   if (action === 'submit') {
     try {
-      accepted = await client.profitSharing.finish(saved)
+      accepted = await client.secapi.pay.profitSharingFinish(saved)
     } catch (error) {
       if (!uncertain(error)) throw error
     }
   }
-  const order = await client.profitSharing.get({ transaction_id, out_order_no })
+  const order = await client.pay.profitSharingQuery({ transaction_id, out_order_no })
   if (accepted && accepted.order_id !== order.order_id) throw new Error('完结单号不一致')
   return order
 }
@@ -99,22 +102,21 @@ export async function finishV2(
  */
 export async function returnV2(
   client: PayV2Client,
-  saved: V2Params<'profitSharing.returns.create'>,
+  saved: V2Params<'secapi.pay.profitSharingReturn'>,
   action: 'submit' | 'query',
 ) {
-  const { returns } = client.profitSharing
   const { order_id, out_order_no, out_return_no, return_account, return_amount, description } =
     saved
   let accepted
   if (action === 'submit') {
     try {
-      accepted = await returns.create(saved)
+      accepted = await client.secapi.pay.profitSharingReturn(saved)
       if (accepted.result !== 'PROCESSING') return accepted
     } catch (error) {
       if (!uncertain(error)) throw error
     }
   }
-  const result = await returns.get(
+  const result = await client.pay.profitSharingReturnQuery(
     order_id !== undefined ? { order_id, out_return_no } : { out_order_no, out_return_no },
   )
   if (

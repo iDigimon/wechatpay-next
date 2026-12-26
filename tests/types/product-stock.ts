@@ -50,8 +50,8 @@ stocks.updateBudget({ ...base, ...limits })
 stockBundles.updateBudget({ ...group, ...daily })
 stocks.associateStores({ ...item, store_list: [{ store_id: 'A' }] })
 stockBundles.disassociateStores({ ...bundle, store_list: [{ store_id: 'A' }] })
-stocks.uploadCodes({ ...base, code_list: ['A'] })
-stocks.listStores(item)
+stocks.uploadCouponCodes({ ...base, code_list: ['A'] })
+stocks.associatedStores(item)
 // @ts-expect-error 直连商户无商品券批次入口
 void direct.marketing.productCoupons
 stockBundles.create({
@@ -71,7 +71,7 @@ stocks.updateBudget({ ...base, update_mode: 'MAX_COUNT', target_max_count: 100 }
 // @ts-expect-error 禁止一次改两组限额
 stockBundles.updateBudget({ ...group, ...daily, target_max_count: 100 })
 // @ts-expect-error 只有单个批次能预上传
-stocks.uploadCodes({ ...group, code_list: ['A'] })
+stocks.uploadCouponCodes({ ...group, code_list: ['A'] })
 // @ts-expect-error 关联操作须用门店对象列表
 stockBundles.associateStores({ ...bundle, store_list: ['B'] })
 // @ts-expect-error 失效必须写明原因

@@ -235,8 +235,8 @@ test('分账与回退按验签后的摘要核对本地单据，乱序先补查�
 
 test('V2 发起的分账与回退由直连 V3 动账通知确认，同名支付事件不能入账', async () => {
   // 回退动账中的 order_id 和 out_order_no 分别是回退响应的 return_no 和 out_return_no。
-  const original = sharingSamples.find((s) => s.name === 'profitSharing.create')!.success
-  const reversal = sharingSamples.find((s) => s.name === 'profitSharing.returns.create')!.success
+  const original = sharingSamples.find((s) => s.name === 'secapi.pay.profitSharing')!.success
+  const reversal = sharingSamples.find((s) => s.name === 'secapi.pay.profitSharingReturn')!.success
   const receiverMchId = reversal.return_account!
   const recipient = new Notifications({ ...notificationConfig, mchId: receiverMchId })
   const data = {

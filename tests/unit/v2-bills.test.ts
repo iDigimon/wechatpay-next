@@ -52,11 +52,11 @@ test('资金账单核对文件或解压原文的完整摘要，响应头只返�
     [raw, params],
     [gzip, { ...compressed, ...params }],
   ] as const) {
-    const absent = await client(bytes).bills.fundFlow(options).withResponse()
+    const absent = await client(bytes).pay.downloadFundFlow(options).withResponse()
     assert.equal(absent.response.headers.get('digest'), null)
     for (const value of [digest(bytes), digest(raw).toUpperCase()]) {
       const pay = client(bytes, { Digest: value, 'Set-Cookie': 'private' })
-      const { data, response } = await pay.bills.fundFlow(options).withResponse()
+      const { data, response } = await pay.pay.downloadFundFlow(options).withResponse()
       assert.deepEqual(data, bytes)
       assert.deepEqual([...response.headers], [['digest', value]])
     }
@@ -67,18 +67,18 @@ test('资金账单核对文件或解压原文的完整摘要，响应头只返�
       digest(raw.subarray(0, -1)),
       digest(raw) + ', ' + digest(raw),
     ]) {
-      await assert.rejects(client(bytes, { Digest: value }).bills.fundFlow(options), {
+      await assert.rejects(client(bytes, { Digest: value }).pay.downloadFundFlow(options), {
         name: 'ResponseValidationError',
-        operation: 'v2.bills.fundFlow',
+        operation: 'v2.pay.downloadFundFlow',
       })
     }
   }
   const xml = Buffer.from(
     '<xml><return_code>FAIL</return_code><error_code>20001</error_code></xml>',
   )
-  await assert.rejects(client(xml, { Digest: 'bad' }).bills.fundFlow(params), V2APIError)
+  await assert.rejects(client(xml, { Digest: 'bad' }).pay.downloadFundFlow(params), V2APIError)
   const other = await client(Buffer.from(trade), { Digest: digest(raw) })
-    .bills.trade(day)
+    .pay.downloadBill(day)
     .withResponse()
   assert.equal(other.response.headers.get('digest'), null)
 })
@@ -118,15 +118,18 @@ test('下载检查当前账单种类和压缩格式，原始字节保持不变�
   const legacy = Buffer.from(
     '交易时间,公众账号ID,商户号,总金额,企业红包金额\n2026-12-01 00:00:01,wxExample,1900000001,1,0',
   )
-  assert.deepEqual(await client(legacy).bills.trade(day), legacy)
+  assert.deepEqual(await client(legacy).pay.downloadBill(day), legacy)
   const bytes = gzipSync(funds)
   assert.deepEqual(
-    await client(bytes).bills.fundFlow({ ...compressed, account_type: 'Basic' }),
+    await client(bytes).pay.downloadFundFlow({ ...compressed, account_type: 'Basic' }),
     bytes,
   )
-  await assert.rejects(client(bytes).bills.trade(compressed), ResponseValidationError)
-  await assert.rejects(client(gzipSync(trade)).bills.trade(day), ResponseValidationError)
-  await assert.rejects(client(Buffer.from(trade)).bills.trade(compressed), ResponseValidationError)
+  await assert.rejects(client(bytes).pay.downloadBill(compressed), ResponseValidationError)
+  await assert.rejects(client(gzipSync(trade)).pay.downloadBill(day), ResponseValidationError)
+  await assert.rejects(
+    client(Buffer.from(trade)).pay.downloadBill(compressed),
+    ResponseValidationError,
+  )
 })
 
 test('HTTP 200 拒绝含逗号的错误文本、伪造 GZIP、截断和校验和错误，仍能识别 XML 业务错误', async () => {
@@ -137,13 +140,13 @@ test('HTTP 200 拒绝含逗号的错误文本、伪造 GZIP、截断和校验和
   const badChecksum = Buffer.from(bytes)
   badChecksum.writeUInt32LE(0, bytes.length - 8)
   for (const data of [fake, bytes.subarray(0, -2), badChecksum, gzipSync(failure)])
-    await assert.rejects(client(data).bills.trade(compressed), ResponseValidationError)
+    await assert.rejects(client(data).pay.downloadBill(compressed), ResponseValidationError)
   for (const text of [failure, '交易时间,\n', '交易时间,商户号\n'])
-    await assert.rejects(client(Buffer.from(text)).bills.trade(day), ResponseValidationError)
+    await assert.rejects(client(Buffer.from(text)).pay.downloadBill(day), ResponseValidationError)
   const xml = Buffer.from(
     '<xml><return_code>FAIL</return_code><error_code>20001</error_code></xml>',
   )
-  await assert.rejects(client(xml).bills.trade(compressed), V2APIError)
+  await assert.rejects(client(xml).pay.downloadBill(compressed), V2APIError)
 })
 
 test('可选账单校验核对明细、统计行和每项汇总，支持 BOM、CRLF、负手续费和整数小数写法', async () => {

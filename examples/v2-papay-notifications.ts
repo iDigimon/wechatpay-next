@@ -130,7 +130,7 @@ export class ExamplePapayLedger {
 
 /** 补查结果与本地原单逐项比对。ACCEPT 仍在等待扣款。 */
 export async function queryPapayCharge(client: PayV2Client, expected: Charge) {
-  const result = await client.transactions.get({ out_trade_no: expected.out_trade_no })
+  const result = await client.pay.orderQuery({ out_trade_no: expected.out_trade_no })
   if (
     result.mch_id !== expected.mch_id ||
     result.appid !== expected.appid ||
@@ -163,7 +163,7 @@ export async function reconcilePapayFailure(
       Date.now() - expected.createdAtMs < 300_000
     )
       throw new Error('请核对订单生成时间，满五分钟后再查单处理')
-    await client.transactions.close(key)
+    await client.pay.closeOrder(key)
     return check()
   }
   // 付款中、退款、未知状态均需另行核实。任何状态都不会自动换单重扣。

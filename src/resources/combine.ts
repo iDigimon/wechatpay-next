@@ -6,6 +6,7 @@ import type {
   PartnerCombineCloseOrder,
   PartnerCombinePayer,
 } from '../generated/models.js'
+import { validPromotions } from './promotions.js'
 
 function validCount(orders: readonly unknown[], partner: boolean, partial = false) {
   const min = partial ? 0 : partner ? 1 : 2
@@ -16,7 +17,7 @@ function validCount(orders: readonly unknown[], partner: boolean, partial = fals
 export function prepareCombine(name: string, params: Record<string, unknown>, merchant: Merchant) {
   if (
     !params.sub_orders ||
-    !/^(?:v3\.)?(?:partner\.(?:ecommerce\.)?)?combineTransactions\./.test(name)
+    !/^(?:v3\.)?(?:partner\.(?:ecommerce\.)?)?combineTransactions?\./.test(name)
   )
     return
   const orders = params.sub_orders as (CombineCloseOrder | PartnerCombineCloseOrder)[]
@@ -92,7 +93,8 @@ export function validCombine(model: string, data: Record<string, unknown>) {
       transactionIds.add(transaction_id)
     }
     if (trade_state === 'SUCCESS' && (!transaction_id || !amount)) return false
-    if (amount && amount.payer_amount > amount.total_amount) return false
+    if (!validPromotions(order.promotion_detail, amount?.total_amount, amount?.payer_amount))
+      return false
   }
   return true
 }

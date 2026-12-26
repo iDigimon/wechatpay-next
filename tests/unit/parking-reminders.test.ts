@@ -114,11 +114,11 @@ test('支持粤 Z 两地牌和多渠道部分付款，拒绝纯港澳牌', async
   }).parking.reminders
   for (const plate_number of ['粤Z1234港', '粤ZAB12澳', '粤BD12345'])
     assert.equal(
-      (await api.queryFee({ out_serial_number: 'PK1', plate_number })).payable_amount,
+      (await api.parkingFee({ out_serial_number: 'PK1', plate_number })).payable_amount,
       1100,
     )
   await assert.rejects(
-    api.queryFee({ out_serial_number: 'PK1', plate_number: 'AB1234' }),
+    api.parkingFee({ out_serial_number: 'PK1', plate_number: 'AB1234' }),
     RequestValidationError,
   )
 })

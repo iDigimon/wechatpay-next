@@ -7,7 +7,7 @@ import {
   randomBytes,
   type CipherGCM,
 } from 'node:crypto'
-import { mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises'
+import { mkdtemp, open, readFile, readdir, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
@@ -90,28 +90,28 @@ test('账单申请检查日期、交易/账户类型和角色，非法请求零�
     ' 2026-1-01',
     '',
   ]) {
-    await assert.rejects(merchant.bills.trade({ bill_date }), RequestValidationError)
+    await assert.rejects(merchant.bills.tradeBill({ bill_date }), RequestValidationError)
   }
   for (const params of [
     { ...date, sub_mchid: sub.sub_mchid },
     { ...date, bill_type: 'RECHARGE_REFUND' },
     { ...date, tar_type: 'ZIP' },
   ])
-    await assert.rejects(merchant.bills.trade(params as never), RequestValidationError)
+    await assert.rejects(merchant.bills.tradeBill(params as never), RequestValidationError)
   await assert.rejects(
-    partner.bills.trade({ ...date, sub_mchid: '1234567890123' }),
+    partner.bills.tradeBill({ ...date, sub_mchid: '1234567890123' }),
     RequestValidationError,
   )
   await assert.rejects(
-    partner.bills.trade({ ...date, sub_mchid: undefined } as never),
+    partner.bills.tradeBill({ ...date, sub_mchid: undefined } as never),
     RequestValidationError,
   )
   await assert.rejects(
-    partner.bills.fundFlow({ ...date, sub_mchid: sub.sub_mchid } as never),
+    partner.bills.fundFlowBill({ ...date, sub_mchid: sub.sub_mchid } as never),
     RequestValidationError,
   )
   await assert.rejects(
-    merchant.bills.fundFlow({ ...date, account_type: 'Basic' } as never),
+    merchant.bills.fundFlowBill({ ...date, account_type: 'Basic' } as never),
     RequestValidationError,
   )
   for (const params of [
@@ -121,9 +121,12 @@ test('账单申请检查日期、交易/账户类型和角色，非法请求零�
     { ...sub, algorithm: undefined },
     { ...sub, account_type: undefined },
   ])
-    await assert.rejects(partner.bills.subMerchantFundFlow(params as never), RequestValidationError)
+    await assert.rejects(
+      partner.bills.subMerchantFundFlowBill(params as never),
+      RequestValidationError,
+    )
   assert.equal(count, 0)
-  await partner.bills.trade({ bill_date: '2024-02-29' })
+  await partner.bills.tradeBill({ bill_date: '2024-02-29' })
   assert.equal(count, 1)
 })
 
@@ -150,7 +153,7 @@ test('申请结果仅允许官方地址、非空唯一 token 与 SHA1 元数据'
     ...urls.map((download_url) => ({ download_url })),
   ]) {
     const { client, sent } = clientFor(() => binary(contents), { ...metadata, ...bad })
-    await assert.rejects(client.bills.trade(date), ResponseValidationError)
+    await assert.rejects(client.bills.tradeBill(date), ResponseValidationError)
     assert.equal(sent.length, 1)
   }
 })
@@ -163,8 +166,8 @@ test('动态下载保留原始查询串，验证商户签名、同一客户端�
       'Content-Length': String(contents.length),
     }),
   )
-  const { trade, download } = client.bills
-  const bill = await trade(date)
+  const { tradeBill, download } = client.bills
+  const bill = await tradeBill(date)
   const another = clientFor(() => binary(contents))
   await assert.rejects(another.client.bills.download(bill), RequestValidationError)
   assert.equal(another.sent.length, 0)
@@ -225,7 +228,7 @@ test('下载链接过期按平台签名时间判断，未使用时也不会续�
     { ...fixed, now: () => now },
   )
   const { bills } = new Resources(executor)
-  const bill = await bills.fundFlow(date)
+  const bill = await bills.fundFlowBill(date)
   now += 199
   assert.deepEqual(await bills.download(bill), contents)
   now++
@@ -265,7 +268,7 @@ test('下载响应不可重定向或重试，拒绝摘要不符、超限、截�
     ],
   ] as const) {
     const { client, sent } = clientFor(file)
-    const bill = await client.bills.fundFlow(date)
+    const bill = await client.bills.fundFlowBill(date)
     await assert.rejects(client.bills.download(bill), (e) => {
       assert(e instanceof error)
       assert(!JSON.stringify(e).includes('secret'))
@@ -274,7 +277,7 @@ test('下载响应不可重定向或重试，拒绝摘要不符、超限、截�
     assert.equal(sent.length, 2)
   }
   const { client } = clientFor(() => binary(contents))
-  const bill = await client.bills.trade(date)
+  const bill = await client.bills.tradeBill(date)
   await assert.rejects(
     client.bills.download(bill, { maxDownloadBytes: contents.length - 1 }),
     ResponseValidationError,
@@ -289,7 +292,7 @@ test('GZIP 下载限制传输和解压后字节数，核对原文摘要和 CRC',
   const gzip = gzipSync(contents)
   const { client } = clientFor(() => binary(gzip))
   assert.equal(await tradeBill(client, date.bill_date), contents.toString())
-  const bill = await client.bills.trade({ ...date, tar_type: 'GZIP' })
+  const bill = await client.bills.tradeBill({ ...date, tar_type: 'GZIP' })
   await assert.rejects(
     client.bills.download(bill, { maxDownloadBytes: gzip.length - 1 }),
     ResponseValidationError,
@@ -302,9 +305,58 @@ test('GZIP 下载限制传输和解压后字节数，核对原文摘要和 CRC',
   bad.writeUInt32LE(0, bad.length - 8)
   for (const data of [contents, gzip.subarray(0, -1), bad]) {
     const { client } = clientFor(() => binary(data))
-    const bill = await client.bills.trade({ ...date, tar_type: 'GZIP' })
+    const bill = await client.bills.tradeBill({ ...date, tar_type: 'GZIP' })
     await assert.rejects(client.bills.download(bill), ResponseValidationError)
   }
+})
+
+function stalledFile(bytes: Buffer) {
+  let cancelled = 0
+  const { client } = clientFor(
+    () =>
+      new Response(
+        new ReadableStream({
+          start(stream) {
+            stream.enqueue(bytes)
+          },
+          cancel() {
+            cancelled++
+          },
+        }),
+      ),
+  )
+  return { bills: client.bills, cancelled: () => cancelled }
+}
+
+test('GZIP 超限或解压失败立即终止仍等待下一块的读取器，保留原始错误', async () => {
+  for (const bytes of [gzipSync(Buffer.alloc(80000)), Buffer.from('bad gzip')]) {
+    const { bills, cancelled } = stalledFile(bytes)
+    const grant = await bills.tradeBill({ ...date, tar_type: 'GZIP' })
+    await assert.rejects(
+      bills.download(grant, { maxOutputBytes: 200, timeout: 2000 }),
+      ResponseValidationError,
+    )
+    assert.equal(cancelled(), 1)
+  }
+})
+
+test('GZIP 写入失败时终止等待中的源流并清理临时目录', async (t) => {
+  const dir = await mkdtemp(join(tmpdir(), 'wechatpay-bill-'))
+  t.after(() => rm(dir, { recursive: true, force: true }))
+  const handle = await open(new URL(import.meta.url), 'r')
+  const prototype = Object.getPrototypeOf(handle)
+  await handle.close()
+  t.mock.method(prototype, 'writeFile', async () => {
+    throw new Error('模拟磁盘已满')
+  })
+  const { bills, cancelled } = stalledFile(gzipSync(contents))
+  const grant = await bills.tradeBill({ ...date, tar_type: 'GZIP' })
+  await assert.rejects(bills.downloadToFile(grant, join(dir, 'bill.csv'), { timeout: 2000 }), {
+    name: 'WeChatPayError',
+    message: '下载文件写入失败',
+  })
+  assert.equal(cancelled(), 1)
+  assert.deepEqual(await readdir(dir), [])
 })
 
 test('文件流可超过普通 JSON 限额，压缩率很高时仍按实际输出限流', async () => {
@@ -312,10 +364,10 @@ test('文件流可超过普通 JSON 限额，压缩率很高时仍按实际输�
   const gzip = gzipSync(large)
   const info = { ...metadata, hash_value: sha1(large) }
   const full = clientFor(() => binary(large), info)
-  const bill = await full.client.bills.trade(date)
+  const bill = await full.client.bills.tradeBill(date)
   assert.deepEqual(await full.client.bills.download(bill), large)
   const compressed = clientFor(() => binary(gzip), info)
-  const gzBill = await compressed.client.bills.trade({ ...date, tar_type: 'GZIP' })
+  const gzBill = await compressed.client.bills.tradeBill({ ...date, tar_type: 'GZIP' })
   await assert.rejects(
     compressed.client.bills.download(gzBill, { maxOutputBytes: 32 * 1024 }),
     ResponseValidationError,
@@ -335,14 +387,16 @@ test('下载取消与超时使正文读取终止，未读完的响应会释放',
         }),
       ),
   )
-  const bill = await client.bills.trade(date)
-  await assert.rejects(client.bills.download(bill, { timeout: 30 }), TimeoutError)
-  const controller = new AbortController()
-  const downloading = client.bills.download(bill, { signal: controller.signal })
-  await nextTurn()
-  controller.abort(new Error('secret'))
-  await assert.rejects(downloading, AbortError)
-  assert.equal(cancelled, 2)
+  for (const params of [date, { ...date, tar_type: 'GZIP' as const }]) {
+    const bill = await client.bills.tradeBill(params)
+    await assert.rejects(client.bills.download(bill, { timeout: 100 }), TimeoutError)
+    const controller = new AbortController()
+    const downloading = client.bills.download(bill, { signal: controller.signal })
+    await nextTurn()
+    controller.abort(new Error('secret'))
+    await assert.rejects(downloading, AbortError)
+  }
+  assert.equal(cancelled, 4)
 })
 
 function encryptedPart(sequence: number, plain: Buffer, gzip = true, sm4 = false) {
@@ -428,12 +482,12 @@ test('子商户资金账单拒绝缺片、重复、无效密钥和非法资源�
     })),
   ]) {
     const { client, sent } = subClient([a, b], info)
-    await assert.rejects(client.bills.subMerchantFundFlow(sub), ResponseValidationError)
+    await assert.rejects(client.bills.subMerchantFundFlowBill(sub), ResponseValidationError)
     assert.equal(sent.length, 1)
   }
   const { client, sent } = subClient([], { download_bill_count: 0 })
   await assert.rejects(
-    client.bills.download(await client.bills.subMerchantFundFlow(sub)),
+    client.bills.download(await client.bills.subMerchantFundFlowBill(sub)),
     RequestValidationError,
   )
   assert.equal(sent.length, 1)
@@ -443,8 +497,8 @@ test('乱序分片通过 GCM、GZIP 与摘要校验后按编号合并；上限�
   const a = encryptedPart(1, contents.subarray(0, 13))
   const b = encryptedPart(2, contents.subarray(13))
   const { client, sent, observed } = subClient([b, a])
-  const { subMerchantFundFlow, download } = client.bills
-  const grant = await subMerchantFundFlow({ ...sub, tar_type: 'GZIP' })
+  const { subMerchantFundFlowBill, download } = client.bills
+  const grant = await subMerchantFundFlowBill({ ...sub, tar_type: 'GZIP' })
   const { data, response } = await download(grant).withResponse()
   assert.deepEqual(data, contents)
   assert.equal(response.headers.get('request-id'), 'part-1')
@@ -474,7 +528,7 @@ test('密文、标签、分片密钥或摘要错误均不交付数据', async ()
   ]) {
     const { client } = subClient([{ ...a, bytes }])
     await assert.rejects(
-      client.bills.download(await client.bills.subMerchantFundFlow(sub)),
+      client.bills.download(await client.bills.subMerchantFundFlowBill(sub)),
       ResponseValidationError,
     )
   }
@@ -484,7 +538,7 @@ test('密文、标签、分片密钥或摘要错误均不交付数据', async ()
   ]) {
     const { client } = subClient([{ ...a, info: { ...a.info, ...bad } }])
     await assert.rejects(
-      client.bills.download(await client.bills.subMerchantFundFlow(sub)),
+      client.bills.download(await client.bills.subMerchantFundFlowBill(sub)),
       ResponseValidationError,
     )
   }
@@ -518,7 +572,7 @@ test('任一加密分片校验失败时终止所有在途请求，不再发起�
       },
     },
   })
-  const grant = await client.bills.subMerchantFundFlow({ ...sub, tar_type: 'GZIP' })
+  const grant = await client.bills.subMerchantFundFlowBill({ ...sub, tar_type: 'GZIP' })
   await assert.rejects(client.bills.download(grant, { timeout: 1000 }), ResponseValidationError)
   assert.equal(pending.length, 3)
   assert(pending.every((signal) => signal.aborted))
@@ -529,12 +583,12 @@ test('SM4_GCM 按运行环境支持情况解密，算法不可用时零发送', 
   const params = { ...sub, algorithm: 'SM4_GCM' } as const
   if (!getCipherInfo('sm4-gcm')) {
     const { client, sent } = subClient([])
-    await assert.rejects(client.bills.subMerchantFundFlow(params), ConfigurationError)
+    await assert.rejects(client.bills.subMerchantFundFlowBill(params), ConfigurationError)
     assert.equal(sent.length, 0)
     return
   }
   const { client } = subClient([encryptedPart(1, contents, false, true)])
-  const grant = await client.bills.subMerchantFundFlow(params)
+  const grant = await client.bills.subMerchantFundFlowBill(params)
   assert.deepEqual(await client.bills.download(grant), contents)
 })
 

@@ -53,15 +53,19 @@ test('点金限定商户、场景和同业标签，开通小票回包也必须�
     ['FOOD', 'WE_MEDIA', 'CAR', 'HEALTHCARE'],
   ]) {
     const input = { ...sub, advertising_industry_filters: list } as never
-    await assert.rejects(gold.openAds(input), RequestValidationError)
-    await assert.rejects(gold.setIndustryFilters(input), RequestValidationError)
+    await assert.rejects(gold.openAdvertisingShow(input), RequestValidationError)
+    await assert.rejects(gold.setAdvertisingIndustryFilter(input), RequestValidationError)
   }
   await assert.rejects(
-    gold.change({ sub_mchid: config.mchId, operation_type: 'OPEN' }),
+    gold.changeGoldPlanStatus({ sub_mchid: config.mchId, operation_type: 'OPEN' }),
     RequestValidationError,
   )
   await assert.rejects(
-    gold.change({ ...sub, operation_type: 'CLOSE', operation_pay_scene: 'APP' } as never),
+    gold.changeGoldPlanStatus({
+      ...sub,
+      operation_type: 'CLOSE',
+      operation_pay_scene: 'APP',
+    } as never),
     RequestValidationError,
   )
   await assert.rejects(setGoldPlan(client, { ...sub, operation_type: 'OPEN' }, deny), /权限/)
@@ -73,7 +77,7 @@ test('点金限定商户、场景和同业标签，开通小票回包也必须�
     { ...sub, sub_appid: 'wxOther' },
   ]) {
     await assert.rejects(
-      mock(invalid).gold.changeReceipt({ ...sub, operation_type: 'CLOSE' }),
+      mock(invalid).gold.changeCustomPageStatus({ ...sub, operation_type: 'CLOSE' }),
       ResponseValidationError,
     )
   }

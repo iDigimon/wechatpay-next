@@ -31,7 +31,7 @@ export function payMedicalCash(
     throw new Error('一码付凭据、渠道、医保状态或金额不符')
   // 凭据必须为本次换得的付款码。切勿传入医保电子凭证 ectoken、复用旧码或记录凭据。
   // 发起前持久化原单。USERPAYING 或结果未知时等待后查单，不能重放付款请求。
-  return client.transactions.micropay({
+  return client.pay.microPay({
     out_trade_no: order.out_trade_no,
     body: '医疗自费',
     total_fee: order.cash,
@@ -45,7 +45,7 @@ export async function queryMedicalCash(
   out_trade_no: string,
   expectedCash: number,
 ) {
-  const result = await client.transactions.get({ out_trade_no })
+  const result = await client.pay.orderQuery({ out_trade_no })
   if (result.trade_state !== 'SUCCESS') return false
   if (
     result.trade_type !== 'MICROPAY' ||

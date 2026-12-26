@@ -32,18 +32,25 @@ export type V2SandboxOptions = V2Credentials &
     negativeTest?: V2SandboxNegativeTest
   }
 type Route = keyof typeof routes
-type Action = Exclude<Route, 'open'>
-type Input<A extends Action> = V2Params<`transactions.${A}`> & {
+const signKey = 'xdc.apiV2GetSignKey.sign.getSignKey'
+type Action = Exclude<Route, typeof signKey>
+// 仿真只复用生产接口的报文规则，请求地址始终从独立的仿真路由表取得。
+const operations = {
+  'xdc.apiV2Sandbox.pay.microPay': 'pay.microPay',
+  'xdc.apiV2Sandbox.pay.orderQuery': 'pay.orderQuery',
+  'xdc.apiV2Sandbox.secapi.pay.reverse': 'secapi.pay.reverse',
+} as const satisfies Record<Action, string>
+type Input<A extends Action> = V2Params<(typeof operations)[A]> & {
   sub_mch_id?: never
   sub_appid?: never
 }
 /** 仅供仿真验收。不得用于履约、退款或生产入账。 */
 export interface V2SandboxResult<A extends Action> {
   readonly sandbox: true
-  readonly data: V2Result<`transactions.${A}`>
+  readonly data: V2Result<(typeof operations)[A]>
 }
 
-const opening = 'v2.sandbox.open'
+const opening = 'v2.sandbox.' + signKey
 const authorization = Symbol()
 
 // 仿真请求只走四条独立路径，不能配置目标、透传自定义头或回落到生产地址。
@@ -61,18 +68,18 @@ async function exchange(
     'Content-Type': 'text/xml; charset=utf-8',
     'Accept-Encoding': 'identity',
   }
-  if (negativeTest && (route === 'micropay' || route === 'get'))
+  if (
+    negativeTest &&
+    (route === 'xdc.apiV2Sandbox.pay.microPay' || route === 'xdc.apiV2Sandbox.pay.orderQuery')
+  )
     headers['Wechatpay-Negative-Test'] = negativeTest
   deadline.check()
   let response: Response
   try {
-    const pending = transport
-      .send({ origin, target, method: 'POST', headers, body, signal: deadline.signal })
-      .then((result) => {
-        if (deadline.signal.aborted) discard(result)
-        return result
-      })
-    response = await deadline.wait(pending)
+    response = await deadline.wait(
+      transport.send({ origin, target, method: 'POST', headers, body, signal: deadline.signal }),
+      discard,
+    )
   } catch {
     deadline.check()
     throw new ConnectionError(operation)
@@ -125,7 +132,7 @@ function sandboxKey(bytes: Buffer, config: Required<V2Credentials>) {
 }
 
 /**
- * 普通商户付款码仿真验收。先 open 取钥，只在内存中保留沙箱密钥。
+ * 普通商户付款码仿真验收。先调用 getSignKey 取钥，只在内存中保留沙箱密钥。
  * 仿真数据独立，不提供统一下单、通知或生产地址切换。
  * @see https://pay.weixin.qq.com/doc/v2/merchant/4011984810.md
  */
@@ -146,12 +153,18 @@ export class V2SandboxClient {
     this.#negativeTest = negativeTest
   }
 
-  /** 用 APIv2 密钥签名取钥请求。缺少仿真密钥时拒绝创建实例。 */
-  static open(
-    config: V2SandboxOptions,
-    options: V2RequestOptions = {},
-  ): APIPromise<V2SandboxClient> {
-    return new APIPromise(V2SandboxClient.#open(config, options))
+  static readonly xdc = {
+    apiV2GetSignKey: {
+      sign: {
+        /** 用 APIv2 密钥签名取钥请求。缺少仿真密钥时拒绝创建实例。 */
+        getSignKey(
+          config: V2SandboxOptions,
+          options: V2RequestOptions = {},
+        ): APIPromise<V2SandboxClient> {
+          return new APIPromise(V2SandboxClient.#open(config, options))
+        },
+      },
+    },
   }
 
   static async #open(config: V2SandboxOptions, options: V2RequestOptions) {
@@ -168,21 +181,21 @@ export class V2SandboxClient {
       ])
     )
       throw new ConfigurationError(opening, 'options', 'unknown_field')
-    const secret = credentials(config)
+    const secret = credentials(config, opening)
     const { negativeTest } = config
     if (
       negativeTest !== undefined &&
       (typeof negativeTest !== 'string' || !Object.hasOwn(negativeTests, negativeTest))
     )
       throw new ConfigurationError(opening, 'negativeTest')
-    const transports = v2Transports(config)
+    const transports = v2Transports(config, opening)
     const { timeout, signal } = requestOptions(opening, options, { timeout: 10000 })
     const deadline = new Deadline(opening, timeout, signal)
     try {
       deadline.check()
       const fields = { mch_id: secret.mchId, nonce_str: systemSources.nonce() }
       const body = encodeXml({ ...fields, sign: sign(fields, secret.apiV2Key, 'MD5') })
-      const bytes = await exchange('open', transports.ordinary, body, deadline)
+      const bytes = await exchange(signKey, transports.ordinary, body, deadline)
       const apiV2Key = sandboxKey(bytes, secret)
       const data = new V2SandboxClient(
         authorization,
@@ -196,12 +209,22 @@ export class V2SandboxClient {
     }
   }
 
-  /** 仿真付款码支付。失败或超时时只按原单号查询。 */
-  readonly micropay = this.#method('micropay')
-  /** 在同一仿真环境查询原付款码订单。 */
-  readonly get = this.#method('get')
-  /** 仅在仿真订单状态未明且符合撤销条件时调用，需双向证书。 */
-  readonly reverse = this.#method('reverse')
+  readonly xdc = {
+    apiV2Sandbox: {
+      pay: {
+        /** 仿真付款码支付。失败或超时时只按原单号查询。 */
+        microPay: this.#method('xdc.apiV2Sandbox.pay.microPay'),
+        /** 在同一仿真环境查询原付款码订单。 */
+        orderQuery: this.#method('xdc.apiV2Sandbox.pay.orderQuery'),
+      },
+      secapi: {
+        pay: {
+          /** 仅在仿真订单状态未明且符合撤销条件时调用，需双向证书。 */
+          reverse: this.#method('xdc.apiV2Sandbox.secapi.pay.reverse'),
+        },
+      },
+    },
+  }
 
   #method<A extends Action>(route: A) {
     return (params: Input<A>, options: V2RequestOptions = {}): APIPromise<V2SandboxResult<A>> =>
@@ -218,14 +241,22 @@ export class V2SandboxClient {
     const deadline = new Deadline(operation, timeout, signal)
     try {
       deadline.check()
-      const name = `transactions.${route}` as const
-      const fields = validateParams(name, params, this.#config.mchId)
+      const name = operations[route]
+      const fields = validateParams(name, params, this.#config.mchId, operation)
       if (fields.sub_mch_id !== undefined) throw new RequestValidationError(operation, 'sub_mch_id')
       const transport = routes[route].cert ? this.#transports.certified : this.#transports.ordinary
       if (!transport) throw new ConfigurationError(operation, 'certificate')
-      const request = prepare(name, fields, this.#config)
+      const request = prepare(name, fields, this.#config, undefined, operation)
       const raw = await exchange(route, transport, request.body, deadline, this.#negativeTest)
-      const result = await decodeV2(name, raw, fields, this.#config.apiV2Key, request.algorithm)
+      const result = await decodeV2(
+        name,
+        raw,
+        fields,
+        this.#config.apiV2Key,
+        request.algorithm,
+        null,
+        operation,
+      )
       deadline.check()
       if (
         'sandbox_signkey' in result ||

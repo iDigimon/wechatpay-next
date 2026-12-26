@@ -41,7 +41,7 @@ export async function submitOrCheckEcommerceSharing(
   let orderId: string | undefined
   if (reserve) {
     // 余额是快照。首次发送先预检，再由本地事务复核额度并争取唯一提交权。
-    const { unsplit_amount } = await sharing.remaining({ transaction_id })
+    const { unsplit_amount } = await sharing.amounts({ transaction_id })
     if (!unsplit_amount || amount > unsplit_amount) throw new Error('待分余额不足，请核对台账')
     if (
       await reserve({
@@ -52,7 +52,7 @@ export async function submitOrCheckEcommerceSharing(
       })
     ) {
       try {
-        const accepted = split ? await sharing.create(request) : await sharing.unfreeze(request)
+        const accepted = split ? await sharing.create(request) : await sharing.finishOrder(request)
         orderId = accepted.order_id
       } catch (error) {
         if (!(error instanceof ConnectionError || error instanceof TimeoutError)) throw error

@@ -477,6 +477,11 @@ test('支付通知的优惠券名称可以省略，券 ID 仍然必填', async (
   }
   await assert.rejects(send({ amount: 3 }), { code: 'RESOURCE' })
   await assert.rejects(send({ ...coupon, currency: 'USD' }), { code: 'RESOURCE' })
+  await assert.rejects(send({ ...coupon, amount: 4 }), { code: 'RESOURCE' })
+  await assert.rejects(send({ ...coupon, merchant_contribute: 4 }), { code: 'RESOURCE' })
+  await assert.rejects(send({ ...coupon, merchant_contribute: 2, other_contribute: 1 }), {
+    code: 'RESOURCE',
+  })
 })
 
 test('通知明文按原 JSON 校验金额和标识，拒绝舍入，保留扩展值', async () => {

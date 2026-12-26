@@ -19,6 +19,7 @@ import { protectFields } from '../resources/security.js'
 import { InvoiceDownloader } from '../resources/invoice-download.js'
 import { BillDownloader } from '../resources/bill-download.js'
 import { validate } from '../resources/validate.js'
+import { validPathSegment } from '../resources/formats.js'
 import { RequestsTransport, type Transport } from '../transport/requests.js'
 import { connectionFailure } from '../transport/failure.js'
 import { decode, discard } from '../transport/decode.js'
@@ -139,8 +140,8 @@ function prepare(name: keyof RequestMap, input: unknown, merchant: Merchant, dea
     const value = source ? merchant[source] : rest[key]
     delete rest[key]
     if (key === 'applyment_id' && typeof value === 'number') return String(value)
-    if (typeof value !== 'string' || !value || value === '.' || value === '..')
-      throw new RequestValidationError(op.id, 'path')
+    if (typeof value !== 'string' || !validPathSegment(value))
+      throw new RequestValidationError(op.id, key)
     return encodeURIComponent(value)
   })
   for (const [dest, from] of Object.entries(op.inject)) {
@@ -327,12 +328,7 @@ export class Executor {
         signal: deadline.signal,
         ...(body ? { body } : {}),
       })
-      const response = await deadline.wait(
-        work.then((res) => {
-          if (deadline.signal.aborted) discard(res)
-          return res
-        }),
-      )
+      const response = await deadline.wait(work, discard)
       status = response.status
       const result = await decode(
         op,

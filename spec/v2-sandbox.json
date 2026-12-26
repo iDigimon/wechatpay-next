@@ -5,19 +5,19 @@
   "method": "POST",
   "retry": false,
   "routes": {
-    "open": {
+    "xdc.apiV2GetSignKey.sign.getSignKey": {
       "path": "/xdc/apiv2getsignkey/sign/getsignkey",
       "cert": false
     },
-    "micropay": {
+    "xdc.apiV2Sandbox.pay.microPay": {
       "path": "/xdc/apiv2sandbox/pay/micropay",
       "cert": false
     },
-    "get": {
+    "xdc.apiV2Sandbox.pay.orderQuery": {
       "path": "/xdc/apiv2sandbox/pay/orderquery",
       "cert": false
     },
-    "reverse": {
+    "xdc.apiV2Sandbox.secapi.pay.reverse": {
       "path": "/xdc/apiv2sandbox/secapi/pay/reverse",
       "cert": true
     }

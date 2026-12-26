@@ -22,12 +22,22 @@ void direct.marketing.productCoupons
 // @ts-expect-error 直连不能管理投放计划
 void direct.marketing.deliveryPlans
 const sub = { sub_mchid: '100' }
-goldPlan.change({ ...sub, operation_type: 'OPEN', operation_pay_scene: 'JSAPI_AND_MINIPROGRAM' })
-goldPlan.openAds({ ...sub, advertising_industry_filters: ['POTOGRAPHY', 'BUSSINESS', 'INDUSTY'] })
+goldPlan.changeGoldPlanStatus({
+  ...sub,
+  operation_type: 'OPEN',
+  operation_pay_scene: 'JSAPI_AND_MINIPROGRAM',
+})
+goldPlan.openAdvertisingShow({
+  ...sub,
+  advertising_industry_filters: ['POTOGRAPHY', 'BUSSINESS', 'INDUSTY'],
+})
+goldPlan.closeAdvertisingShow(sub) satisfies APIPromise<void>
+goldPlan.setAdvertisingIndustryFilter({ ...sub, advertising_industry_filters: ['POTOGRAPHY'] })
+goldPlan.changeCustomPageStatus({ ...sub, operation_type: 'OPEN' })
 // @ts-expect-error 官方枚举保留原拼写
-goldPlan.setIndustryFilters({ ...sub, advertising_industry_filters: ['PHOTOGRAPHY'] })
+goldPlan.setAdvertisingIndustryFilter({ ...sub, advertising_industry_filters: ['PHOTOGRAPHY'] })
 // @ts-expect-error 小票无支付场景参数
-goldPlan.changeReceipt({ ...sub, operation_type: 'OPEN', operation_pay_scene: 'JSAPI' })
+goldPlan.changeCustomPageStatus({ ...sub, operation_type: 'OPEN', operation_pay_scene: 'JSAPI' })
 const key = { brand_id: '100', product_coupon_id: '101' }
 const common = { ...key, out_request_no: 'test_001' }
 plans.create({ ...common, stock_id: 's1', reuse_coupon_config: true })
@@ -76,12 +86,10 @@ else plan.stock_id satisfies string
 
 coupons.get(key) satisfies APIPromise<ProductCoupon>
 coupons.callbacks.get({})
-coupons.media.upload({ filename: 'brand.jpg', file: new Uint8Array(4) }).then((r) => r.image_url)
-
-coupons.media
-  .upload({ filename: 'brand.jpg', file: new Uint8Array(4) })
-  // @ts-expect-error 商品券专用上传返回 image_url
-  .then((r) => r.media_url satisfies string)
+const uploaded = await coupons.media.uploadImage({ filename: 'brand.jpg', file: new Uint8Array(4) })
+uploaded.image_url satisfies string
+// @ts-expect-error 商品券专用上传返回 image_url
+uploaded.media_url satisfies string
 // @ts-expect-error 至少指定一项变更
 coupons.update(common)
 const display_info = { name: '新品体验券', background_url: 'https://wxpaylogo.qpic.cn/test.png' }

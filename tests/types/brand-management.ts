@@ -6,6 +6,7 @@ import type {
   BrandAuthority,
   BrandCardCustomerService,
   BrandCardLink,
+  BrandCardLinkCanceled,
   BrandCardLinkCreated,
   BrandCardPreview,
   BrandStore,
@@ -43,7 +44,7 @@ applications.create({
 }) satisfies APIPromise<BrandApplicationReceipt>
 applications.get({ business_code }) satisfies APIPromise<BrandApplication>
 applications.get({ applyment_id }) satisfies APIPromise<BrandApplication>
-applications.cancel({ business_code }) satisfies APIPromise<BrandApplicationReceipt>
+applications.cancelApplyment({ business_code }) satisfies APIPromise<BrandApplicationReceipt>
 // @ts-expect-error 品牌入驻只在服务商入口
 void merchant.brand.applications
 // @ts-expect-error 必须传入超管与主体，或复用有收单关系的子商户
@@ -63,7 +64,7 @@ void noExpiry
 // @ts-expect-error 业务申请编号和申请单号二选一
 applications.get({ business_code, applyment_id })
 // @ts-expect-error 品牌申请单号是数字字符串
-applications.cancel({ applyment_id: 12345 })
+applications.cancelApplyment({ applyment_id: 12345 })
 
 const phone = {
   customer_service_type: 'SERVICE_PHONE',
@@ -74,7 +75,7 @@ cards.create({
   brand_customer_service: phone,
   service_list: [],
 }) satisfies APIPromise<BrandCardPreview>
-cards.preview({ brand_id, applyment_id }) satisfies APIPromise<BrandCardPreview>
+cards.previewUrl({ brand_id, applyment_id }) satisfies APIPromise<BrandCardPreview>
 cards
   .publish({
     ...account,
@@ -84,7 +85,7 @@ cards
   .then((row) => {
     if (row.publish_type === 'SCHEDULED_PUBLISH') row.scheduled_publish_time satisfies string
   })
-cards.cancel(account).then((row) => row.applyment_state satisfies 'CANCELED')
+cards.cancelApplyment(account).then((row) => row.applyment_state satisfies 'CANCELED')
 // @ts-expect-error 自建小程序客服必须有小程序标识和路径
 const wrongCustomerService: BrandCardCustomerService = {
   customer_service_type: 'CUSTOMIZE_MP',
@@ -102,7 +103,7 @@ cards.publish({
 // @ts-expect-error 名片查询须指定业务编号或申请单号
 cards.get({ brand_id })
 // @ts-expect-error 名片申请不能同时提供业务编号和申请单号
-cards.cancel({ ...account, applyment_id })
+cards.cancelApplyment({ ...account, applyment_id })
 cards.links.create({
   ...account,
   payment_scene: 'MINI_PROGRAM',
@@ -110,13 +111,14 @@ cards.links.create({
   card_link_mchid: '123',
 }) satisfies APIPromise<BrandCardLinkCreated>
 cards.links.get(account) satisfies APIPromise<BrandCardLink>
-cards.links.unbind({ brand_id, payment_scene: 'PAYMENT_CODE', card_link_mchid: '123' })
+cards.links.cancelApplyment(account) satisfies APIPromise<BrandCardLinkCanceled>
+cards.links.unbindCardLink({ brand_id, payment_scene: 'PAYMENT_CODE', card_link_mchid: '123' })
 // @ts-expect-error 支付分场景必须指定服务 ID
 cards.links.create({ ...account, payment_scene: 'PAYMENT_SCORE' })
 // @ts-expect-error APP 场景不允许指定商户号
-cards.links.unbind({ brand_id, payment_scene: 'APP', appid: 'wx1', card_link_mchid: '123' })
+cards.links.unbindCardLink({ brand_id, payment_scene: 'APP', appid: 'wx1', card_link_mchid: '123' })
 // @ts-expect-error 付款码场景不能使用 AppID 解除连接
-cards.links.unbind({ brand_id, payment_scene: 'PAYMENT_CODE', appid: 'wx1' })
+cards.links.unbindCardLink({ brand_id, payment_scene: 'PAYMENT_CODE', appid: 'wx1' })
 
 stores.create({ brand_id, store_address: location }) satisfies APIPromise<BrandStore>
 stores.get(store) satisfies APIPromise<BrandStore>

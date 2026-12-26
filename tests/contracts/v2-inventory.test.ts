@@ -48,7 +48,8 @@ test('V2 普通商户 API 列表 102 页逐一归属，重复接口保留各渠�
   const operations = new Set(outgoing.map((r) => r.name))
   assert.equal(operations.size, 36)
   for (const [name, route] of Object.entries(v2Routes)) {
-    if (name.startsWith('work.') || name === 'face.getAuthInfo') continue
+    // 企业微信和刷脸支付的独立文档不在普通商户目录中。
+    if (route.doc.startsWith('90') || route.doc === 'face') continue
     assert.ok(
       outgoing.some((r) => r.name === name && r.docs.includes(route.doc)),
       name,
@@ -56,14 +57,14 @@ test('V2 普通商户 API 列表 102 页逐一归属，重复接口保留各渠�
   }
   assert.deepEqual(
     outgoing
-      .filter((r) => r.name === 'transactions.prepay')
+      .filter((r) => r.name === 'pay.unifiedOrder')
       .map((r) => r.scenario)
       .sort(),
     ['app', 'h5', 'jsapi', 'miniapp', 'native'],
   )
   assert.deepEqual(
     outgoing
-      .filter((r) => r.name === 'reports.submit')
+      .filter((r) => r.name === 'payitil.report')
       .map((r) => r.scenario)
       .sort(),
     ['batch', 'single'],
@@ -73,7 +74,7 @@ test('V2 普通商户 API 列表 102 页逐一归属，重复接口保留各渠�
 const store_info = { id: '1', name: '店铺', area_code: '440305', address: '商圈' }
 function paramsFor(name: V2Operation, scenario?: string) {
   const params = examples[name][2]
-  if (name === 'reports.submit' && scenario === 'single')
+  if (name === 'payitil.report' && scenario === 'single')
     return {
       interface_url: 'https://api.mch.weixin.qq.com/pay/micropay',
       user_ip: '127.0.0.1',
@@ -82,8 +83,8 @@ function paramsFor(name: V2Operation, scenario?: string) {
       return_msg: 'OK',
       result_code: 'SUCCESS',
     }
-  if (name === 'transactions.micropay') return { ...params, scene_info: { store_info } }
-  if (name === 'transactions.prepay') {
+  if (name === 'pay.microPay') return { ...params, scene_info: { store_info } }
+  if (name === 'pay.unifiedOrder') {
     const order = {
       ...purchase,
       notify_url: 'https://merchant.example/pay',
@@ -106,7 +107,7 @@ function paramsFor(name: V2Operation, scenario?: string) {
         return { ...order, trade_type: 'JSAPI', openid: 'user' }
     }
   }
-  if (name === 'profitSharing.receivers.add')
+  if (name === 'pay.profitSharingAddReceiver')
     return {
       receiver: {
         type: 'MERCHANT_ID',
@@ -116,7 +117,7 @@ function paramsFor(name: V2Operation, scenario?: string) {
         custom_relation: '合作商',
       },
     }
-  if (name === 'profitSharing.create' || name === 'profitSharing.createMulti')
+  if (name === 'secapi.pay.profitSharing' || name === 'secapi.pay.multiProfitSharing')
     return {
       ...params,
       receivers: [
@@ -138,10 +139,10 @@ test('V2 各页请求字段均由客户端注入、加密或在对应场景允�
     assert.equal(v2Routes[name].path, row.path)
     const params = paramsFor(name, row.scenario)
     const keys = new BankTransferKeys()
-    const public_key = examples['bankTransfers.getPublicKey'][3]
-    if (name === 'bankTransfers.create') keys.remember(public_key)
+    const public_key = examples['risk.getPublicKey'][3]
+    if (name === 'mmpaysptrans.payBank') keys.remember(public_key)
     const data =
-      name === 'bankTransfers.create'
+      name === 'mmpaysptrans.payBank'
         ? keys.prepare({ ...params, public_key })
         : validateParams(name, params, config.mchId)
     const { fields } = prepare(name, data, { ...config, signType: 'MD5' })

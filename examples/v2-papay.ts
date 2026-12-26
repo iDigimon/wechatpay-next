@@ -19,13 +19,13 @@ type Binding = {
  */
 export class ExamplePapayCharge {
   readonly #binding: Binding
-  readonly #order: V2Params<'papay.apply'>
+  readonly #order: V2Params<'pay.papPayApply'>
   #revoked = false
   #pending = false
 
   constructor(
     binding: Binding,
-    order: V2Params<'papay.apply'>,
+    order: V2Params<'pay.papPayApply'>,
     private readonly mode: 'automatic' | ExamplePapayCycle,
   ) {
     if (binding.contract_id !== order.contract_id) throw new Error('扣款协议不匹配')
@@ -44,10 +44,10 @@ export class ExamplePapayCharge {
   }
 
   /** 返回成功只代表受理。即使请求超时，也保留原单，交给 recover 补查。 */
-  async submit(pay: PayV2Client, now = () => new Date()) {
+  async submit(client: PayV2Client, now = () => new Date()) {
     this.#check()
     const { contract_id } = this.#order
-    const current = await pay.papay.get({ contract_id })
+    const current = await client.papay.queryContract({ contract_id })
     if (
       current.contract_state !== '0' ||
       Object.entries(this.#binding).some(([key, value]) => current[key] !== value)
@@ -67,14 +67,14 @@ export class ExamplePapayCharge {
         now(),
       )
     this.#pending = true
-    return pay.papay.apply(this.#order)
+    return client.pay.papPayApply(this.#order)
   }
 
   /** 可用于受理、超时、ORDER_ACCEPTED 或其他结果未知的情况。解约后仍能查原单。 */
-  recover(pay: PayV2Client) {
+  recover(client: PayV2Client) {
     const { appid, mch_id, openid, contract_id } = this.#binding
     const { out_trade_no, total_fee } = this.#order
-    return queryPapayCharge(pay, {
+    return queryPapayCharge(client, {
       appid,
       mch_id,
       openid,

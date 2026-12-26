@@ -48,7 +48,7 @@ test('请求仍是 APIPromise，链式调用和元数据共享同一执行', asy
       },
     },
   })
-  const p = pay.transactions.get(query)
+  const p = pay.transactions(query)
   assert(p instanceof APIPromise)
   const chained = p.then((x) => x.trade_state).finally(() => {})
   assert(!(chained instanceof APIPromise))

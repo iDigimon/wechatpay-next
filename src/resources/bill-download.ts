@@ -34,7 +34,7 @@ import type {
   TransferReceipt,
   FavorFlow,
 } from '../generated/models.js'
-import { discard } from '../transport/body.js'
+import { discard, readChunks } from '../transport/body.js'
 import { connectionFailure } from '../transport/failure.js'
 import type { Transport } from '../transport/requests.js'
 import { billOrigin } from './bill.js'
@@ -102,46 +102,41 @@ function decipherFor(
 
 // 分片为二进制密文，最后 16 字节为 GCM 标签，网络分块可在任意位置断开。
 // 认证、解压和摘要校验全部完成前不交付数据。
-async function* fileBytes(response: Response, d: Deadline, budget: Budget, decipher?: DecipherGCM) {
+async function* fileBytes(
+  response: Response,
+  d: Deadline,
+  budget: Budget,
+  decipher: DecipherGCM | undefined,
+  pipelineSignal?: AbortSignal,
+) {
   const length = response.headers.get('content-length')
   if (
     !response.body ||
     (length !== null && (!/^\d+$/.test(length) || Number(length) > budget.download))
   )
     throw new ResponseValidationError(d.operation)
-  const reader = response.body.getReader()
   let bytes = 0
   let tail: Buffer = Buffer.alloc(0)
-  try {
-    for (;;) {
-      d.check()
-      const chunk = await d.wait(
-        reader.read().catch((error) => {
-          throw connectionFailure(d.operation, error)
-        }),
-      )
-      if (chunk.done) break
-      budget.download -= chunk.value.byteLength
-      if (budget.download < 0) throw new ResponseValidationError(d.operation)
-      bytes += chunk.value.byteLength
-      if (!decipher) {
-        yield Buffer.from(chunk.value)
-        continue
-      }
-      const block = Buffer.concat([tail, chunk.value])
-      const n = Math.max(0, block.length - 16)
-      tail = block.subarray(n)
-      if (n) yield decipher.update(block.subarray(0, n))
+  for await (const chunk of readChunks(d.operation, response, d, pipelineSignal)) {
+    budget.download -= chunk.byteLength
+    if (budget.download < 0) throw new ResponseValidationError(d.operation)
+    bytes += chunk.byteLength
+    if (!decipher) {
+      yield Buffer.from(chunk)
+      continue
     }
-    if (!bytes || (length !== null && Number(length) !== bytes))
-      throw new ResponseValidationError(d.operation)
-    if (decipher) {
-      decipher.setAuthTag(tail)
-      decipher.final()
-    }
-  } finally {
-    void reader.cancel().catch(() => {})
-    reader.releaseLock()
+    const block = Buffer.concat([tail, chunk])
+    const n = Math.max(0, block.length - 16)
+    tail = block.subarray(n)
+    if (n) yield decipher.update(block.subarray(0, n))
+  }
+  // 管道已因下游错误终止，不再用截断或认证错误覆盖原始失败。
+  if (pipelineSignal?.aborted) return
+  if (!bytes || (length !== null && Number(length) !== bytes))
+    throw new ResponseValidationError(d.operation)
+  if (decipher) {
+    decipher.setAuthTag(tail)
+    decipher.final()
   }
 }
 
@@ -170,9 +165,10 @@ async function verifyFile(
         })
     }
   }
-  const source = fileBytes(response, d, budget, decipher)
+  const source = ({ signal }: { signal?: AbortSignal } = {}) =>
+    fileBytes(response, d, budget, decipher, signal)
   if (gzip) await pipeline(source, createGunzip(), write, { signal: d.signal })
-  else await write(source)
+  else await write(source())
   if (!size || hash.digest('hex') !== file.hash_value.toLowerCase())
     throw new ResponseValidationError(d.operation)
   return size
@@ -477,12 +473,7 @@ export class BillDownloader {
     let response: Response | undefined
     try {
       const work = this.#transport.send({ method: 'GET', target, headers, signal: d.signal })
-      response = await d.wait<Response>(
-        work.then((r) => {
-          if (d.signal.aborted) discard(r)
-          return r
-        }),
-      )
+      response = await d.wait(work, discard)
       const rawId = response.headers.get('request-id')
       const id = rawId && /^[\w.-]{1,128}$/.test(rawId) ? rawId : undefined
       if (response.redirected || response.status !== 200)

@@ -65,7 +65,7 @@ for (const partnerType of ['service_provider', 'platform'] as const) {
           },
         },
       })
-      const { modify } = partner.subMerchants.settlement
+      const { modifySettlement } = partner.subMerchants.settlement
       const decrypt = (value: string) =>
         privateDecrypt(
           {
@@ -76,7 +76,7 @@ for (const partnerType of ['service_provider', 'platform'] as const) {
           Buffer.from(value, 'base64'),
         ).toString()
       for (const input of [request, { ...request, account_number: '0'.repeat(32) }]) {
-        const pending = modify(input)
+        const pending = modifySettlement(input)
         assert.deepEqual(await pending, { application_no })
         assert.equal((await pending.withResponse()).response.status, 200)
         const req = sent.at(-1)!
@@ -109,8 +109,8 @@ test('结算账号、其他银行支行二选一、商户号、申请号及查�
       return reply({})
     },
   }
-  const { modify, get, getApplication } = new PartnerClient({ ...config, transport }).subMerchants
-    .settlement
+  const { modifySettlement, get, getApplication } = new PartnerClient({ ...config, transport })
+    .subMerchants.settlement
   for (const patch of [
     { account_number: '62**78' },
     { account_number: '1'.repeat(33) },
@@ -129,7 +129,10 @@ test('结算账号、其他银行支行二选一、商户号、申请号及查�
     { sp_mchid: v.mchId },
     { application_no },
   ])
-    await assert.rejects(modify({ ...request, ...patch } as never), RequestValidationError)
+    await assert.rejects(
+      modifySettlement({ ...request, ...patch } as never),
+      RequestValidationError,
+    )
   for (const bad of [{}, { sub_mchid: '1/2' }, { sub_mchid, account_number_rule: 'FULL' }, query])
     await assert.rejects(get(bad as never), RequestValidationError)
   for (const id of [undefined, '', '.', '..', '1/2', '1\\2', '1'.repeat(65), 1])
@@ -139,7 +142,7 @@ test('结算账号、其他银行支行二选一、商户号、申请号及查�
     )
   for (const partnerType of ['channel', 'payment_institution', 'bank'] as const) {
     const api = new PartnerClient({ ...config, partnerType, transport }).subMerchants.settlement
-    await assert.rejects(api.modify(request), PermissionError)
+    await assert.rejects(api.modifySettlement(request), PermissionError)
     await assert.rejects(api.get({ sub_mchid }), PermissionError)
     await assert.rejects(api.getApplication(query), PermissionError)
   }
@@ -156,10 +159,10 @@ test('区分当前账户验证与修改申请审核，核对掩码和可选归�
       },
     },
   })
-  const { modify, get, getApplication } = partner.subMerchants.settlement
+  const { modifySettlement, get, getApplication } = partner.subMerchants.settlement
   for (const id of ['', '..', '1/2', '1'.repeat(65)]) {
     value = { application_no: id }
-    await assert.rejects(modify(request), ResponseValidationError)
+    await assert.rejects(modifySettlement(request), ResponseValidationError)
   }
   for (const patch of [
     { sub_mchid: '1900000110' },
@@ -211,7 +214,7 @@ test('区分当前账户验证与修改申请审核，核对掩码和可选归�
   await assert.rejects(get({ sub_mchid }), SignatureError)
   value = reply({ code: 'NO_AUTH', message: request.account_name }, 403)
   await assert.rejects(
-    modify(request),
+    modifySettlement(request),
     (e) =>
       e instanceof APIError &&
       e.code === 'NO_AUTH' &&

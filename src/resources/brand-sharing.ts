@@ -113,15 +113,21 @@ export function matchesBrandSharing(
       return false
   }
   if (model !== 'BrandSharingCreated') return true
-  // 受理响应中仅核对已经返回的项目，不能依赖接收方顺序。
+  // 处理中可能只有部分明细。终态必须覆盖全部接收方，顺序及单笔成败不影响匹配。
   const requested = params.receivers as BrandSharingAllocation[]
-  return (data as BrandSharingCreated).receivers.every((row) =>
-    requested.some(
-      (r) =>
-        r.type === row.type &&
-        r.account === row.account &&
-        r.amount === row.amount &&
-        r.description === row.description,
-    ),
-  )
+  const expected = new Map(requested.map((item) => [key(item.type, item.account), item]))
+  const { receivers, status } = data as BrandSharingCreated
+  for (const row of receivers) {
+    const id = key(row.type, row.account)
+    const original = expected.get(id)
+    if (
+      !original ||
+      original.type !== row.type ||
+      original.amount !== row.amount ||
+      original.description !== row.description
+    )
+      return false
+    expected.delete(id)
+  }
+  return status !== 'FINISHED' || expected.size === 0
 }

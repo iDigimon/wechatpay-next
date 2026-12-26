@@ -1,7 +1,7 @@
 import type { PayV2Client, V2ItemDetail, V2StoreInfo, V2Params } from 'wechatpay-next/v2'
 
 type Purchase = Pick<
-  V2Params<'transactions.prepay'>,
+  V2Params<'pay.unifiedOrder'>,
   'out_trade_no' | 'body' | 'total_fee' | 'spbill_create_ip' | 'notify_url'
 >
 
@@ -14,7 +14,7 @@ export async function launchV2Payment<C extends 'jsapi' | 'miniapp'>(
   store: V2StoreInfo,
   detail: V2ItemDetail,
 ) {
-  const { prepay_id } = await client.transactions.prepay({
+  const { prepay_id } = await client.pay.unifiedOrder({
     ...order,
     trade_type: 'JSAPI',
     openid,
@@ -28,7 +28,7 @@ export async function launchV2Payment<C extends 'jsapi' | 'miniapp'>(
 
 /** Native 返回值原样转为二维码。使用缓存时按原下单时间约束两小时有效期。 */
 export async function nativeV2(client: PayV2Client, order: Purchase, product_id: string) {
-  const { code_url } = await client.transactions.prepay({
+  const { code_url } = await client.pay.unifiedOrder({
     ...order,
     trade_type: 'NATIVE',
     product_id,
@@ -38,7 +38,7 @@ export async function nativeV2(client: PayV2Client, order: Purchase, product_id:
 
 /** APP 使用原会话标识和同一客户端，返回微信 OpenSDK 参数。 */
 export async function appV2(client: PayV2Client, order: Purchase) {
-  const { prepay_id } = await client.transactions.prepay({ ...order, trade_type: 'APP' })
+  const { prepay_id } = await client.pay.unifiedOrder({ ...order, trade_type: 'APP' })
   return client.frontend.payment({ channel: 'app', prepay_id })
 }
 
@@ -48,7 +48,7 @@ export async function appV2(client: PayV2Client, order: Purchase) {
  * @see https://pay.weixin.qq.com/doc/v2/merchant/4011936869.md
  */
 export async function h5V2(client: PayV2Client, order: Purchase) {
-  const { mweb_url } = await client.transactions.prepay({
+  const { mweb_url } = await client.pay.unifiedOrder({
     ...order,
     trade_type: 'MWEB',
     scene_info: { h5_info: { type: 'Wap', wap_url: 'https://shop.example', wap_name: '示例店铺' } },

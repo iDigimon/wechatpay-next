@@ -13,7 +13,7 @@ export async function uploadBrandImage(
   )
     throw new Error('不支持的图片类型或大小')
   if (usage === 'application') return (await client.media.upload({ filename, file })).media_id
-  return (await client.marketing.media.upload({ filename, file })).media_url
+  return (await client.marketing.media.imageUpload({ filename, file })).media_url
 }
 
 // 使用已核实的原收款商户号，避免省略 sub_mchid 获取整个服务商的账单。

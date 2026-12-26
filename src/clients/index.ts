@@ -19,7 +19,11 @@ export class WeChatPay {
     this.#merchant = new Merchant(options)
     this.#resources = new Resources(new Executor(options, this.#merchant))
   }
-  /** 查单、关单、Native、JSAPI、APP 和 H5 预支付。 */
+  /** Native、JSAPI、APP 和 H5 下单。 */
+  get transaction() {
+    return this.#resources.transaction
+  }
+  /** 按微信支付订单号或商户订单号查单，也可按商户订单号关单。 */
   get transactions() {
     return this.#resources.transactions
   }
@@ -43,7 +47,11 @@ export class WeChatPay {
   get parking() {
     return this.#resources.parking
   }
-  /** 合单支付下单、查单及整单关单。 */
+  /** Native、JSAPI、APP 和 H5 合单下单。 */
+  get combineTransaction() {
+    return this.#resources.combineTransaction
+  }
+  /** 按合单商户订单号查单，使用 close 关闭未支付合单。 */
   get combineTransactions() {
     return this.#resources.combineTransactions
   }
@@ -143,7 +151,11 @@ export class PartnerClient {
   get banks() {
     return this.#resources.banks
   }
-  /** 代子商户查单、关单、Native、JSAPI、APP 和 H5 预支付。 */
+  /** 代子商户进行 Native、JSAPI、APP 和 H5 下单。 */
+  get transaction() {
+    return this.#resources.transaction
+  }
+  /** 按微信支付订单号或商户订单号查单，也可按商户订单号关单。 */
   get transactions() {
     return this.#resources.transactions
   }
@@ -167,7 +179,11 @@ export class PartnerClient {
   get parking() {
     return this.#resources.parking
   }
-  /** 合单支付下单、查单及整单关单。 */
+  /** Native、JSAPI、APP 和 H5 合单下单。 */
+  get combineTransaction() {
+    return this.#resources.combineTransaction
+  }
+  /** 按合单商户订单号查单，使用 close 关闭未支付合单。 */
   get combineTransactions() {
     return this.#resources.combineTransactions
   }

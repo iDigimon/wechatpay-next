@@ -2,6 +2,9 @@ import assert from 'node:assert/strict'
 
 export const publicName = (operation) => operation.name.replace(/^partner\./, '')
 
+export const isOrderQuery = (name) =>
+  /^(?:ecommerce\.)?(?:transactions|combineTransactions)$/.test(name)
+
 function resourceTrees(operations) {
   const trees = { merchant: {}, partner: {} }
   for (const operation of operations) {
@@ -10,8 +13,9 @@ function resourceTrees(operations) {
       operation.role === 'partner',
       operation.name,
     )
-    const segments = publicName(operation).split('.')
-    const method = segments.pop()
+    const path = publicName(operation)
+    const segments = path.split('.')
+    const method = isOrderQuery(path) ? 'query' : segments.pop()
     let branch = trees[operation.role]
     for (const segment of segments) branch = branch[segment] ??= {}
     const overloads = (branch[method] ??= [])
@@ -105,6 +109,18 @@ import type {RequestOptions} from '../core/operation.js'`,
       } else {
         const child = name.replace(/Resources$/, '') + key[0].toUpperCase() + key.slice(1)
         renderClass(value, child)
+        if (key === 'transactions' || key === 'combineTransactions') {
+          // 查询函数保留全部重载，只公开关单操作作为附加方法。
+          assert(value.query && value.close && Object.keys(value).length === 2, child)
+          api.push(`export type ${child}Resource = ${child}['query'] & Pick<${child}, 'close'>`)
+          body.push(`#${key}?: ${child}Resource
+            get ${key}(): ${child}Resource {
+              if (this.#${key}) return this.#${key}
+              const resource = new ${child}(this.#executor)
+              return this.#${key} = Object.assign(resource.query, {close:resource.close})
+            }`)
+          continue
+        }
         body.push(`#${key}?: ${child}
    get ${key}(): ${child}Resource {return this.#${key}??=new ${child}(this.#executor)}`)
         // 具名接口继承私有成员的类型身份及全部重载，不导出运行时构造函数。

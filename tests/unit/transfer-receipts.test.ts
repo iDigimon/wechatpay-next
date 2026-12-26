@@ -153,7 +153,7 @@ test('下载回单保留签名串，隔离账单与回单凭证，日志和响�
     },
   })
   const { get, download } = pay.transfers.receipts
-  const bill = await pay.bills.trade({ bill_date: '2026-12-24' })
+  const bill = await pay.bills.tradeBill({ bill_date: '2026-12-24' })
   const receipt = await get({ transfer_bill_no })
   await assert.rejects(download(bill as never), RequestValidationError)
   await assert.rejects(pay.bills.download(receipt as never), RequestValidationError)

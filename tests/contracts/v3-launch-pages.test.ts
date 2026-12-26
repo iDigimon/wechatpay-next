@@ -120,7 +120,7 @@ test('调起和展示按渠道核对交付字段，H5 与 Native 复用预支付
     const url = 'https://pay.weixin.qq.com/doc/v3/' + role + '/' + id + '.md'
     const expected = fields.toSorted()
     const check = (actual: object[]) => assert.deepEqual(union(actual), expected, url)
-    if (entry.endsWith('.prepay')) check([route(page, entry)])
+    if (entry.endsWith('.h5') || entry.endsWith('.native')) check([route(page, entry)])
     else if (entry === 'frontend.payment') {
       const frontend: sdk.FrontendResource = clients[role].frontend
       const prepay_id = 'wx_test_prepay'

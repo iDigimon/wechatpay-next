@@ -42,7 +42,7 @@ test('明细 200 可无签名，原查询串参与签名且按明文校验摘要
     },
   })
   const { flows } = client.marketing.favor
-  const flow = await flows.use(stock)
+  const flow = await flows.useFlow(stock)
   assert.deepEqual(flow, info)
   assert.deepEqual(await flows.download(flow), content)
   assert.deepEqual(sent, ['/v3/marketing/favor/stocks/80901/use-flow', target])
@@ -55,7 +55,7 @@ test('明细 200 可无签名，原查询串参与签名且按明文校验摘要
 })
 test('有任何平台签名头必须完整验签，明细申请非 200 和非法下载地址不能获得下载凭证', async () => {
   let response: Response
-  const { refund } = new PartnerClient({
+  const { refundFlow } = new PartnerClient({
     ...config,
     partnerType: 'bank',
     transport: {
@@ -66,15 +66,15 @@ test('有任何平台签名头必须完整验签，明细申请非 200 和非法
   }).marketing.favor.flows
   for (const header of ['Serial', 'Nonce', 'Timestamp', 'Signature', 'Signature-Type']) {
     response = Response.json(info, { headers: { ['Wechatpay-' + header]: 'x' } })
-    await assert.rejects(refund(stock), SignatureError)
+    await assert.rejects(refundFlow(stock), SignatureError)
   }
   response = reply(info)
   response.headers.set('Wechatpay-Signature', 'x')
-  await assert.rejects(refund(stock), SignatureError)
+  await assert.rejects(refundFlow(stock), SignatureError)
   response = Response.json(info, { status: 201 })
-  await assert.rejects(refund(stock), SignatureError)
+  await assert.rejects(refundFlow(stock), SignatureError)
   response = Response.json(info, { status: 404 })
-  await assert.rejects(refund(stock), HTTPError)
+  await assert.rejects(refundFlow(stock), HTTPError)
   for (const bad of [
     { hash_type: 'MD5' },
     { hash_value: 'a'.repeat(39) },
@@ -91,7 +91,7 @@ test('有任何平台签名头必须完整验签，明细申请非 200 和非法
     ].map((url) => ({ url })),
   ]) {
     response = Response.json({ ...info, ...bad })
-    await assert.rejects(refund(stock), ResponseValidationError)
+    await assert.rejects(refundFlow(stock), ResponseValidationError)
   }
 })
 test('授权只随当前客户端的原始结果使用，不能复制、修改、串到账单或伪造链接', async () => {
@@ -107,7 +107,7 @@ test('授权只随当前客户端的原始结果使用，不能复制、修改�
   }
   const client = new WeChatPay(options)
   const { flows } = client.marketing.favor
-  const flow = await flows.refund(stock)
+  const flow = await flows.refundFlow(stock)
   await assert.rejects(flows.download({ ...flow }), RequestValidationError)
   await assert.rejects(
     new WeChatPay(options).marketing.favor.flows.download(flow),
@@ -137,7 +137,7 @@ test('申请时间或已验签的平台时间起算 30 秒，读取不会续期'
         { ...fixed, now: () => now },
       ),
     ).marketing.favor
-    const flow = await flows.use(stock)
+    const flow = await flows.useFlow(stock)
     now += signed ? 24 : 29
     assert.deepEqual(await flows.download(flow), content)
     now++
@@ -165,7 +165,7 @@ test('文件下载不跟随重定向、不重试，长度、摘要或上限校�
     },
   })
   const { flows } = client.marketing.favor
-  const data = await flows.refund(stock)
+  const data = await flows.refundFlow(stock)
   download = () => new Response(null, { status: 302, headers: { location: 'https://example.com' } })
   await assert.rejects(flows.download(data), HTTPError)
   download = () => new Response(null, { status: 503 })

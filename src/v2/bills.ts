@@ -47,7 +47,9 @@ export async function decodeBill(
       throw new Error()
     return bytes
   } catch {
-    throw new ResponseValidationError('v2.bills.' + kind)
+    throw new ResponseValidationError(
+      kind === 'trade' ? 'v2.pay.downloadBill' : 'v2.pay.downloadFundFlow',
+    )
   }
 }
 
@@ -200,6 +202,8 @@ export async function validateV2Bill(
     if (!(await consistent(kind, plain, signal))) throw new Error()
   } catch {
     if (signal?.aborted) throw new AbortError(operation)
-    throw new ResponseValidationError('v2.bills.' + kind)
+    throw new ResponseValidationError(
+      kind === 'trade' ? 'v2.pay.downloadBill' : 'v2.pay.downloadFundFlow',
+    )
   }
 }

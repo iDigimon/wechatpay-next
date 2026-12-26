@@ -2,13 +2,13 @@ import type {
   APIPromise,
   AppPrepayResponse,
   CombineTransaction,
-  CombineTransactionsResource,
+  CombineTransactionResource,
   H5PrepayResponse,
   JsapiPrepayResponse,
   NativePrepayResponse,
   PartnerClient,
   PartnerCombineTransaction,
-  PartnerCombineTransactionsResource,
+  PartnerCombineTransactionResource,
   WeChatPay,
 } from 'wechatpay-next'
 import type {
@@ -20,8 +20,8 @@ import type {
 
 declare const merchant: WeChatPay
 declare const partner: PartnerClient
-const direct: CombineTransactionsResource = merchant.combineTransactions
-const service: PartnerCombineTransactionsResource = partner.combineTransactions
+const direct: CombineTransactionResource = merchant.combineTransaction
+const service: PartnerCombineTransactionResource = partner.combineTransaction
 
 const query = { combine_out_trade_no: 'C123456' }
 const base = { ...query, notify_url: 'https://merchant.example/combine' }
@@ -36,32 +36,28 @@ const child = { ...item, sub_mchid: '1900000109', sub_appid: 'wxChild' }
 const params = { ...base, sub_orders: [order, { ...order, out_trade_no: 'ORDER02' }] }
 const other = { ...base, sub_orders: [child] }
 const scene_info = { device_id: 'device', payer_client_ip: '127.0.0.1' }
-const app: APIPromise<AppPrepayResponse>[] = [direct.app.prepay(params), service.app.prepay(other)]
-const h5: APIPromise<H5PrepayResponse>[] = [
-  direct.h5.prepay({ ...params, scene_info }),
-  service.h5.prepay(other),
-]
-const native: APIPromise<NativePrepayResponse>[] = [
-  direct.native.prepay(params),
-  service.native.prepay(other),
-]
+const app: APIPromise<AppPrepayResponse>[] = [direct.app(params), service.app(other)]
+const h5: APIPromise<H5PrepayResponse>[] = [direct.h5({ ...params, scene_info }), service.h5(other)]
+const native: APIPromise<NativePrepayResponse>[] = [direct.native(params), service.native(other)]
 const jsapi: APIPromise<JsapiPrepayResponse>[] = [
-  direct.jsapi.prepay({ ...params, combine_payer_info: { openid: 'test' } }),
-  service.jsapi.prepay({
+  direct.jsapi({ ...params, combine_payer_info: { openid: 'test' } }),
+  service.jsapi({
     ...query,
     sub_orders: [child],
     combine_payer_info: { sub_openid: 'test' },
   }),
-  service.jsapi.prepay({ ...other, combine_payer_info: { openid: 'test' } }),
+  service.jsapi({ ...other, combine_payer_info: { openid: 'test' } }),
 ]
-const lookup: APIPromise<CombineTransaction> = direct.get(query)
-const partnerLookup: APIPromise<PartnerCombineTransaction> = service.get(query, { maxRetries: 1 })
+const lookup: APIPromise<CombineTransaction> = merchant.combineTransactions(query)
+const partnerLookup: APIPromise<PartnerCombineTransaction> = partner.combineTransactions(query, {
+  maxRetries: 1,
+})
 const close: APIPromise<void>[] = [
-  direct.close({
+  merchant.combineTransactions.close({
     ...query,
     sub_orders: params.sub_orders.map(({ mchid, out_trade_no }) => ({ mchid, out_trade_no })),
   }),
-  service.close({
+  partner.combineTransactions.close({
     ...query,
     sub_orders: [{ sub_mchid: child.sub_mchid, out_trade_no: child.out_trade_no }],
   }),
@@ -69,21 +65,23 @@ const close: APIPromise<void>[] = [
 void [app, h5, native, jsapi, lookup, partnerLookup, close]
 
 // @ts-expect-error 服务商商品单必须提供特约商户号。
-service.app.prepay(params)
+service.app(params)
 // @ts-expect-error 直连商品单必须提供商品单所属的商户号。
-direct.native.prepay(other)
+direct.native(other)
 // @ts-expect-error 服务商商品单的 mchid 由签名配置注入。
-service.native.prepay({ ...base, sub_orders: [{ ...child, mchid: '1900000001' }] })
+service.native({ ...base, sub_orders: [{ ...child, mchid: '1900000001' }] })
 // @ts-expect-error H5 场景信息需包含设备号。
-direct.h5.prepay({ ...params, scene_info: { payer_client_ip: '127.0.0.1' } })
+direct.h5({ ...params, scene_info: { payer_client_ip: '127.0.0.1' } })
 // @ts-expect-error 服务商订单的两种用户标识互斥。
-service.jsapi.prepay({ ...other, combine_payer_info: { openid: 'test', sub_openid: 'child' } })
+service.jsapi({ ...other, combine_payer_info: { openid: 'test', sub_openid: 'child' } })
 // @ts-expect-error 直连合单 JSAPI 需要合单发起方的用户标识。
-direct.jsapi.prepay({ ...params, combine_payer_info: { sub_openid: 'child' } })
+direct.jsapi({ ...params, combine_payer_info: { sub_openid: 'child' } })
 // @ts-expect-error 合单关单需指定全部商品单。
-service.close(query)
+partner.combineTransactions.close(query)
 // @ts-expect-error 只能使用合单号查单。
-direct.get({ transaction_id: '42' })
+merchant.combineTransactions({ transaction_id: '42' })
+// @ts-expect-error 合单查单直接调用 combineTransactions，不提供 get。
+void partner.combineTransactions.get
 
 declare const notifications: Notifications
 const raw = { headers: {}, rawBody: new Uint8Array() }

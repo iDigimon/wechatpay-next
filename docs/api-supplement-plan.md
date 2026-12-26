@@ -143,7 +143,7 @@
 - [小程序红包简介](https://pay.weixin.qq.com/doc/v2/merchant/4011937411.md)更新于 2026-06-18，优先采用存量限制，早期[配置指引](https://pay.weixin.qq.com/doc/v2/merchant/4011937419.md)仅用于核对权限、场景和证书。发放、领取及查询三页均为 2025-06-20。[银行卡付款简介](https://pay.weixin.qq.com/doc/v2/merchant/4011939805.md)更新于 2025-09-01，要求新资金流账户、对私储蓄卡。取钥、付款、查单与编号表为 2024-11-13。均限已开通的直连商户。
 - [四条新增固定路由](api-supplement-inventory.md#d1)与[共用查询](https://pay.weixin.qq.com/doc/v2/merchant/4011937431.md)均使用 POST XML、商户双向 TLS 和 APIv2 密钥。仅 `/risk/getpublickey` 使用 `fraud.mch.weixin.qq.com`，其他请求使用 `api.mch.weixin.qq.com`。不跟随重定向，不降级。HTTP 200 仍须核对 `return_code`、`result_code`、商户与原单。专页未要求响应签名，有签名则先验签。两种产品均按原单查询，无新增 HTTP 通知。
 - [发放](https://pay.weixin.qq.com/doc/v2/merchant/4011937425.md)固定单人和小程序通知方式，单号按商户号、有效日期与十位流水构造。只用同一客户端收到的原响应生成[领取参数](https://pay.weixin.qq.com/doc/v2/merchant/4011937428.md)。按正文步骤将 `package` 编码一次后签名，排除 `signType`，用小写 MD5，字段表的示例长度与算法不符。领取需真机扫码，发放后未领取通常 24 小时退款。客户端从收到响应起限制调起签名 24 小时，实际以查单为准。
-- 发放返回 `PROCESSING` 时 20 分钟后查。共用 `redPackets.get` 按原 `mch_billno` 查近 30 天订单，发送 `appid` 和 `bill_type=MCHT`。核对六种状态、金额、领取人明细与退款额。缺失领取参数且确认为 `SENDING` 时仅按[常见问题](https://pay.weixin.qq.com/doc/v2/merchant/4016183927.md)以原单原参处理。查无记录隔几分钟再查，禁止直接换号。
+- 发放返回 `PROCESSING` 时 20 分钟后查。共用 `mmpaymkttransfers.getHbInfo` 按原 `mch_billno` 查近 30 天订单，发送 `appid` 和 `bill_type=MCHT`。核对六种状态、金额、领取人明细与退款额。缺失领取参数且确认为 `SENDING` 时仅按[常见问题](https://pay.weixin.qq.com/doc/v2/merchant/4016183927.md)以原单原参处理。查无记录隔几分钟再查，禁止直接换号。
 - [取钥](https://pay.weixin.qq.com/doc/v2/merchant/4011941097.md)按字段表传 `sign_type`，可选 MD5 或 HMAC-SHA256，不传示例中的付款单号。返回信息须有字段，内容可空。取钥和查款按字段说明传 31 位随机串。其余四个请求固定 MD5。[付款](https://pay.weixin.qq.com/doc/v2/merchant/4011939840.md)只接受同一客户端取回的原始公钥响应。分别加密卡号、姓名，再对外发字段签名。产品简介称 17 家银行，[编号表](https://pay.weixin.qq.com/doc/v2/merchant/4011941281.md)列 46 家。按表校验编号，以商户权限核实可用范围。手续费以回包为准，样例允许 0。
 - 受理后按原 `partner_trade_no` [查款](https://pay.weixin.qq.com/doc/v2/merchant/4011941066.md)。校验金额、卡号和姓名摘要、已知的付款流水与手续费。保留签名原值，中文样例“处理中”与 `PROCESSING` 均只进入待查，未知值拒收。`SUCCESS` 后仍可能 `BANK_FAIL`，核实本金和手续费退回。`FAILED` 须确认后另行审批。超时、未知错误、`SYSTEMERROR` 或 `ORDERNOTEXIST` 均保留原单，付款、查单串行。允许重试时限定 2 个自然日内原单原参、间隔至少 1 秒，SDK 不自动重放。
 - **待联调**　核对存量商户权限、两域证书、风控公钥格式和实际银行名单。查红包文档沿用公众号 AppID 说明，示例取发放小程序的配置值并改用字段 `appid`，待真机复核。另验扫码领取、超时退款及银行退票对账。
@@ -268,7 +268,7 @@
 - 2026-12-26 重读[清单中 11 份正文](api-supplement-inventory.md#b5)。单次分账更新于 2026-02-10，多次分账与动账通知更新于 2026-12-04，查分账更新于 2025-07-04，添加接收方与短链更新于 2024-11-14，其余 5 份更新于 2024-11-13。10 个出站接口均为普通商户 `POST https://api.mch.weixin.qq.com`，成功 HTTP 200 后按 XML 契约验签并核对身份。
 - [添加接收方](https://pay.weixin.qq.com/doc/v2/merchant/4011983255.md)姓名栏标可选，详细说明要求商户全称必传，个人可选。创单时仅个人可选姓名。单次分账不能分给自己。[多次分账](https://pay.weixin.qq.com/doc/v2/merchant/4011983158.md)的用途和请求字段允许给自己，返回表却写作不允许，按请求说明允许。限制每次 1 至 50 个接收方，SDK 拒绝同类型同账号重复。接收方对象和数组按序列化后 UTF-8 分别限 2048、10240 字节。
 - 创建示例中的 JSON 不完整，存在不一致的商户号、数字明细号和 32 位签名。按字段表使用字符串明细号、同一接收账号和 HMAC-SHA256。申请回包要求 `receiver_account`，商户另核对 `receiver_mchid`。查单用 `account`，金额与描述按说明允许一起省略。原始 XML JSON 字符串保留，解析明细另用 `parseV2SharingReceivers`。整单完成仍逐笔核对结果。待分账明细与处理中的回退允许省略完成时间，终态必须有。
-- `profitSharing.get` 和 `getAmounts` 不注入 `appid`。查余额、回退与回退查询只需 `return_code`，平台失败读 `error_code`。回退资金结果另看 `result`，商户接收方须授权，期限 180 天。超时、断连、`SYSTEMERROR` 和处理中的申请只用原单标识补查。所有写请求均不自动重放。
+- `pay.profitSharingQuery` 和 `pay.profitSharingOrderAmountQuery` 不注入 `appid`。查余额、回退与回退查询只需 `return_code`，平台失败读 `error_code`。回退资金结果另看 `result`，商户接收方须授权，期限 180 天。超时、断连、`SYSTEMERROR` 和处理中的申请只用原单标识补查。所有写请求均不自动重放。
 - [Native 短链](https://pay.weixin.qq.com/doc/v2/merchant/4011937195.md)选 MD5 或 HMAC-SHA256，先签原始链接，传输时编码一次。SDK 限微信支付二维码链接，校验其中的应用和商户身份。[动账通知](https://pay.weixin.qq.com/doc/v2/merchant/4011984273.md)复用 V3 直连 `profitsharing` 场景，接收方持有通知密钥。按原单号、账号和金额验证分账与回退，覆盖错场景、篡改、乱序、重复与入账后应答。
 
 **B5 离线验收**　新增 10 组独立请求及响应样例、2 份接入示例，测试从 981 项增至 1057 项，全部通过。源码行覆盖率 99.23%（排除生成目录）。生成、差分、代码规范、类型正反例和构建通过。回环 HTTPS 验证 4 条路由使用商户证书，其余 6 条不发送证书。6 个 Node.js 版本与 4 组 Zod 安装配置全部通过，ESM、CommonJS 各调用本批 10 条路由，另有原 110 次 V3 请求和 18 次通知，已核对归档示例、编辑器提示及下游声明。
@@ -337,7 +337,7 @@
 - 扫描三份索引及其链接正文，按标题层级收集各级“API列表”。收付通旧流程的三个请求写在与“API列表”平级的分组下，已补录[提交注销](https://pay.weixin.qq.com/doc/v3/partner/4012476217.md)、[查询注销](https://pay.weixin.qq.com/doc/v3/partner/4012476223.md)、[注销图片上传](https://pay.weixin.qq.com/doc/v3/partner/4012691710.md)三项，以及开发指引中的[合作伙伴订阅通知](https://pay.weixin.qq.com/doc/v3/partner/4016022266.md)。前三条归入旧流程评估。若只统计“API列表”下的页面，共有 428 条固定路由，其中 398 条未匹配。
 - 922 个页面中，683 页给出固定出站请求，另有 **29 页动态下载、113 页入站回调、97 页调起或参数说明**。后三类按页面统计，含重复场景，逐项随业务批次验收。[公众号纯签约](https://pay.weixin.qq.com/doc/v2/merchant/4011986768.md)由前端打开签名 URL，按调起处理。[H5 纯签约](https://pay.weixin.qq.com/doc/v2/merchant/4011987295.md)需请求获取 `redirect_url`，按出站 GET 处理。
 - V3 普通商户目录有 109 条常规 V3 路由和 1 条独立 x402。V2 目录的 21 条缺口含 20 条 V2 和 1 条 V3 预扣费请求。合作伙伴目录的 284 条中，233 条标注支持普通服务商（其中 35 条也支持平台商户），47 条仅限平台商户，4 条限渠道商或从业机构。普通服务商范围内尚缺 **226** 条。角色来自同路径各页“支持商户”的并集，实际可用权限按产品核实。
-- 现有 [B1](../spec/B1.jsonl) 和 [B3](../spec/B3.jsonl) 各 7 条，均有 Native、JSAPI／小程序下单，两种查单、关单、退款及查退款。两种查单共用 `transactions.get`。两角色的退款路径相同。另有 [4 个通知场景、8 条事件契约](../spec/callback_contracts.jsonl)和[4 组本地调起](../spec/frontend.jsonl)。[V2](../spec/v2.jsonl) 共 21 条，4 条企业微信和 1 条刷脸凭证在本次三个目录的固定请求范围外，继续保留。
+- 现有 [B1](../spec/B1.jsonl) 和 [B3](../spec/B3.jsonl) 各 7 条，均有 Native、JSAPI／小程序下单，两种查单、关单、退款及查退款。两种查单共用 `transactions(params)`。两角色的退款路径相同。另有 [4 个通知场景、8 条事件契约](../spec/callback_contracts.jsonl)和[4 组本地调起](../spec/frontend.jsonl)。[V2](../spec/v2.jsonl) 共 21 条，4 条企业微信和 1 条刷脸凭证在本次三个目录的固定请求范围外，继续保留。
 - 旧盘点的 143 条固定路由和 2 个动态下载取自 Python 参考库。本次按官方目录重新排期。旧 B2 拆入 A1–A3，旧 B3 的服务商基础交易已完成、合单进入 A4。旧 B4–B7 分产品重排，V2 只补差额。下文批次为排期编号，与 `spec/B*.jsonl` 的文件编号独立。
 
 ## 2. 基线路由的场景差异
@@ -346,7 +346,7 @@
 
 | 交付时点 | 已知差异 | 修改和验收 |
 | --- | --- | --- |
-| 随 A1 完成 | [V2 直连单笔交易保障](https://pay.weixin.qq.com/doc/v2/merchant/4011935222.md)与[付款码批量上报](https://pay.weixin.qq.com/doc/v2/merchant/4011939966.md)共用 `/payitil/report`。[现有单笔分支](../src/v2/params.ts)要求 `sub_mch_id` | `reports.submit` 增加无子商户号的单笔参数，保留 `execute_time_` 字段名。单笔和 `trades` 互斥，分别测直连、服务商、付款码批量和错误组合 |
+| 随 A1 完成 | [V2 直连单笔交易保障](https://pay.weixin.qq.com/doc/v2/merchant/4011935222.md)与[付款码批量上报](https://pay.weixin.qq.com/doc/v2/merchant/4011939966.md)共用 `/payitil/report`。[现有单笔分支](../src/v2/params.ts)要求 `sub_mch_id` | `payitil.report` 增加无子商户号的单笔参数，保留 `execute_time_` 字段名。单笔和 `trades` 互斥，分别测直连、服务商、付款码批量和错误组合 |
 | 随 C2 完成 | [平台 JSAPI](https://pay.weixin.qq.com/doc/v3/partner/4012714678.md)和[平台 Native](https://pay.weixin.qq.com/doc/v3/partner/4012714902.md)可带 `settle_info.subsidy_amount`。普通服务商原入口保留 `SettleInfo` | [独立平台模型](../spec/models.json)校验分账开关与单笔补差上限，复测普通查单、关单和[平台合单](https://pay.weixin.qq.com/doc/v3/partner/4012760615.md)的子单补差、起始时间和响应币种 |
 | 随 C7 完成 | [直连支付分退款](https://pay.weixin.qq.com/doc/v3/merchant/4012587971.md)的响应允许缺 `funds_account`，[服务商支付分退款](https://pay.weixin.qq.com/doc/v3/partner/4013138987.md)的请求允许缺 `amount.currency`。普通退款原模型保持必填 | [支付分退款](../tests/unit/traffic-refunds.test.ts)只接受扣款 `transaction_id`，拒绝把 `out_order_no` 当作普通交易单号。已验证字段缺省、错商户与查询一致性。[退款通知](../tests/unit/traffic-notifications.test.ts)使用 `traffic_refund` 和 `partner_traffic_refund` 场景 |
 | 随 C4、C7 完成 | [支付分详情](https://pay.weixin.qq.com/doc/v3/merchant/4012587983.md)、[小程序发券](https://pay.weixin.qq.com/doc/v3/merchant/4012285674.md)、[H5 发券](https://pay.weixin.qq.com/doc/v3/merchant/4012285783.md)已有 [V2 本地辅助方法](../src/v2/frontend.ts) | C4 已按直连和伙伴复核 `couponPlugin`、`couponUrl` 的签名向量。C7 已复核 `scoreDetail`、补齐支付分确认页，按身份和客户端验证 24 组调起向量。Native 二维码、H5 跳转和客户端组件提供参数或示例 |
@@ -357,7 +357,7 @@
 
 ### [A1　APP 与 H5 收款](api-supplement-inventory.md#a1) · 4 条
 
-- [x] 在 `WeChatPay`、`PartnerClient` 上分别补 `transactions.app.prepay`、`transactions.h5.prepay`。直连使用 `/v3/pay/transactions/`，服务商使用 `/v3/pay/partner/transactions/`，各接 `app` 或 `h5`。补齐应用、商户与子商户身份注入和响应模型。
+- [x] 在 `WeChatPay`、`PartnerClient` 上分别补 `transaction.app`、`transaction.h5`。直连使用 `/v3/pay/transactions/`，服务商使用 `/v3/pay/partner/transactions/`，各接 `app` 或 `h5`。补齐应用、商户与子商户身份注入和响应模型。
 - [x] APP 返回 `prepay_id`，本地按原预支付标识计算 `sign`。覆盖 [iOS 与 Android／鸿蒙的字段差异](https://pay.weixin.qq.com/doc/v3/merchant/4013070351.md)，[服务商调起](https://pay.weixin.qq.com/doc/v3/partner/4013080233.md)分别核对服务商和子商户的 AppID、商户号配对。保留 JSAPI／小程序原返回类型。
 - [x] [H5](https://pay.weixin.qq.com/doc/v3/merchant/4012791834.md)和[服务商 H5](https://pay.weixin.qq.com/doc/v3/partner/4012738604.md)校验 `scene_info.payer_client_ip` 及 `h5_info.type`，原样交付 `h5_url`。以示例演示回跳，查单或可信回调确认支付结果。
 - [x] 每种角色分别跑两条下单、复用查单／关单、支付成功与退款通知。缺少必填项、跨角色输入零发送，下单超时只发一次。A1 后 V3 角色路由由 14 增至 18。
@@ -365,7 +365,7 @@
 ### [A2　验签测试、证书、异常退款](api-supplement-inventory.md#a2) · 6 条
 
 - [x] 双角色先补 [`security.echo`](https://pay.weixin.qq.com/doc/v3/merchant/4014551946.md) 与[测试回调](https://pay.weixin.qq.com/doc/v3/merchant/4015164042.md)，验证敏感字段加解密、出站材料标识与错误密钥处理。再支持[显式下载平台证书](https://pay.weixin.qq.com/doc/v3/merchant/4012551764.md)，验证来源和有效期，交给调用方管理信任。
-- [x] 补 `refunds.applyAbnormal`，按 [直连](https://pay.weixin.qq.com/doc/v3/merchant/4012791864.md)和[服务商](https://pay.weixin.qq.com/doc/v3/partner/4013335389.md)分别核对路径 `refund_id`、正文 `out_refund_no`、服务商 `sub_mchid`。用户卡、商户卡两分支独立测试，卡号和姓名按要求加密。验证状态异常、超时补查、日志脱敏。
+- [x] 补 `refunds.applyAbnormalRefund`，按 [直连](https://pay.weixin.qq.com/doc/v3/merchant/4012791864.md)和[服务商](https://pay.weixin.qq.com/doc/v3/partner/4013335389.md)分别核对路径 `refund_id`、正文 `out_refund_no`、服务商 `sub_mchid`。用户卡、商户卡两分支独立测试，卡号和姓名按要求加密。验证状态异常、超时补查、日志脱敏。
 
 ### [A3　账单申请和下载](api-supplement-inventory.md#a3) · 5 条及动态下载
 
@@ -374,7 +374,7 @@
 
 ### [A4　合单支付](api-supplement-inventory.md#a4) · 12 条
 
-- [x] 直连和服务商各补 APP、H5、Native、JSAPI／小程序四条下单，按 `combine_out_trade_no` 查询、关闭。使用独立 `combineTransactions` 资源，复用 A1 调起能力。分别测试子单退款与原有查退款。
+- [x] 直连和服务商均通过 `combineTransaction` 提供 APP、H5、Native、JSAPI／小程序四条下单接口，复用 A1 调起能力。用 `combineTransactions({ combine_out_trade_no })` 查询，调用 `combineTransactions.close` 关闭。分别测试子单退款与原有查退款。
 - [x] [直连合单通知](https://pay.weixin.qq.com/doc/v3/merchant/4013421231.md)和[服务商合单通知](https://pay.weixin.qq.com/doc/v3/partner/4013462175.md)与普通支付同为 `TRANSACTION.SUCCESS`、`transaction`。用可信入口指定场景，核对 `combine_mchid`、各子单身份、交易号、状态、金额、币种及去重。加入误投普通支付入口、混入其他子商户的反例。
 **阶段验收**　固定路由、动态下载、通知与调起均已离线验证。服务商合单的[查单](https://pay.weixin.qq.com/doc/v3/partner/4013462164.md)和[通知](https://pay.weixin.qq.com/doc/v3/partner/4013462175.md)示例中的商户号与字段定义有出入。SDK 依据字段定义核对 `sub_orders[].mchid` 与 `combine_mchid` 一致，并单独核对 `sub_mchid`。[服务商回显通知](https://pay.weixin.qq.com/doc/v3/partner/4019605946.md)按正文说明，仅在发送加密测试值时预期内层密文。上线前需用授权商户的实际回包核对这些差异、产品权限、应用绑定及有效证书。
 

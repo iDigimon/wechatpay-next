@@ -3,6 +3,8 @@ import type {
   WeChatPay,
   APIPromise,
   BrandSharingOrder,
+  BrandSharingRatio,
+  BrandSharingRemaining,
   BrandSharingReturn,
   BrandSharingAllocation,
 } from 'wechatpay-next'
@@ -19,9 +21,9 @@ dist
   .create({ ...split, receivers: [{ ...receiver, ...payment }] })
   .then((order) => order.status satisfies 'PROCESSING' | 'FINISHED' | undefined)
 dist.get(get) satisfies APIPromise<BrandSharingOrder>
-dist.unfreeze({ ...get, description: '解冻' })
-dist.maxRatio({ brand_mchid })
-dist.remaining({ transaction_id: '42001' })
+dist.finishOrder({ ...get, description: '解冻' })
+dist.brandConfigs({ brand_mchid }) satisfies APIPromise<BrandSharingRatio>
+dist.amounts({ transaction_id: '42001' }) satisfies APIPromise<BrandSharingRemaining>
 dist.returns.get(original) satisfies APIPromise<BrandSharingReturn>
 dist.returns.create({ ...original, ...payment, return_mchid: receiver.account })
 dist.receivers.add({ ...receiver, brand_mchid, relation_type: 'SUPPLIER' })
@@ -42,4 +44,8 @@ dist.returns.get({ out_return_no: 'R', sub_mchid: '321' })
 // @ts-expect-error 直连无连锁品牌分账
 void direct.brand.profitSharing
 // @ts-expect-error 品牌号与收款商户号不是同一字段
-dist.maxRatio({ sub_mchid: '1001' })
+dist.brandConfigs({ sub_mchid: '1001' })
+// @ts-expect-error 品牌 ID 不能替代品牌主商户号
+dist.brandConfigs({ brand_id: '1001' })
+// @ts-expect-error 待分账金额按微信支付订单号查询
+dist.amounts({ brand_mchid })

@@ -1,13 +1,13 @@
 {"id":"4012791857","role":"merchant","kind":"launch","entry":"frontend.payment","variant":"普通支付 jsapi","fields":["appId","timeStamp","nonceStr","package","signType","paySign"]}
-{"id":"4012791878","role":"merchant","kind":"launch","entry":"transactions.native.prepay","variant":"普通支付 native 生成二维码","fields":["code_url"]}
+{"id":"4012791878","role":"merchant","kind":"launch","entry":"transaction.native","variant":"普通支付 native 生成二维码","fields":["code_url"]}
 {"id":"4012791898","role":"merchant","kind":"launch","entry":"frontend.payment","variant":"普通支付 miniapp","fields":["timeStamp","nonceStr","package","signType","paySign"]}
 {"id":"4012069855","role":"partner","kind":"launch","entry":"frontend.payment","variant":"普通支付 jsapi","fields":["appId","timeStamp","nonceStr","package","signType","paySign"]}
-{"id":"4012085878","role":"partner","kind":"launch","entry":"transactions.native.prepay","variant":"普通支付 native 生成二维码","fields":["code_url"]}
+{"id":"4012085878","role":"partner","kind":"launch","entry":"transaction.native","variant":"普通支付 native 生成二维码","fields":["code_url"]}
 {"id":"4012085827","role":"partner","kind":"launch","entry":"frontend.payment","variant":"普通支付 miniapp","fields":["timeStamp","nonceStr","package","signType","paySign"]}
 {"id":"4013070351","role":"merchant","kind":"launch","entry":"frontend.payment","variant":"普通支付 app","fields":["appId","partnerId","prepayId","timeStamp","nonceStr","sign","package","packageValue"]}
-{"id":"4012791835","role":"merchant","kind":"launch","entry":"transactions.h5.prepay","variant":"普通支付 h5 跳转","fields":["h5_url"]}
+{"id":"4012791835","role":"merchant","kind":"launch","entry":"transaction.h5","variant":"普通支付 h5 跳转","fields":["h5_url"]}
 {"id":"4013080233","role":"partner","kind":"launch","entry":"frontend.payment","variant":"普通支付 app","fields":["appId","partnerId","prepayId","timeStamp","nonceStr","sign","package","packageValue"]}
-{"id":"4012085683","role":"partner","kind":"launch","entry":"transactions.h5.prepay","variant":"普通支付 h5 跳转","fields":["h5_url"]}
+{"id":"4012085683","role":"partner","kind":"launch","entry":"transaction.h5","variant":"普通支付 h5 跳转","fields":["h5_url"]}
 {"id":"4012791868","role":"merchant","kind":"download","entry":"bills.download","variant":"JSAPI支付 交易/资金","fields":["download_url","hash_type","hash_value"],"via":"bills.trade"}
 {"id":"4013070401","role":"merchant","kind":"download","entry":"bills.download","variant":"APP支付 交易/资金","fields":["download_url","hash_type","hash_value"],"via":"bills.trade"}
 {"id":"4012810615","role":"merchant","kind":"download","entry":"bills.download","variant":"H5支付 交易/资金","fields":["download_url","hash_type","hash_value"],"via":"bills.trade"}
@@ -32,13 +32,13 @@
 {"id":"4013080597","role":"partner","kind":"download","entry":"bills.download","variant":"下载账单 交易/资金","fields":["download_url","hash_type","hash_value"],"via":"bills.trade"}
 {"id":"4012266069","role":"merchant","kind":"launch","entry":"frontend.payment","variant":"合单支付 jsapi","fields":["appId","timeStamp","nonceStr","package","signType","paySign"]}
 {"id":"4012266043","role":"merchant","kind":"launch","entry":"frontend.payment","variant":"合单支付 app","fields":["appId","partnerId","prepayId","timeStamp","nonceStr","sign","package","packageValue"]}
-{"id":"4012266131","role":"merchant","kind":"launch","entry":"combineTransactions.h5.prepay","variant":"合单支付 h5 跳转","fields":["h5_url"]}
-{"id":"4012266088","role":"merchant","kind":"launch","entry":"combineTransactions.native.prepay","variant":"合单支付 native 生成二维码","fields":["code_url"]}
+{"id":"4012266131","role":"merchant","kind":"launch","entry":"combineTransaction.h5","variant":"合单支付 h5 跳转","fields":["h5_url"]}
+{"id":"4012266088","role":"merchant","kind":"launch","entry":"combineTransaction.native","variant":"合单支付 native 生成二维码","fields":["code_url"]}
 {"id":"4012266109","role":"merchant","kind":"launch","entry":"frontend.payment","variant":"合单支付 miniapp","fields":["timeStamp","nonceStr","package","signType","paySign"]}
 {"id":"4012166844","role":"partner","kind":"launch","entry":"frontend.payment","variant":"合单支付 jsapi","fields":["appId","timeStamp","nonceStr","package","signType","paySign"]}
 {"id":"4012166845","role":"partner","kind":"launch","entry":"frontend.payment","variant":"合单支付 app","fields":["appId","partnerId","prepayId","timeStamp","nonceStr","sign","package","packageValue"]}
-{"id":"4012166846","role":"partner","kind":"launch","entry":"combineTransactions.h5.prepay","variant":"合单支付 h5 跳转","fields":["h5_url"]}
-{"id":"4012166843","role":"partner","kind":"launch","entry":"combineTransactions.native.prepay","variant":"合单支付 native 生成二维码","fields":["code_url"]}
+{"id":"4012166846","role":"partner","kind":"launch","entry":"combineTransaction.h5","variant":"合单支付 h5 跳转","fields":["h5_url"]}
+{"id":"4012166843","role":"partner","kind":"launch","entry":"combineTransaction.native","variant":"合单支付 native 生成二维码","fields":["code_url"]}
 {"id":"4012166847","role":"partner","kind":"launch","entry":"frontend.payment","variant":"合单支付 miniapp","fields":["timeStamp","nonceStr","package","signType","paySign"]}
 {"id":"4012289690","role":"merchant","kind":"download","entry":"bills.download","variant":"分账","fields":["download_url","hash_type","hash_value"],"via":"bills.profitSharing"}
 {"id":"4012075366","role":"partner","kind":"download","entry":"bills.download","variant":"分账","fields":["download_url","hash_type","hash_value"],"via":"bills.profitSharing"}
@@ -53,13 +53,13 @@
 {"id":"4020320137","role":"merchant","kind":"launch","entry":"frontend.transfer","variant":"authorization harmony","fields":["businessType","query"]}
 {"id":"4012090168","role":"partner","kind":"launch","entry":"frontend.payment","variant":"收付通·普通支付 app","fields":["appId","partnerId","prepayId","timeStamp","nonceStr","sign","package","packageValue"]}
 {"id":"4012090156","role":"partner","kind":"launch","entry":"frontend.payment","variant":"收付通·普通支付 jsapi","fields":["appId","timeStamp","nonceStr","package","signType","paySign"]}
-{"id":"4012090180","role":"partner","kind":"launch","entry":"ecommerce.transactions.native.prepay","variant":"收付通·普通支付 native 生成二维码","fields":["code_url"]}
+{"id":"4012090180","role":"partner","kind":"launch","entry":"ecommerce.transaction.native","variant":"收付通·普通支付 native 生成二维码","fields":["code_url"]}
 {"id":"4012090181","role":"partner","kind":"launch","entry":"frontend.payment","variant":"收付通·普通支付 miniapp","fields":["timeStamp","nonceStr","package","signType","paySign"]}
-{"id":"4012090177","role":"partner","kind":"launch","entry":"ecommerce.transactions.h5.prepay","variant":"收付通·普通支付 h5 跳转","fields":["h5_url"]}
+{"id":"4012090177","role":"partner","kind":"launch","entry":"ecommerce.transaction.h5","variant":"收付通·普通支付 h5 跳转","fields":["h5_url"]}
 {"id":"4012090843","role":"partner","kind":"launch","entry":"frontend.payment","variant":"收付通·合单支付 jsapi","fields":["appId","timeStamp","nonceStr","package","signType","paySign"]}
 {"id":"4012090949","role":"partner","kind":"launch","entry":"frontend.payment","variant":"收付通·合单支付 app","fields":["appId","partnerId","prepayId","timeStamp","nonceStr","sign","package","packageValue"]}
-{"id":"4012091014","role":"partner","kind":"launch","entry":"ecommerce.combineTransactions.h5.prepay","variant":"收付通·合单支付 h5 跳转","fields":["h5_url"]}
-{"id":"4012091224","role":"partner","kind":"launch","entry":"ecommerce.combineTransactions.native.prepay","variant":"收付通·合单支付 native 生成二维码","fields":["code_url"]}
+{"id":"4012091014","role":"partner","kind":"launch","entry":"ecommerce.combineTransaction.h5","variant":"收付通·合单支付 h5 跳转","fields":["h5_url"]}
+{"id":"4012091224","role":"partner","kind":"launch","entry":"ecommerce.combineTransaction.native","variant":"收付通·合单支付 native 生成二维码","fields":["code_url"]}
 {"id":"4012091236","role":"partner","kind":"launch","entry":"frontend.payment","variant":"收付通·合单支付 miniapp","fields":["timeStamp","nonceStr","package","signType","paySign"]}
 {"id":"4012124894","role":"partner","kind":"download","entry":"ecommerce.bills.download","variant":"平台收付通 交易/资金/分账","fields":["download_url","hash_type","hash_value"],"via":"ecommerce.bills.trade"}
 {"id":"4014314390","role":"partner","kind":"download","entry":"ecommerce.bills.download","variant":"子商户/二级商户 解密每片后拼接","fields":["download_url","hash_type","hash_value","bill_sequence","nonce","encrypt_key"],"via":"ecommerce.bills.subMerchantFundFlow"}

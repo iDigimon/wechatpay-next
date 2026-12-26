@@ -19,7 +19,7 @@ const byOut = { out_request_no: 'P20261226001' }
 const byId = { applyment_id: 'X20261226001' }
 const base = { sub_mchid, ...byOut }
 const eligible: APIPromise<EcommerceCancellationEligibility> =
-  provider.ecommerce.cancellations.validate({ sub_mchid })
+  provider.ecommerce.cancellations.validateCancel({ sub_mchid })
 const bank_account_info = {
   account_name: '李四',
   account_bank: '示例银行',
@@ -80,7 +80,7 @@ get({ ...byOut, ...byId })
 // @ts-expect-error 注销进度查询不接受单个商户号
 get({ sub_mchid })
 // @ts-expect-error 资格接口只按子商户号查询
-provider.ecommerce.cancellations.validate(byOut)
+provider.ecommerce.cancellations.validateCancel(byOut)
 // @ts-expect-error 主体证件号码必填
 listSubMerchants({ organization_type: 'SUBJECT_TYPE_ENTERPRISE' })
 // @ts-expect-error 事业单位类型使用接口声明的枚举

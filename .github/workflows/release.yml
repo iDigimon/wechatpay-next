@@ -62,7 +62,7 @@ jobs:
         run: |
           version="${GITHUB_REF_NAME#v}"
           dir="$(mktemp -d)"
-          cp tests/package/entries.mjs "$dir/"
+          cp tests/package/entries.mjs tests/fixtures/vectors.json "$dir/"
           cd "$dir"
           echo '{"private":true,"type":"module"}' > package.json
           for attempt in 1 2 3 4; do

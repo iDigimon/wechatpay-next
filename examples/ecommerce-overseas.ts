@@ -70,7 +70,10 @@ export async function submitOverseasOrder(
     throw new Error('请复核原支付单、关联预售单、支付时间及支付人')
 
   const api = platform.ecommerce.overseas
-  const { available_abroad_amount } = await api.remaining({ sub_mchid, transaction_id })
+  const { available_abroad_amount } = await api.availableAbroadAmounts({
+    sub_mchid,
+    transaction_id,
+  })
   if (request.amount > available_abroad_amount) throw new Error('订单剩余可出境金额不足')
   if (!(await reserve(structuredClone(request)))) throw new Error('已有申请，请按原单补查')
   let accepted

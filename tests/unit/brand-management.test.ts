@@ -67,7 +67,7 @@ const deny = async () => false
 
 test('品牌入驻核对主体和超管材料，拒绝冒用签名商户、非法证件及缺项', async () => {
   const { client, requests } = provider(() => reply(saved))
-  const { create, get, cancel } = client.brand.applications
+  const { create, get, cancelApplyment } = client.brand.applications
   const admin = enrollment.admin_info!
   const refusal = provider(() =>
     reply({ code: 'PARAM_ERROR', message: admin.admin_name + admin.id_card_number }, 400),
@@ -109,7 +109,7 @@ test('品牌入驻核对主体和超管材料，拒绝冒用签名商户、非�
     {},
   ]) {
     await assert.rejects(get(bad as never), RequestValidationError)
-    await assert.rejects(cancel(bad as never), RequestValidationError)
+    await assert.rejects(cancelApplyment(bad as never), RequestValidationError)
   }
   assert.equal(requests.length, 0)
   const documents = [

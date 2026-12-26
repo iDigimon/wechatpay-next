@@ -1,15 +1,28 @@
 import sandbox from '../spec/v2-sandbox.json' with { type: 'json' }
-import { publicName, partnerLabels } from './resources.mjs'
+import { publicName, partnerLabels, isOrderQuery } from './resources.mjs'
 
 export function renderApiDocs({ x402, ops, channels, callbacks, v2, transferLaunches, retired }) {
   const tick = (s) => '`' + s + '`'
-  function v2Link({ name, doc }) {
+  function methodName(operation) {
+    const name = publicName(operation)
+    return tick(isOrderQuery(name) ? name + '(params)' : name)
+  }
+  // 正文与路由表从同一份契约取方法名，避免改名后留下失效的调用提示。
+  function methodRef(id) {
+    const op = ops.find((item) => item.id === id)
+    if (!op) throw new Error('文档引用了未知操作 ' + id)
+    return tick(publicName(op))
+  }
+  function v2Link({ path, doc }) {
     if (
-      name.startsWith('bankTransfers.') ||
-      name === 'redPackets.sendMiniProgram' ||
-      name.startsWith('papay.') ||
-      name.startsWith('profitSharing.') ||
-      name === 'tools.shortUrl'
+      path.startsWith('/mmpaysptrans/') ||
+      path === '/risk/getpublickey' ||
+      path === '/mmpaymkttransfers/sendminiprogramhb' ||
+      path.startsWith('/papay/') ||
+      path === '/pay/contractorder' ||
+      path === '/pay/pappayapply' ||
+      path.includes('profitsharing') ||
+      path === '/tools/shorturl'
     )
       return 'https://pay.weixin.qq.com/doc/v2/merchant/' + doc + '.md'
     if (doc === 'face')
@@ -57,7 +70,7 @@ export function renderApiDocs({ x402, ops, channels, callbacks, v2, transferLaun
     '| --- | --- | --- | --- | --- | --- |',
     ...ops.map(
       (operation) =>
-        `| ${operation.role === 'merchant' ? 'WeChatPay' : 'PartnerClient'}${operation.partnerTypes ? ' · ' + operation.partnerTypes.map((t) => partnerLabels[t]).join('、') : ''} | ${tick(publicName(operation))} · ${tick(operation.params)} | ${tick(operation.method + ' ' + operation.path)} | ${operation.status} ${tick(operation.result)} | ${operation.retry ? '是' : '否'} | [${operation.title}](${operation.url})${operation.authorized ? ' / [授权后](' + operation.authorized + ')' : ''}${operation.miniapp ? ' / [小程序](' + operation.miniapp + ')' : ''}${(operation.relatedDocs ?? []).map((url, i) => ' / [' + (operation.result === 'InvoiceFiles' ? '动态下载' : '同路径 ' + (i + 1)) + '](' + url + ')').join('')} · ${operation.evidence} ${operation.checked} |`,
+        `| ${operation.role === 'merchant' ? 'WeChatPay' : 'PartnerClient'}${operation.partnerTypes ? ' · ' + operation.partnerTypes.map((t) => partnerLabels[t]).join('、') : ''} | ${methodName(operation)} · ${tick(operation.params)} | ${tick(operation.method + ' ' + operation.path)} | ${operation.status} ${tick(operation.result)} | ${operation.retry ? '是' : '否'} | [${operation.title}](${operation.url})${operation.authorized ? ' / [授权后](' + operation.authorized + ')' : ''}${operation.miniapp ? ' / [小程序](' + operation.miniapp + ')' : ''}${(operation.relatedDocs ?? []).map((url, i) => ' / [' + (operation.result === 'InvoiceFiles' ? '动态下载' : '同路径 ' + (i + 1)) + '](' + url + ')').join('')} · ${operation.evidence} ${operation.checked} |`,
     ),
     '',
     '### 商户开户意愿确认',
@@ -157,7 +170,11 @@ export function renderApiDocs({ x402, ops, channels, callbacks, v2, transferLaun
     '',
     '参见[接入指南](README.md#营销与运营)。同一路径按调用身份分别校验。伙伴在上表标注的商户类型范围内使用，均需先开通相应产品。',
     '',
-    '- [代金券](examples/favor.ts)使用 `marketing.favor`。签名方与批次创建方可以不同，按原始凭证查券。创建方可通过 `flows.use` 或 `flows.refund` 申请明细，30 秒内将原对象传给同一客户端的 `flows.download` 或 `flows.downloadToFile`，SDK 校验 SHA1。',
+    '- [代金券](examples/favor.ts)使用 `marketing.favor`。签名方与批次创建方可以不同，按原始凭证查券。创建方可通过 ' +
+      methodRef('v3.marketing.favor.flows.use') +
+      ' 或 ' +
+      methodRef('v3.marketing.favor.flows.refund') +
+      ' 申请明细，30 秒内将原对象传给同一客户端的 `flows.download` 或 `flows.downloadToFile`，SDK 校验 SHA1。',
     '- [营销图片和委托营销](examples/marketing.ts)使用 `marketing.media` 与 `marketing.partnerships`。上传返回 `media_url`。建立关系时 `idempotency_key` 只放请求头，查询对象只编码一次。',
     '- [商家券](examples/busi-favor.ts)使用 `marketing.busiFavor`。按满减、折扣或换购选择一套规则，按用户、应用和批次查询，逐券核对。',
     '- [智慧商圈](examples/business-circle.ts)使用 `businessCircle`，积分以交易为单位去重。[支付即服务](examples/smart-guide.ts)使用 `smartGuide.guides`，更新用 PATCH，姓名、手机号及查询手机号由 SDK 加密。',
@@ -174,7 +191,7 @@ export function renderApiDocs({ x402, ops, channels, callbacks, v2, transferLaun
     '',
     '### 平台收付通交易、分账与退款',
     '',
-    '在 `PartnerClient.ecommerce` 下调用。表中 `ecommerce.transactions` 和 `ecommerce.combineTransactions` 复用 13 条已有路径，按平台文档单独校验。另有 17 条独立路径。详见[支付、补差与退款接入指南](README.md#平台收付通交易分账与退款)。',
+    '在 `PartnerClient.ecommerce` 下调用。普通支付和合单支付共复用 13 条已有路径，按平台文档单独校验。另有 17 条独立路径。详见[支付、补差与退款接入指南](README.md#平台收付通交易分账与退款)。',
     '',
     '- [普通支付与合单](examples/ecommerce-payments.ts)按笔指定 `settle_info`。普通支付查单、关单及合单支持普通服务商和平台商户。普通支付下单仅限平台商户。',
     '- [补差](examples/ecommerce-subsidies.ts)按普通服务商资格调用。支付结算后、分账前核对原单补差金额。已退款且无需补差时才可取消。',
@@ -187,7 +204,9 @@ export function renderApiDocs({ x402, ops, channels, callbacks, v2, transferLaun
     '通过 `PartnerClient.ecommerce` 调用，身份按各接口的支持商户栏校验。见[接入与权限](README.md#平台收付通商户管理)。',
     '',
     '- [二级商户进件](examples/ecommerce-applications.ts)使用 `applications`。查询和撤销使用 `out_request_no` 或 `applyment_id`，进件单号超过安全整数范围时保留十进制字符串。与特约商户进件的 `business_code` 分开保存。',
-    '- [注销与主体查询](examples/ecommerce-cancellations.ts)中，`cancellations.validate` 按普通服务商校验，`create` 和 `get` 按平台商户校验。注销单号为字符串，资金清退需逐笔核对。`subjects.listSubMerchants` 在签名前加密证件号，分页保留原始查询条件。',
+    '- [注销与主体查询](examples/ecommerce-cancellations.ts)中，' +
+      methodRef('v3.partner.ecommerce.cancellations.validate') +
+      ' 按普通服务商校验，`create` 和 `get` 按平台商户校验。注销单号为字符串，资金清退需逐笔核对。`subjects.listSubMerchants` 在签名前加密证件号，分页保留原始查询条件。',
     '- [修改主体](examples/ecommerce-subject-changes.ts)使用 `subjectChanges`。按 `apply_id` 或 `merchant_code` 加 `out_request_no` 查询。撤销发送空正文 POST，返回 `FAIL` 或结果未知时按原编号复查。',
     '',
     '### 消费者投诉',
@@ -214,7 +233,9 @@ export function renderApiDocs({ x402, ops, channels, callbacks, v2, transferLaun
     '',
     '仅 `WeChatPay`。`transfers.get`、`transfers.receipts.apply` 与 `transfers.receipts.get` 都在 `out_bill_no` 和 `transfer_bill_no` 中选一个。发起后使用原单号补查，撤销受理也需查终态。`user_name` 传明文，由 SDK 加密。见[确认收款与撤销](examples/transfers.ts)。',
     '',
-    '免确认收款须核对授权状态和用户。`createAuthorized` 使用 `authorization_id` 或 `out_authorization_no`，不能同时传入。转账与授权分别核对。见[授权示例](examples/transfer-authorization.ts)与[通知处理](examples/transfer-notifications.ts)。',
+    '免确认收款须核对授权状态和用户。' +
+      methodRef('v3.transfers.createAuthorized') +
+      ' 使用 `authorization_id` 或 `out_authorization_no`，不能同时传入。转账与授权分别核对。见[授权示例](examples/transfer-authorization.ts)与[通知处理](examples/transfer-notifications.ts)。',
     '',
     '`frontend.transfer` 在本地生成调起参数。JSAPI 和小程序传原始 `package_info`，APP 传平台并使用已编码的 `query`。收款见' +
       transferLinks('transfer') +
@@ -232,7 +253,7 @@ export function renderApiDocs({ x402, ops, channels, callbacks, v2, transferLaun
     '',
     '### 分账与回退',
     '',
-    '下单时设置 `settle_info.profit_sharing`。见[接收方管理](examples/sharing-receivers.ts)、[额度与分账](examples/profit-sharing.ts)和[回退](examples/sharing-returns.ts)。商户号接收方必传 `name`，由 SDK 加密。服务商按出资方传 `sub_mchid`。`remaining` 只传交易号，`maxRatio` 仅服务商可用，单位为万分比。分账或解冻超时用 `get` 查原单，`FINISHED` 后仍须逐项核对 `result`。回退用 `returns.get` 补查。',
+    '下单时设置 `settle_info.profit_sharing`。见[接收方管理](examples/sharing-receivers.ts)、[额度与分账](examples/profit-sharing.ts)和[回退](examples/sharing-returns.ts)。商户号接收方必传 `name`，由 SDK 加密。服务商按出资方传 `sub_mchid`。`amounts` 只传交易号，`merchantConfigs` 仅服务商可用，单位为万分比。分账或解冻超时用 `get` 查原单，`FINISHED` 后仍须逐项核对 `result`。回退用 `returns.get` 补查。',
     '',
     '动账通知由商户号接收方验签、解密和核对发起方。两种方向共用 `TRANSACTION.SUCCESS`，按已验签的 `summary` 及本地单据区分分账与回退。见[动账示例](examples/sharing-notifications.ts)。',
     '',
@@ -244,7 +265,7 @@ export function renderApiDocs({ x402, ops, channels, callbacks, v2, transferLaun
     '',
     '### 敏感字段与证书',
     '',
-    '`security.echo` 的 `encrypted_echo_message`、`refunds.applyAbnormal` 的用户卡号与姓名都传明文，SDK 在签名前加密。回显响应经解密比对后返回。回调的内层测试值用 `decryptSecurityEcho(event.plaintext, merchantPrivateKey)` 解密。安全测试通知不含商户身份，不能绑定子商户。用 `decryptPlatformCertificates(await client.certificates.list({}), apiV3Key)` 检查证书，客户端不会自动变更信任。见[验签、证书与异常退款示例](examples/security.ts)。',
+    '`security.echo` 的 `encrypted_echo_message`、`refunds.applyAbnormalRefund` 的用户卡号与姓名都传明文，SDK 在签名前加密。回显响应经解密比对后返回。回调的内层测试值用 `decryptSecurityEcho(event.plaintext, merchantPrivateKey)` 解密。安全测试通知不含商户身份，不能绑定子商户。用 `decryptPlatformCertificates(await client.certificates.list({}), apiV3Key)` 检查证书，客户端不会自动变更信任。见[验签、证书与异常退款示例](examples/security.ts)。',
     '',
     '### 本地调起签名',
     '',
@@ -281,20 +302,20 @@ export function renderApiDocs({ x402, ops, channels, callbacks, v2, transferLaun
     '',
     '[V2 调起示例](examples/v2-launch.ts)涵盖五个渠道。付款码与非 H5 统一下单支持单品优惠，查单可指定 `version`，验签后用 `parseV2Promotions` 读取优惠项。',
     '',
-    '使用 `PayV2Client`。请求均签名并只发送一次。H5 纯签约使用 GET，其他接口通过 POST 提交 XML。签名算法标为可选时，客户端可指定 `signType` 为 MD5 或 HMAC-SHA256。未指定时，H5 纯签约默认 HMAC-SHA256，其余默认 MD5。响应中的签名只要存在就会核验。企业微信接口依据参考实现和接口资料整理，需确认商户权限并联调。',
+    '使用独立的 `PayV2Client`，例如 `const client = new PayV2Client(config)`。在客户端上直接按路径调用，如 `client.pay.unifiedOrder(params)` 或 `client.secapi.pay.refund(params)`。请求均签名并只发送一次。H5 纯签约使用 GET，其他接口通过 POST 提交 XML。签名算法标为可选时，客户端可指定 `signType` 为 MD5 或 HMAC-SHA256。未指定时，H5 纯签约默认 HMAC-SHA256，其余默认 MD5。响应中的签名只要存在就会核验。企业微信接口依据参考实现和接口资料整理，需确认商户权限并联调。',
     '',
     '| 方法 | 路径 | 商户证书 | 请求签名算法 | 返回 | 依据 |',
     '| --- | --- | --- | --- | --- | --- |',
     ...v2.map(
       (operation) =>
-        `| ${tick(operation.name)} | ${tick(operation.method ? operation.method + ' ' + operation.path : (operation.origin ?? '') + operation.path)} | ${operation.cert ? '是' : '否'} | ${operation.name === 'reports.submit' ? '直连单笔可选，其余 MD5' : operation.algorithm === 'select' ? '可选' : operation.algorithm} | ${{ signed: '必须验签', optional: '可选签名', bill: '账单文件' }[operation.response]} | [${operation.title}](${v2Link(operation)}) |`,
+        `| ${tick(operation.name)} | ${tick(operation.method ? operation.method + ' ' + operation.path : (operation.origin ?? '') + operation.path)} | ${operation.cert ? '是' : '否'} | ${operation.path === '/payitil/report' ? '直连单笔可选，其余 MD5' : operation.algorithm === 'select' ? '可选' : operation.algorithm} | ${{ signed: '必须验签', optional: '可选签名', bill: '账单文件' }[operation.response]} | [${operation.title}](${v2Link(operation)}) |`,
     ),
     '',
     '本地调用包括 `frontend.payment`、`frontend.scoreDetail`、`frontend.couponPlugin`、`frontend.couponUrl`。服务商 APP 调起必须传下单使用的 `sub_mch_id`，由子商户应用调起时还须传 `sub_appid`。',
     '',
     '### V2 付款码仿真',
     '',
-    '[仿真环境](https://pay.weixin.qq.com/doc/v2/merchant/4011984810.md)提供独立入口 `V2SandboxClient.open` 及 `micropay`、`get`、`reverse`。仅撤销需要双向证书，见[独立客户端示例](examples/v2-sandbox.ts)。',
+    '[仿真环境](https://pay.weixin.qq.com/doc/v2/merchant/4011984810.md)使用 `const sandbox = await V2SandboxClient.xdc.apiV2GetSignKey.sign.getSignKey(config)` 取得独立客户端。后续从 `sandbox.xdc.apiV2Sandbox` 调用付款、查单和撤销。仅撤销需要双向证书，见[独立客户端示例](examples/v2-sandbox.ts)。',
     '',
     ...Object.entries(sandbox.routes).map(
       ([name, route]) =>
@@ -307,9 +328,9 @@ export function renderApiDocs({ x402, ops, channels, callbacks, v2, transferLaun
     '',
     '### 存量红包与银行卡付款',
     '',
-    '直连存量商户使用商户证书。[发放小程序红包](examples/v2-mini-red-packet.ts)后，使用同一客户端的 `frontend.redPacket` 生成 [wx.sendBizRedPacket 参数](https://pay.weixin.qq.com/doc/v2/merchant/4011937428.md)，用 `redPackets.get` [查询领取或退款状态](https://pay.weixin.qq.com/doc/v2/merchant/4011937431.md)。',
+    '直连存量商户使用商户证书。[发放小程序红包](examples/v2-mini-red-packet.ts)后，使用同一客户端的 `frontend.redPacket` 生成 [wx.sendBizRedPacket 参数](https://pay.weixin.qq.com/doc/v2/merchant/4011937428.md)，用 `mmpaymkttransfers.getHbInfo` [查询领取或退款状态](https://pay.weixin.qq.com/doc/v2/merchant/4011937431.md)。',
     '',
-    '[银行卡付款](examples/v2-bank-transfers.ts)先调用 `getPublicKey`，把原响应作为 `create` 的 `public_key`。卡号和姓名由 SDK 加密。[银行编号表](https://pay.weixin.qq.com/doc/v2/merchant/4011941281.md)给出 `bank_code`。按原单号调用 `get` 核对付款和退票，见[存量产品接入说明](README.md#存量红包与银行卡付款)。',
+    '[银行卡付款](examples/v2-bank-transfers.ts)先调用 `risk.getPublicKey`，把原响应作为 `mmpaysptrans.payBank` 的 `public_key`。卡号和姓名由 SDK 加密。[银行编号表](https://pay.weixin.qq.com/doc/v2/merchant/4011941281.md)给出 `bank_code`。按原单号调用 `mmpaysptrans.queryBank` 核对付款和退票，见[存量产品接入说明](README.md#存量红包与银行卡付款)。',
     '',
     '### 前端发券',
     '',
@@ -317,9 +338,11 @@ export function renderApiDocs({ x402, ops, channels, callbacks, v2, transferLaun
     '',
     '### 委托代扣',
     '',
-    '直连商户在 `PayV2Client` 调用 `papay`。见[申请扣款与原单补查](examples/v2-papay.ts)。查询和解约用 `contract_id` 或同时传 `plan_id` 与 `contract_code`。扣款受理后用 `transactions.get` 查原单，`ACCEPT` 表示等待扣款。',
+    '支付中签约使用 `pay.contractOrder`，核对签约受理状态后将完整响应交给 `frontend.contractPayment`。支付和签约回调分别用 `contract_payment` 和 `papay_contract`。见[签约支付示例](examples/v2-papay-frontend.ts)。',
     '',
-    '直连委托代扣沿用 [transactions.get 查单](https://pay.weixin.qq.com/doc/v2/merchant/4011987538.md)、[transactions.close 关单](https://pay.weixin.qq.com/doc/v2/merchant/4011987803.md)、[refunds.create 申请退款](https://pay.weixin.qq.com/doc/v2/merchant/4011987741.md)、[refunds.get 查退款](https://pay.weixin.qq.com/doc/v2/merchant/4011987766.md)和 [bills.trade 下载账单](https://pay.weixin.qq.com/doc/v2/merchant/4011987833.md)。关单距订单生成至少 5 分钟，退款申请使用商户证书。',
+    '直连商户用 `papay.queryContract` 查约、`pay.papPayApply` 扣款、`papay.deleteContract` 解约。见[申请扣款与原单补查](examples/v2-papay.ts)。查询和解约用 `contract_id` 或同时传 `plan_id` 与 `contract_code`。扣款受理后用 `pay.orderQuery` 查原单，`ACCEPT` 表示等待扣款。',
+    '',
+    '直连委托代扣沿用 [pay.orderQuery 查单](https://pay.weixin.qq.com/doc/v2/merchant/4011987538.md)、[pay.closeOrder 关单](https://pay.weixin.qq.com/doc/v2/merchant/4011987803.md)、[secapi.pay.refund 申请退款](https://pay.weixin.qq.com/doc/v2/merchant/4011987741.md)、[pay.refundQuery 查退款](https://pay.weixin.qq.com/doc/v2/merchant/4011987766.md)和 [pay.downloadBill 下载账单](https://pay.weixin.qq.com/doc/v2/merchant/4011987833.md)。关单距订单生成至少 5 分钟，退款申请使用商户证书。',
     '',
     'H5 使用带签名查询串的 GET，默认 HMAC-SHA256。APP 预签约使用 XML POST，默认 MD5。两者可由客户端指定 `signType`。另外 4 个 V2 代扣接口固定 MD5，6 个均不发送商户证书。详见[接入说明](README.md#委托代扣与预扣费通知)。',
     '',
@@ -331,19 +354,19 @@ export function renderApiDocs({ x402, ops, channels, callbacks, v2, transferLaun
     '',
     '### V2 分账与 Native 短链接',
     '',
-    '分账下单传 `profit_sharing: "Y"`。单次分账 `create` 自动解冻余额，多次分账 `createMulti` 保留余额，最后用独立单号 `finish`。三者结果不明时按原交易号和商户分账单号调用 `get`。使用 `parseV2SharingReceivers` 读取接收方明细。回退须经商户接收方授权，结果不明用原商户回退单号和原分账单标识调用 `returns.get`。见[分账与回退示例](examples/v2-profit-sharing.ts)。',
+    '分账下单传 `profit_sharing: "Y"`。单次分账 `secapi.pay.profitSharing` 自动解冻余额，多次分账 `secapi.pay.multiProfitSharing` 保留余额，最后用独立单号调用 `secapi.pay.profitSharingFinish`。三者结果不明时按原交易号和商户分账单号调用 `pay.profitSharingQuery`。使用 `parseV2SharingReceivers` 读取接收方明细。回退须经商户接收方授权，结果不明用原商户回退单号和原分账单标识调用 `pay.profitSharingReturnQuery`。见[分账与回退示例](examples/v2-profit-sharing.ts)。',
     '',
-    '`get` 与 `getAmounts` 只注入商户号，不传应用 ID。`getAmounts` 及两条回退接口按 `return_code` 判断请求是否成功，回退另核对 `result`。[动账通知](https://pay.weixin.qq.com/doc/v2/merchant/4011984273.md)由商户接收方使用 V3 的 `profitsharing` 场景验签解密，见[动账示例](examples/sharing-notifications.ts)。',
+    '`pay.profitSharingQuery` 与 `pay.profitSharingOrderAmountQuery` 只注入商户号，不传应用 ID。`pay.profitSharingOrderAmountQuery` 及两条回退接口按 `return_code` 判断请求是否成功，回退另核对 `result`。[动账通知](https://pay.weixin.qq.com/doc/v2/merchant/4011984273.md)由商户接收方使用 V3 的 `profitsharing` 场景验签解密，见[动账示例](examples/sharing-notifications.ts)。',
     '',
     '`tools.shortUrl` 传入原始 Native 二维码链接。SDK 先签名，再对 `long_url` 编码一次，返回 `short_url`。见[短链接示例](examples/v2-short-url.ts)。',
     '',
     '### 其他 V2 接口',
     '',
-    '`reports.submit` 支持批量上报（`trades`）、[直连按次上报](https://pay.weixin.qq.com/doc/v2/merchant/4011935222.md)（`return_msg`、`execute_time_`、`return_code`、`result_code`）和[服务商按次上报](https://pay.wechatpay.cn/doc/v2/partner/4011941350)（`sub_mch_id`、`execute_time_`、`return_code`、`result_code`）。批量与按次互斥，都要填写 `interface_url` 和 `user_ip`。普通商户批量上报地址固定为 `https://api.mch.weixin.qq.com/pay/batchreport/micropay/total`，[服务商批量上报](https://pay.wechatpay.cn/doc/v2/partner/4011941680)按所报接口填写。普通红包小于 100 分或大于 20000 分时须传 `scene_id`。',
+    '`payitil.report` 支持批量上报（`trades`）、[直连按次上报](https://pay.weixin.qq.com/doc/v2/merchant/4011935222.md)（`return_msg`、`execute_time_`、`return_code`、`result_code`）和[服务商按次上报](https://pay.wechatpay.cn/doc/v2/partner/4011941350)（`sub_mch_id`、`execute_time_`、`return_code`、`result_code`）。批量与按次互斥，都要填写 `interface_url` 和 `user_ip`。普通商户批量上报地址固定为 `https://api.mch.weixin.qq.com/pay/batchreport/micropay/total`，[服务商批量上报](https://pay.wechatpay.cn/doc/v2/partner/4011941680)按所报接口填写。普通红包小于 100 分或大于 20000 分时须传 `scene_id`。',
     '',
     '通过 `V2Notifications` 实例的 `parse` 处理[支付通知](https://pay.wechatpay.cn/doc/v2/merchant/4011937152)和[退款通知](https://pay.wechatpay.cn/doc/v2/merchant/4011940955)。',
     '',
-    '从 `wechatpay-next/v2` 导入 `findV2Refund(result, { out_refund_no })` 可在当前页查找退款明细。超过一年半的订单可用 `refunds.get({ transaction_id, refund_id })` 同时核对两个微信单号。',
+    '从 `wechatpay-next/v2` 导入 `findV2Refund(result, { out_refund_no })` 可在当前页查找退款明细。超过一年半的订单可用 `pay.refundQuery({ transaction_id, refund_id })` 同时核对两个微信单号。',
     '',
     '服务商下载交易账单时，省略 `sub_mch_id` 表示全量，显式传入缺值会被拒绝。资金账单如有 `Digest` 会先校验，随后可通过 `.withResponse()` 读取摘要。两种账单均返回原始字节。调用 `await validateV2Bill(kind, bytes, { signal })` 分批核对现行格式的明细表头和汇总，交易账单传 `trade`，资金账单传 `fundFlow`。',
     '',

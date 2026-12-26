@@ -40,15 +40,15 @@ const a: APIPromise<TransferAuthorizationCreateResponse> = create(application)
 const b: APIPromise<TransferAuthorization> = get({ ...key, is_display_authorization: false })
 const c: APIPromise<ClosedTransferAuthorization> = close(key)
 const d: APIPromise<TransferCreateWithAuthorizationResponse> =
-  pay.transfers.createWithAuthorization({
+  pay.transfers.preTransferWithAuthorization({
     ...transfer,
     ...user,
     authorization_info,
   })
-await pay.transfers.createWithAuthorization({ ...transfer, ...user })
+await pay.transfers.preTransferWithAuthorization({ ...transfer, ...user })
 const args: TransferCreateAuthorizedParams = { ...transfer, ...key }
-const e: APIPromise<AuthorizedTransfer> = pay.transfers.createAuthorized(args)
-await pay.transfers.createAuthorized({ ...transfer, authorization_id: 'A20261226000101' })
+const e: APIPromise<AuthorizedTransfer> = pay.transfers.transfer(args)
+await pay.transfers.transfer({ ...transfer, authorization_id: 'A20261226000101' })
 const settled: 'CLOSED' = (await c).state
 const pending: 'WAIT_USER_CONFIRM' = (await a).state
 void [a, b, c, d, e, settled, pending]
@@ -67,19 +67,19 @@ get({ ...key, is_display_authorization: 'true' })
 get({ authorization_id: 'A20261226000101' })
 // @ts-expect-error 解约无授权信息页选项
 close({ ...key, is_display_authorization: true })
-pay.transfers.createWithAuthorization({
+pay.transfers.preTransferWithAuthorization({
   ...transfer,
   ...user,
   // @ts-expect-error 嵌套授权申请须提供通知地址
   authorization_info: { ...key, user_display_name: '会员' },
 })
 // @ts-expect-error 两种授权单号互斥
-pay.transfers.createAuthorized({ ...transfer, ...key, authorization_id: 'A20261226000101' })
+pay.transfers.transfer({ ...transfer, ...key, authorization_id: 'A20261226000101' })
 // @ts-expect-error 必须指定一种授权单号
-pay.transfers.createAuthorized(transfer)
+pay.transfers.transfer(transfer)
 // @ts-expect-error 授权后转账不允许改填 OpenID
-pay.transfers.createAuthorized({ ...args, openid: 'another' })
+pay.transfers.transfer({ ...args, openid: 'another' })
 // @ts-expect-error 授权后转账不允许提供转账通知地址
-pay.transfers.createAuthorized({ ...args, notify_url: 'https://merchant.example/notify' })
+pay.transfers.transfer({ ...args, notify_url: 'https://merchant.example/notify' })
 // @ts-expect-error 授权后转账必须传场景报备信息
-pay.transfers.createAuthorized({ ...transfer, ...key, transfer_scene_report_infos: undefined })
+pay.transfers.transfer({ ...transfer, ...key, transfer_scene_report_infos: undefined })

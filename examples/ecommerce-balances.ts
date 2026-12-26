@@ -21,9 +21,9 @@ export async function readEcommerceBalances(
   const account_type = 'BASIC'
   // 即使日期或账户可省略，对账仍应显式指定。四个结果来自独立查询，实时值可能继续变化。
   const platformNow = await balances.get({ account_type })
-  const platformEnd = await balances.dayEnd({ account_type, date })
+  const platformEnd = await balances.dayEndBalance({ account_type, date })
   const sellerNow = await balances.subMerchants.get({ sub_mchid, account_type })
-  const sellerEnd = await balances.subMerchants.dayEnd({ sub_mchid, account_type, date })
+  const sellerEnd = await balances.subMerchants.endDayBalance({ sub_mchid, account_type, date })
   return { platformNow, platformEnd, sellerNow, sellerEnd }
 }
 

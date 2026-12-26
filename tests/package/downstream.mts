@@ -1,5 +1,10 @@
 import type { X402Client } from 'wechatpay-next/x402'
-import { APIPromise as RootPromise, type PartnerClient, type WeChatPay } from 'wechatpay-next'
+import {
+  APIPromise as RootPromise,
+  type PartnerClient,
+  type TransactionById,
+  type WeChatPay,
+} from 'wechatpay-next'
 import {
   APIPromise,
   type PayV2Client,
@@ -13,23 +18,27 @@ import * as resources from './resources.mjs'
 import * as legacy from './v2-only.mjs'
 
 // 验包时本文件只与两个封装库的生成声明放在一起，不解析它们的源码。
-const query: APIPromise<V2Result<'transactions.get'>> = legacy.query('ORDER123')
+const query: APIPromise<V2Result<'pay.orderQuery'>> = legacy.query('ORDER123')
 APIPromise satisfies typeof RootPromise
-query satisfies RootPromise<V2Result<'transactions.get'>>
+query satisfies RootPromise<V2Result<'pay.orderQuery'>>
 const bill: WithResponse<Buffer> = await legacy.bill('20261201')
 const response: ResponseInfo = bill.response
 void [query, response]
 
 resources.preorder satisfies X402Client['preorder']
 resources.paymentRequired satisfies X402Client['paymentRequired']
+resources.transaction satisfies WeChatPay['transaction']
 resources.transactions satisfies WeChatPay['transactions']
-resources.native satisfies WeChatPay['transactions']['native']
-resources.jsapi satisfies WeChatPay['transactions']['jsapi']
+resources.transactions({ transaction_id: 'T1' }) satisfies RootPromise<TransactionById>
+resources.native satisfies WeChatPay['transaction']['native']
+resources.jsapi satisfies WeChatPay['transaction']['jsapi']
 resources.refunds satisfies WeChatPay['refunds']
 resources.frontend satisfies WeChatPay['frontend']
+resources.partnerTransaction satisfies PartnerClient['transaction']
 resources.partnerTransactions satisfies PartnerClient['transactions']
-resources.partnerNative satisfies PartnerClient['transactions']['native']
-resources.partnerJsapi satisfies PartnerClient['transactions']['jsapi']
+resources.partnerTransactions({ sub_mchid: '123', out_trade_no: 'ORDER123' })
+resources.partnerNative satisfies PartnerClient['transaction']['native']
+resources.partnerJsapi satisfies PartnerClient['transaction']['jsapi']
 resources.partnerRefunds satisfies PartnerClient['refunds']
 resources.partnerFrontend satisfies PartnerClient['frontend']
 resources.payGifts satisfies WeChatPay['marketing']['payGifts']
@@ -42,9 +51,11 @@ resources.legacyCancellations satisfies PartnerClient['ecommerce']['legacyCancel
 resources.legacyViolationCallbacks satisfies PartnerClient['legacyViolationCallbacks']
 resources.v2Frontend satisfies PayV2Client['frontend']
 legacy.frontend satisfies PayV2Client['frontend']
-legacy.sharing satisfies PayV2Client['profitSharing']
-legacy.bankTransfers satisfies PayV2Client['bankTransfers']
-legacy.redPackets satisfies PayV2Client['redPackets']
+legacy.pay satisfies PayV2Client['pay']
+legacy.secapi satisfies PayV2Client['secapi']
+legacy.risk satisfies PayV2Client['risk']
+legacy.mmpaysptrans satisfies PayV2Client['mmpaysptrans']
+legacy.mmpaymkttransfers satisfies PayV2Client['mmpaymkttransfers']
 legacy.redPacketLaunch satisfies PayV2Client['frontend']['redPacket']
 legacy.papay satisfies PayV2Client['papay']
 legacy.papayFrontend satisfies PayV2Client['frontend']['papay']
@@ -66,23 +77,26 @@ const fake: WeChatPay['frontend'] = {
   transfer: resources.frontend.transfer,
 }
 void fake
-resources.transactionsApp satisfies WeChatPay['transactions']['app']
-resources.transactionsH5 satisfies WeChatPay['transactions']['h5']
+resources.transactionApp satisfies WeChatPay['transaction']['app']
+resources.transactionH5 satisfies WeChatPay['transaction']['h5']
+resources.combineTransaction satisfies WeChatPay['combineTransaction']
 resources.combineTransactions satisfies WeChatPay['combineTransactions']
-resources.combineTransactionsApp satisfies WeChatPay['combineTransactions']['app']
-resources.combineTransactionsH5 satisfies WeChatPay['combineTransactions']['h5']
-resources.combineTransactionsNative satisfies WeChatPay['combineTransactions']['native']
-resources.combineTransactionsJsapi satisfies WeChatPay['combineTransactions']['jsapi']
+resources.combineTransactions({ combine_out_trade_no: 'C1' })
+resources.combineTransactionApp satisfies WeChatPay['combineTransaction']['app']
+resources.combineTransactionH5 satisfies WeChatPay['combineTransaction']['h5']
+resources.combineTransactionNative satisfies WeChatPay['combineTransaction']['native']
+resources.combineTransactionJsapi satisfies WeChatPay['combineTransaction']['jsapi']
 resources.bills satisfies WeChatPay['bills']
 resources.certificates satisfies WeChatPay['certificates']
 resources.security satisfies WeChatPay['security']
-resources.partnerTransactionsApp satisfies PartnerClient['transactions']['app']
-resources.partnerTransactionsH5 satisfies PartnerClient['transactions']['h5']
+resources.partnerTransactionApp satisfies PartnerClient['transaction']['app']
+resources.partnerTransactionH5 satisfies PartnerClient['transaction']['h5']
+resources.partnerCombineTransaction satisfies PartnerClient['combineTransaction']
 resources.partnerCombineTransactions satisfies PartnerClient['combineTransactions']
-resources.partnerCombineTransactionsApp satisfies PartnerClient['combineTransactions']['app']
-resources.partnerCombineTransactionsH5 satisfies PartnerClient['combineTransactions']['h5']
-resources.partnerCombineTransactionsNative satisfies PartnerClient['combineTransactions']['native']
-resources.partnerCombineTransactionsJsapi satisfies PartnerClient['combineTransactions']['jsapi']
+resources.partnerCombineTransactionApp satisfies PartnerClient['combineTransaction']['app']
+resources.partnerCombineTransactionH5 satisfies PartnerClient['combineTransaction']['h5']
+resources.partnerCombineTransactionNative satisfies PartnerClient['combineTransaction']['native']
+resources.partnerCombineTransactionJsapi satisfies PartnerClient['combineTransaction']['jsapi']
 resources.partnerBills satisfies PartnerClient['bills']
 resources.partnerCertificates satisfies PartnerClient['certificates']
 resources.partnerSecurity satisfies PartnerClient['security']
@@ -113,7 +127,7 @@ resources.partnerProfitSharing satisfies PartnerClient['profitSharing']
 resources.partnerProfitSharingReceivers satisfies PartnerClient['profitSharing']['receivers']
 resources.partnerProfitSharingReturns satisfies PartnerClient['profitSharing']['returns']
 resources.partnerProfitSharingBill satisfies PartnerClient['bills']['profitSharing']
-resources.partnerMaxRatio satisfies PartnerClient['profitSharing']['maxRatio']
+resources.partnerMerchantConfigs satisfies PartnerClient['profitSharing']['merchantConfigs']
 resources.transfers satisfies WeChatPay['transfers']
 resources.transferAuthorizations satisfies WeChatPay['transfers']['authorizations']
 resources.transferReceipts satisfies WeChatPay['transfers']['receipts']
@@ -171,21 +185,24 @@ resources.subjectChanges.get({ merchant_code: '123', out_request_no: 'A1' })
 resources.subjectChanges.get({ out_request_no: 'A1' })
 // @ts-expect-error 注销单号是文本
 resources.cancellations.get({ applyment_id: 123 })
+resources.ecommerceTransaction satisfies PartnerClient['ecommerce']['transaction']
 resources.ecommerceTransactions satisfies PartnerClient['ecommerce']['transactions']
+resources.ecommerceTransactions({ sub_mchid: '123', transaction_id: 'T1' })
+resources.ecommerceCombineTransaction satisfies PartnerClient['ecommerce']['combineTransaction']
 resources.ecommerceCombineTransactions satisfies PartnerClient['ecommerce']['combineTransactions']
 resources.ecommerceProfitSharing satisfies PartnerClient['ecommerce']['profitSharing']
 resources.ecommerceProfitSharingReceivers satisfies PartnerClient['ecommerce']['profitSharing']['receivers']
 resources.ecommerceProfitSharingReturns satisfies PartnerClient['ecommerce']['profitSharing']['returns']
 resources.ecommerceSubsidies satisfies PartnerClient['ecommerce']['subsidies']
 resources.ecommerceRefunds satisfies PartnerClient['ecommerce']['refunds']
-resources.ecommerceTransactionsNative satisfies PartnerClient['ecommerce']['transactions']['native']
-resources.ecommerceTransactionsApp satisfies PartnerClient['ecommerce']['transactions']['app']
-resources.ecommerceTransactionsJsapi satisfies PartnerClient['ecommerce']['transactions']['jsapi']
-resources.ecommerceTransactionsH5 satisfies PartnerClient['ecommerce']['transactions']['h5']
-resources.ecommerceCombineTransactionsNative satisfies PartnerClient['ecommerce']['combineTransactions']['native']
-resources.ecommerceCombineTransactionsApp satisfies PartnerClient['ecommerce']['combineTransactions']['app']
-resources.ecommerceCombineTransactionsJsapi satisfies PartnerClient['ecommerce']['combineTransactions']['jsapi']
-resources.ecommerceCombineTransactionsH5 satisfies PartnerClient['ecommerce']['combineTransactions']['h5']
+resources.ecommerceTransactionNative satisfies PartnerClient['ecommerce']['transaction']['native']
+resources.ecommerceTransactionApp satisfies PartnerClient['ecommerce']['transaction']['app']
+resources.ecommerceTransactionJsapi satisfies PartnerClient['ecommerce']['transaction']['jsapi']
+resources.ecommerceTransactionH5 satisfies PartnerClient['ecommerce']['transaction']['h5']
+resources.ecommerceCombineTransactionNative satisfies PartnerClient['ecommerce']['combineTransaction']['native']
+resources.ecommerceCombineTransactionApp satisfies PartnerClient['ecommerce']['combineTransaction']['app']
+resources.ecommerceCombineTransactionJsapi satisfies PartnerClient['ecommerce']['combineTransaction']['jsapi']
+resources.ecommerceCombineTransactionH5 satisfies PartnerClient['ecommerce']['combineTransaction']['h5']
 resources.partnerBrand satisfies PartnerClient['brand']
 resources.partnerBrandApplications satisfies PartnerClient['brand']['applications']
 resources.partnerBrandCards satisfies PartnerClient['brand']['cards']

@@ -15,7 +15,7 @@ import { validMarketingImage } from './marketing.js'
 import { notificationURL } from './input.js'
 import { matchesIdentity } from './identity.js'
 import { paymentDateTime } from './formats.js'
-import { validBrandCell } from './brand-frontend.js'
+import { validBrandCell, validMemberCode } from './brand-frontend.js'
 
 export const brandMemberSecrets = [
   'phone_number',
@@ -34,10 +34,6 @@ type Validity = {
 const requestNo = /^[A-Za-z0-9_-]+$/
 const rgb = /^#[0-9A-Fa-f]{6}$/
 const phone = /^\+?[0-9]{7,15}$/
-
-function validCode(code: string) {
-  return /^[!-~]+$/.test(code) && code !== '.' && code !== '..'
-}
 
 // 请求按错误码表执行互斥。回包示例同时展示其他类型的字段，仅按 type 解释生效的部分。
 function validPeriod(period: Validity, request: boolean) {
@@ -186,7 +182,7 @@ export function validateBrandMember(operation: string, model: string, data: Fiel
     )
       throw new RequestValidationError(operation, key)
   }
-  if (typeof data.user_card_code === 'string' && !validCode(data.user_card_code))
+  if (typeof data.user_card_code === 'string' && !validMemberCode(data.user_card_code))
     throw new RequestValidationError(operation, 'user_card_code')
   if (typeof data.out_request_no === 'string' && !requestNo.test(data.out_request_no))
     throw new RequestValidationError(operation, 'out_request_no')
@@ -244,7 +240,7 @@ function validCard(row: BrandMemberCard | BrandMemberUserCard) {
     (row.card_picture_url !== undefined && !validMarketingImage(row.card_picture_url))
   )
     return false
-  if (typeof row.user_card_code === 'string') return validCode(row.user_card_code)
+  if (typeof row.user_card_code === 'string') return validMemberCode(row.user_card_code)
   const card = row as BrandMemberCard
   const fields = card.user_information
   return (
@@ -257,7 +253,7 @@ function validCard(row: BrandMemberCard | BrandMemberUserCard) {
 }
 
 export function validBrandMember(model: string, data: Fields) {
-  if (typeof data.user_card_code === 'string' && !validCode(data.user_card_code)) return false
+  if (typeof data.user_card_code === 'string' && !validMemberCode(data.user_card_code)) return false
   if (typeof data.out_request_no === 'string' && !requestNo.test(data.out_request_no)) return false
   switch (model) {
     case 'BrandMemberCard':

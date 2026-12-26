@@ -72,7 +72,7 @@ export async function cancelBrandApplication(
   )
     throw new Error('当前状态不适合撤销，需复核申请')
   if (!(await claim({ applyment_id, business_code }))) throw new Error('未获得撤销授权或申请已处理')
-  const receipt = await client.brand.applications.cancel({ business_code })
+  const receipt = await client.brand.applications.cancelApplyment({ business_code })
   if (receipt.applyment_id !== applyment_id) throw new Error('撤销结果与原申请不符')
   return receipt
 }

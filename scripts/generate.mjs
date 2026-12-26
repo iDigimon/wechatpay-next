@@ -7,7 +7,7 @@ import { checkX402 } from './x402-contract.mjs'
 import { checkV2Contracts } from './v2-contracts.mjs'
 import { checkV3Resources } from './v3-contracts.mjs'
 import { renderApiDocs } from './api-docs.mjs'
-import { renderResources, partnerLabels } from './resources.mjs'
+import { renderResources, partnerLabels, publicName } from './resources.mjs'
 import { callbackTypes } from './callback-types.mjs'
 
 const check = process.argv.includes('--check')
@@ -27,16 +27,16 @@ const fixed = readdirSync('spec')
 // 平台收付通下单等操作复用已有方法与路径。按场景指定参数、响应、身份与文档。
 const shared = [...lines('spec/ecommerce-payments.jsonl'), ...lines('spec/ecommerce-bills.jsonl')]
 const ecommerceVariants = shared.map(
-  ({ route, params, title, url, miniapp, checked, partnerTypes, result }) => {
+  ({ route, name, params, title, url, miniapp, checked, partnerTypes, result }) => {
     const base = fixed.find((op) => op.id === route)
-    assert(base && /^v3\.partner\.(transactions|combineTransactions|bills)\./.test(route), route)
-    assert.equal(Boolean(miniapp), route.endsWith('.jsapi.prepay'), route)
-    assert.equal(Boolean(params), route.endsWith('.prepay'), route)
+    assert(base && /^v3\.partner\.(transactions?|combineTransactions?|bills)\./.test(route), route)
+    assert.equal(Boolean(miniapp), base.path.endsWith('/jsapi'), route)
+    assert.equal(Boolean(params), base.params.endsWith('PrepayParams'), route)
     const key = (name) => name.replace('partner.', 'partner.ecommerce.')
     return {
       ...base,
       id: key(route),
-      name: key(base.name),
+      name: name ?? key(base.name),
       title,
       params: params ?? base.params,
       partnerTypes,
@@ -113,6 +113,12 @@ for (const op of v2) {
   assert.match(op.doc, /^(?:\d+|face)$/, op.name + '.doc')
   assert.match(op.name, /^[a-zA-Z]+(?:\.[a-zA-Z][a-zA-Z0-9]*)+$/)
   assert.match(op.path, /^\/[a-z0-9_-]+(?:\/[a-z0-9_-]+)+$/)
+  // V2 逐段保留请求地址，连字符、下划线和大小写只影响 SDK 的拼写。
+  assert.equal(
+    op.name.toLowerCase(),
+    op.path.slice(1).replaceAll('/', '.').replace(/[-_]/g, ''),
+    op.name + '.path',
+  )
   assert.equal(typeof op.cert, 'boolean')
   assert(['select', 'MD5', 'HMAC-SHA256'].includes(op.algorithm))
   assert(['signed', 'optional', 'bill'].includes(op.response))
@@ -224,6 +230,7 @@ for (const item of [...ops, ...callbacks, ...channels, ...transferLaunches]) {
 }
 for (const contract of contracts) {
   const op = ops.find((x) => x.id === contract.id)
+  assert.equal(publicName(op), contract.name, op.id + '.name')
   for (const key of ['role', 'method', 'path', 'auth', 'verify', 'status', 'retry']) {
     assert.notEqual(contract[key], undefined, key)
     assert.deepEqual(op[key], contract[key], op.id + ': ' + key)

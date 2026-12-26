@@ -55,17 +55,17 @@ test('PAP 查单区分 ACCEPT 等待扣款和 SUCCESS 扣款成功，超时未�
     { ...cancel, trade_type: 'PAP', trade_state: 'NOTPAY' },
     {},
   )
-  const accepted = await pay.transactions.get(order)
+  const accepted = await pay.pay.orderQuery(order)
   assert.equal(accepted.trade_type, 'PAP')
   assert.equal(accepted.trade_state, 'ACCEPT')
-  const paid = await pay.transactions.get(order)
+  const paid = await pay.pay.orderQuery(order)
   assert.equal(paid.trade_type, 'PAP')
   assert.equal(paid.trade_state, 'SUCCESS')
   assert.equal(paid.transaction_id, payment.transaction_id)
   assert.equal(paid.total_fee, payment.total_fee)
   // 另一笔订单已超过关单所需的 5 分钟间隔。
-  assert.equal((await pay.transactions.get(cancel)).trade_state, 'NOTPAY')
-  assert.equal((await pay.transactions.close(cancel)).result_code, 'SUCCESS')
+  assert.equal((await pay.pay.orderQuery(cancel)).trade_state, 'NOTPAY')
+  assert.equal((await pay.pay.closeOrder(cancel)).result_code, 'SUCCESS')
   check(
     ['/pay/orderquery', order],
     ['/pay/orderquery', order],
@@ -87,9 +87,14 @@ test('PAP 部分退款用证书提交，按商户退款单号从普通查询结�
       refund_fee_0: '50',
     },
   )
-  const refund = await pay.refunds.create({ ...order, ...selector, total_fee: 125, refund_fee: 50 })
+  const refund = await pay.secapi.pay.refund({
+    ...order,
+    ...selector,
+    total_fee: 125,
+    refund_fee: 50,
+  })
   assert.equal(refund.transaction_id, payment.transaction_id)
-  const result = await pay.refunds.get(selector)
+  const result = await pay.pay.refundQuery(selector)
   assert.equal(result.out_trade_no, order.out_trade_no)
   const row = findV2Refund(result, selector)
   assert.ok(row)
@@ -111,7 +116,7 @@ test('交易账单保留 PAP 交易类型，按普通成功账单核对金额', 
   ].join('\r\n')
   const { pay, check } = replay(bill)
   const day = { bill_date: '20261201', bill_type: 'SUCCESS' } as const
-  const result = await pay.bills.trade(day)
+  const result = await pay.pay.downloadBill(day)
   assert.deepEqual(result, Buffer.from(bill))
   await validateV2Bill('trade', result)
   check(['/pay/downloadbill', day])

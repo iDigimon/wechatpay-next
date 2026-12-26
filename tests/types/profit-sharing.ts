@@ -3,6 +3,7 @@ import type {
   PartnerClient,
   PartnerProfitSharingOrder,
   ProfitSharingBill,
+  ProfitSharingMaxRatio,
   ProfitSharingOrder,
   ProfitSharingRemaining,
   WeChatPay,
@@ -27,9 +28,9 @@ const merchant = {
 } as const
 const sub = { ...personal, type: 'PERSONAL_SUB_OPENID' } as const
 const params = { ...base, unfreeze_unsplit: false }
-const { create, get, remaining, unfreeze } = pay.profitSharing
+const { create, get, amounts, unfreeze } = pay.profitSharing
 const query: APIPromise<ProfitSharingOrder> = get(base)
-const money: APIPromise<ProfitSharingRemaining> = remaining({ transaction_id })
+const money: APIPromise<ProfitSharingRemaining> = amounts({ transaction_id }, { maxRetries: 1 })
 const order: ProfitSharingOrder = await create({ ...params, receivers: [merchant, personal] })
 const sp: PartnerProfitSharingOrder = await partner.profitSharing.create({
   ...params,
@@ -55,8 +56,11 @@ await partner.profitSharing.create({
     },
   ],
 })
-const ratio: number = (await partner.profitSharing.maxRatio({ sub_mchid })).max_ratio
-await partner.profitSharing.remaining({ transaction_id })
+const configs: APIPromise<ProfitSharingMaxRatio> = partner.profitSharing.merchantConfigs({
+  sub_mchid,
+})
+const ratio: number = (await configs).max_ratio
+partner.profitSharing.amounts({ transaction_id }) satisfies APIPromise<ProfitSharingRemaining>
 await partner.profitSharing.get({ ...base, sub_mchid })
 await partner.profitSharing.unfreeze({ ...base, sub_mchid, description: '完结' })
 await unfreeze({ ...base, description: '完结' })
@@ -64,10 +68,18 @@ const bill: ProfitSharingBill = await pay.bills.profitSharing({ bill_date: '2026
 const content: Buffer = await pay.bills.download(bill)
 await partner.bills.profitSharing({ bill_date: '2026-12-24', sub_mchid, tar_type: 'GZIP' })
 void [query, money, order, sp, ratio, content]
-// @ts-expect-error 直连没有查询最大比例接口
-pay.profitSharing.maxRatio({ sub_mchid })
+// @ts-expect-error 分账剩余金额仅使用路径末段 amounts
+void pay.profitSharing.remaining
+// @ts-expect-error 最大比例查询仅服务商可用
+pay.profitSharing.merchantConfigs({ sub_mchid })
+// @ts-expect-error 服务商必须指定特约商户号
+partner.profitSharing.merchantConfigs({})
+// @ts-expect-error 直连剩余金额查询需要微信支付订单号
+amounts({ out_trade_no: 'T01' })
 // @ts-expect-error 服务商剩余金额查询按交易号，无子商户查询参数
-partner.profitSharing.remaining({ transaction_id, sub_mchid })
+partner.profitSharing.amounts({ transaction_id, sub_mchid })
+// @ts-expect-error 待分金额按微信支付订单号查，不接受商户分账单号
+partner.profitSharing.amounts({ transaction_id, out_order_no: base.out_order_no })
 // @ts-expect-error 查分账单要传原微信订单号
 get({ out_order_no: 'PS1' })
 // @ts-expect-error 服务商查分账单要指定出资方

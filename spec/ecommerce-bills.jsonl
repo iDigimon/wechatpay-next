@@ -1,3 +1,3 @@
 {"route":"v3.partner.bills.trade","title":"申请平台全部或指定二级商户的交易账单","url":"https://pay.weixin.qq.com/doc/v3/partner/4012760667.md","checked":"2026-12-26","partnerTypes":["service_provider","platform"]}
-{"route":"v3.partner.bills.fundFlow","title":"申请平台自身资金账单","url":"https://pay.weixin.qq.com/doc/v3/partner/4012760672.md","checked":"2026-12-26","partnerTypes":["service_provider","platform"]}
+{"route":"v3.partner.bills.fundFlow","name":"partner.ecommerce.bills.fundFlow","title":"申请平台自身资金账单","url":"https://pay.weixin.qq.com/doc/v3/partner/4012760672.md","checked":"2026-12-26","partnerTypes":["service_provider","platform"]}
 {"route":"v3.partner.bills.profitSharing","title":"申请分账账单，限普通服务商，链接 30 秒内有效","url":"https://pay.weixin.qq.com/doc/v3/partner/4012761131.md","checked":"2026-12-26","partnerTypes":["service_provider"]}

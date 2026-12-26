@@ -34,7 +34,7 @@ test('独立签名向量覆盖 GET 的空行、查询串和 POST 的原始正文
     fixed,
   )
   const client = new Resources(executor)
-  await client.transactions.get(query)
+  await client.transactions(query)
   await client.transactions.close({ out_trade_no: 'T2026122502' })
   for (const [i, req] of requests.entries()) {
     const auth = verifyRequest(req)
@@ -106,9 +106,9 @@ test('证书与公钥并存，响应按自己的标识验签', async () => {
       },
     },
   })
-  await pay.transactions.get(query)
-  await pay.transactions.get(query)
-  await assert.rejects(pay.transactions.get(query), SignatureError)
+  await pay.transactions(query)
+  await pay.transactions(query)
+  await assert.rejects(pay.transactions(query), SignatureError)
   assert(requests.every((x) => x.headers['Wechatpay-Serial'] === v.platformId))
 })
 test('调起签名和缺 AppID 场景不误发下单请求', async () => {
@@ -142,7 +142,7 @@ test('调起签名和缺 AppID 场景不误发下单请求', async () => {
     ConfigurationError,
   )
   await assert.rejects(
-    other.transactions.native.prepay({
+    other.transaction.native({
       out_trade_no: 'ORDER01',
       amount: { total: 1 },
       description: 'x',
@@ -151,7 +151,7 @@ test('调起签名和缺 AppID 场景不误发下单请求', async () => {
     ConfigurationError,
   )
   assert.equal(n, 0)
-  await other.transactions.get(query)
+  await other.transactions(query)
   assert.equal(n, 1)
 })
 
@@ -180,7 +180,7 @@ test('预支付凭据在下单响应和本地调起之间使用相同约束', as
         },
       },
     })
-    const prepay = pay.transactions.jsapi.prepay(params)
+    const prepay = pay.transaction.jsapi(params)
     const launch = () => pay.frontend.payment({ channel: 'miniapp', prepay_id })
     if (prepay_id === 'wx_test' || prepay_id.length === 64) {
       assert.equal((await prepay).prepay_id, prepay_id)

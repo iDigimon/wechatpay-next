@@ -14,10 +14,10 @@ export async function applyLot(partner: PartnerClient, parking_lot: ParkingRemin
   return { parking_lot_audit_no, out_parking_lot_id: parking_lot.out_parking_lot_id }
 }
 export async function reviewLot(partner: PartnerClient, key: ParkingReminderGetParams) {
-  const { applications, getLot } = partner.parking.reminders
+  const { applications, parkingLot } = partner.parking.reminders
   const { application, wx_parking_lot_id } = await applications.get(key)
   if (application.audit_status !== 'AUDIT_STATUS_APPROVED' || !wx_parking_lot_id) return
-  const lot = await getLot({ wx_parking_lot_id })
+  const lot = await parkingLot({ wx_parking_lot_id })
   if (
     lot.enabled_state !== 'ENABLED_STATE_ENABLED' ||
     lot.out_parking_lot_id !== key.out_parking_lot_id
@@ -38,7 +38,7 @@ export function parkingVisit(
   return {
     enter: () => service.entry(car),
     query: () =>
-      service.queryFee({ out_serial_number, plate_number, out_parking_id: out_parking_lot_id }),
+      service.parkingFee({ out_serial_number, plate_number, out_parking_id: out_parking_lot_id }),
     payment: (payment: ParkingReminderPaymentParams) => {
       if (
         payment.out_serial_number !== out_serial_number ||

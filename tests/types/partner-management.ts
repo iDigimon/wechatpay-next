@@ -16,9 +16,9 @@ const options: PartnerClientOptions = { ...credentials, partnerType }
 const platform = new PartnerClient(options)
 const partner = new PartnerClient(credentials)
 const direct = new WeChatPay(credentials)
-const { upload, uploadVideo } = partner.media
+const { upload, videoUpload } = partner.media
 const material: APIPromise<PartnerMedia> = upload({ filename: 'paper.pdf', file: Buffer.alloc(5) })
-const video: APIPromise<PartnerMedia> = uploadVideo({
+const video: APIPromise<PartnerMedia> = videoUpload({
   filename: 'shop.mp4',
   file: new Uint8Array(5),
 })
@@ -43,7 +43,7 @@ new WeChatPay({ ...credentials, partnerType })
 // @ts-expect-error 不能把 URL 或本地路径当作文件字节
 upload({ filename: 'shop.png', file: 'shop.png' })
 // @ts-expect-error 视频也须提供文件名
-uploadVideo({ file: Buffer.alloc(4) })
+videoUpload({ file: Buffer.alloc(4) })
 // @ts-expect-error 摘要由 SDK 计算
 upload({ filename: 'shop.png', file: Buffer.alloc(4), sha256: 'override' })
 // @ts-expect-error 必须指定子商户

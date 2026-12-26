@@ -80,7 +80,7 @@ export const sharingAllocations: JsonField<readonly V2SharingAllocation[]> = {
         if (item.name !== undefined)
           throw new RequestValidationError(operation, path + '.name', 'invalid_combination')
         // 多次分账可按指定金额释放给本商户，单次分账由平台自动解冻剩余金额。
-        if (operation === 'v2.profitSharing.create' && item.account === mchId)
+        if (operation === 'v2.secapi.pay.profitSharing' && item.account === mchId)
           throw new RequestValidationError(operation, path + '.account', 'invalid_combination')
       }
       const key = item.type + ':' + item.account

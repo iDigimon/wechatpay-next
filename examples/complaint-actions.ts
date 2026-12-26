@@ -64,7 +64,7 @@ export async function handleComplaint(
   switch (task.kind) {
     case 'respond': {
       const file = task.evidence && (await complaints.images.upload(task.evidence))
-      await complaints.respond({
+      await complaints.response({
         ...owner,
         response_content: task.content,
         ...(file && { response_images: [file.media_id] }),
@@ -72,7 +72,7 @@ export async function handleComplaint(
       break
     }
     case 'immediate': {
-      const result = await complaints.respondImmediate({
+      const result = await complaints.responseImmediateService({
         ...owner,
         idempotent_id: jobId,
         message: task.message,

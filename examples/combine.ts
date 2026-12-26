@@ -12,7 +12,7 @@ export async function partnerCombineApp<A extends AppPlatform>(
   order: PartnerCombineAppPrepayParams,
   platform: A,
 ) {
-  const { prepay_id } = await pay.combineTransactions.app.prepay(order)
+  const { prepay_id } = await pay.combineTransaction.app(order)
   return pay.frontend.payment({ channel: 'app', platform, prepay_id })
 }
 
@@ -24,7 +24,7 @@ export async function partnerCombineMiniapp(
   const sub_appid = order.combine_payer_info.sub_openid
     ? order.sub_orders.find((item) => item.sub_appid)?.sub_appid
     : undefined
-  const { prepay_id } = await pay.combineTransactions.jsapi.prepay(order)
+  const { prepay_id } = await pay.combineTransaction.jsapi(order)
   return pay.frontend.payment({
     channel: 'miniapp',
     prepay_id,

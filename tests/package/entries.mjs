@@ -1,4 +1,6 @@
 import assert from 'node:assert/strict'
+import { sign } from 'node:crypto'
+import { readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 
 const require = createRequire(import.meta.url)
@@ -47,4 +49,48 @@ for (const [name, entries] of [
   }
 }
 assert.equal(require('wechatpay-next/v2').APIPromise, require('wechatpay-next').APIPromise)
+// 打包后和发布后均在独立应用中实际执行首次查单，不连接支付服务。
+const v = JSON.parse(readFileSync(new URL('./vectors.json', import.meta.url), 'utf8'))
+const orderNo = 'T2026122501'
+const body = JSON.stringify({
+  appid: v.appId,
+  mchid: v.mchId,
+  out_trade_no: orderNo,
+  trade_state: 'NOTPAY',
+  trade_state_desc: '待支付',
+})
+for (const { default: WeChatPay } of [await import('wechatpay-next'), require('wechatpay-next')]) {
+  let calls = 0
+  const pay = new WeChatPay({
+    mchId: v.mchId,
+    appId: v.appId,
+    merchantSerialNo: v.merchantSerialNo,
+    merchantPrivateKey: v.merchantPrivateKey,
+    platformKeys: [{ kind: 'publicKey', id: v.platformId, publicKey: v.platformPublicKey }],
+    transport: {
+      async send({ method, target }) {
+        calls++
+        assert.equal(method, 'GET')
+        assert.equal(target, '/v3/pay/transactions/out-trade-no/' + orderNo + '?mchid=' + v.mchId)
+        const time = String(Math.floor(Date.now() / 1000))
+        const bytes = Buffer.from([time, v.nonce, body, ''].join('\n'))
+        return new Response(body, {
+          headers: {
+            'Wechatpay-Timestamp': time,
+            'Wechatpay-Serial': v.platformId,
+            'Wechatpay-Nonce': v.nonce,
+            'Wechatpay-Signature': sign('sha256', bytes, v.platformPrivateKey).toString('base64'),
+            'Request-ID': 'first-query',
+          },
+        })
+      },
+    },
+  })
+  const { data, response } = await pay
+    .transactions({ out_trade_no: orderNo }, { timeout: 5_000, maxRetries: 1 })
+    .withResponse()
+  assert.equal(calls, 1)
+  assert.equal(data.trade_state, 'NOTPAY')
+  assert.equal(response.headers.get('request-id'), 'first-query')
+}
 console.log('Verified ESM and CommonJS entries for wechatpay-next@' + version)

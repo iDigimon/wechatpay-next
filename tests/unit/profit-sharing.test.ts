@@ -67,9 +67,7 @@ for (const role of ['merchant', 'partner'] as const) {
   const title = service ? '服务商' : '直连'
   test(title + '普通支付及合单分别把分账标记签入订单或商品单', async () => {
     for (const combine of [false, true]) {
-      const fixture = row(
-        prefix + (combine ? 'combineTransactions' : 'transactions') + '.native.prepay',
-      )
+      const fixture = row(prefix + (combine ? 'combineTransaction' : 'transaction') + '.native')
       const params = structuredClone(fixture.params)
       const settle_info = { profit_sharing: true }
       if (combine) (params.sub_orders as Record<string, unknown>[])[0]!.settle_info = settle_info
@@ -327,14 +325,14 @@ for (const role of ['merchant', 'partner'] as const) {
         },
       },
     })
-    assert.equal((await pay.profitSharing.remaining({ transaction_id })).unsplit_amount, 0)
+    assert.equal((await pay.profitSharing.amounts({ transaction_id })).unsplit_amount, 0)
     for (const patch of [
       { transaction_id: '999' },
       { unsplit_amount: -1 },
       { unsplit_amount: 1.2 },
     ]) {
       response = { transaction_id, unsplit_amount: 1, ...patch }
-      await assert.rejects(pay.profitSharing.remaining({ transaction_id }), ResponseValidationError)
+      await assert.rejects(pay.profitSharing.amounts({ transaction_id }), ResponseValidationError)
     }
   })
 
@@ -446,7 +444,7 @@ test('可分额度示例向下取整，扣除已分和预占金额，受净额�
     { max_ratio: 3.5 },
   ]) {
     ratio = { sub_mchid, max_ratio: 1, ...patch }
-    await assert.rejects(pay.profitSharing.maxRatio({ sub_mchid }), ResponseValidationError)
+    await assert.rejects(pay.profitSharing.merchantConfigs({ sub_mchid }), ResponseValidationError)
   }
 })
 

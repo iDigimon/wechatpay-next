@@ -2,12 +2,12 @@ import type { Merchant } from '../auth/merchant.js'
 import { RequestValidationError } from '../core/errors.js'
 import type {
   PayScoreOrderCollectionInfo,
-  PayScoreOrderPaymentDetailInfo,
   PayScoreOrderRiskInfo,
   PayScoreOrderTimeRangeInfo,
 } from '../generated/models.js'
 import { matchesIdentity } from './identity.js'
 import { validScorePackage } from './pay-score-frontend.js'
+import { validPromotions } from './promotions.js'
 
 type Fields = Record<string, unknown>
 type Item = { name?: string; amount?: number; count?: number; description?: string }
@@ -124,26 +124,6 @@ export function validatePayScore(operation: string, model: string, values: Field
   )
 }
 
-function validPromotions(row: PayScoreOrderPaymentDetailInfo) {
-  let discounts = 0
-  for (const promo of row.promotion_detail ?? []) {
-    discounts += promo.amount
-    if (row.amount !== undefined && discounts > row.amount) return false
-    const contributors = [
-      promo.wechatpay_contribute,
-      promo.merchant_contribute,
-      promo.other_contribute,
-    ].filter((x) => x !== undefined && x > 0)
-    if (contributors.length > 1 || (contributors[0] ?? 0) > promo.amount) return false
-    if (
-      (promo.goods_detail ?? []).reduce((n, item) => n + (item.discount_amount ?? 0), 0) >
-      promo.amount
-    )
-      return false
-  }
-  return true
-}
-
 function validCollection(
   model: string,
   state: unknown,
@@ -195,7 +175,7 @@ function validCollection(
       if (row.seq === 0 || seen.has(row.seq)) return false
       seen.add(row.seq)
     }
-    if (!validPromotions(row)) return false
+    if (!validPromotions(row.promotion_detail, row.amount)) return false
   }
   return expected === undefined || (complete ? sum === expected : sum <= expected)
 }

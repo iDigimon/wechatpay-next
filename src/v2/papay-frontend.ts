@@ -4,7 +4,7 @@ import { checkInput, isRecord } from '../resources/input.js'
 import { type Input, validateFields } from './fields.js'
 import { entrustFields, entrustQuery, validatePapayText } from './papay-fields.js'
 import type { V2Result } from './response.js'
-import { sign, verify, type V2Credentials } from './sign.js'
+import { sign, verify, type V2Credentials, type V2SignType } from './sign.js'
 import type { Fields } from './xml.js'
 
 const jsapi = { ...entrustFields, plan_id: 'positiveInt32', 'return_web?': 'one' } as const
@@ -32,7 +32,7 @@ export interface V2PapayAppLaunch {
   miniprogramType: 0
 }
 
-type PreEntrust = V2Result<'papay.preEntrust'>
+type PreEntrust = V2Result<'papay.preEntrustWeb'>
 type Ticket = { pre_entrustweb_id: string }
 type Legacy = {
   ios: { businessType: 12; queryInfoDic: Ticket }
@@ -60,8 +60,14 @@ function launchTime(operation: string) {
   return timestamp
 }
 
-// 使用签名原文的快照，拒绝跨商户、跨应用、只传部分字段或被改动的预签约响应。
-function checkedTicket(operation: string, result: PreEntrust, config: Required<V2Credentials>) {
+// 调起前以同一份快照复核签名与身份，算法由服务端入口指定。
+export function checkedPapayResponse(
+  operation: string,
+  result: unknown,
+  config: Required<V2Credentials>,
+  algorithm: V2SignType,
+  field: 'result' | 'order',
+) {
   const fields: Fields = {}
   try {
     checkInput(result)
@@ -71,9 +77,9 @@ function checkedTicket(operation: string, result: PreEntrust, config: Required<V
       fields[key] = value
     }
   } catch {
-    throw new RequestValidationError(operation, 'result')
+    throw new RequestValidationError(operation, field)
   }
-  verify(operation, fields, config.apiV2Key, config.signType)
+  verify(operation, fields, config.apiV2Key, algorithm)
   if (
     fields.appid !== config.appId ||
     fields.mch_id !== config.mchId ||
@@ -82,10 +88,15 @@ function checkedTicket(operation: string, result: PreEntrust, config: Required<V
     fields.return_code !== 'SUCCESS' ||
     fields.result_code !== 'SUCCESS' ||
     !fields.nonce_str?.trim() ||
-    fields.nonce_str.length > 32 ||
-    !fields.pre_entrustweb_id?.trim() ||
-    fields.pre_entrustweb_id.length > 128
+    fields.nonce_str.length > 32
   )
+    throw new RequestValidationError(operation, field)
+  return fields
+}
+
+function checkedTicket(operation: string, result: PreEntrust, config: Required<V2Credentials>) {
+  const fields = checkedPapayResponse(operation, result, config, config.signType, 'result')
+  if (!fields.pre_entrustweb_id?.trim() || fields.pre_entrustweb_id.length > 128)
     throw new RequestValidationError(operation, 'result')
   return fields
 }

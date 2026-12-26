@@ -94,11 +94,20 @@ function fixture<T>(file: string): T[] {
     .map((line) => JSON.parse(line))
 }
 
-type SharingOperation = Extract<V2Operation, `profitSharing.${string}` | 'tools.shortUrl'>
+type SharingOperation = Extract<
+  V2Operation,
+  | `pay.profitSharing${string}`
+  | `secapi.pay.profitSharing${string}`
+  | 'secapi.pay.multiProfitSharing'
+  | 'tools.shortUrl'
+>
 export const sharingSamples = fixture<{ name: SharingOperation; params: object; success: Fields }>(
   'v2-sharing.jsonl',
 )
-type PapayOperation = Extract<V2Operation, `papay.${string}`>
+type PapayOperation = Extract<
+  V2Operation,
+  `papay.${string}` | 'pay.contractOrder' | 'pay.papPayApply'
+>
 export const papaySamples = fixture<{
   name: PapayOperation
   params: object
@@ -108,7 +117,7 @@ export const papaySamples = fixture<{
 }>('v2-papay.jsonl')
 type LegacyOperation = Extract<
   V2Operation,
-  `bankTransfers.${string}` | 'redPackets.sendMiniProgram'
+  'risk.getPublicKey' | `mmpaysptrans.${string}` | 'mmpaymkttransfers.sendMiniProgramHb'
 >
 type LegacySample<N> = {
   name: N
@@ -118,41 +127,44 @@ type LegacySample<N> = {
   invalid: Record<string, unknown>
 }
 export const bankSamples =
-  fixture<LegacySample<Extract<LegacyOperation, `bankTransfers.${string}`>>>(
+  fixture<LegacySample<Extract<LegacyOperation, 'risk.getPublicKey' | `mmpaysptrans.${string}`>>>(
     'v2-bank-transfers.jsonl',
   )
 export const miniSamples = fixture<
-  LegacySample<'redPackets.sendMiniProgram' | 'redPackets.get'> & { wire: Fields }
+  LegacySample<'mmpaymkttransfers.sendMiniProgramHb' | 'mmpaymkttransfers.getHbInfo'> & {
+    wire: Fields
+  }
 >('v2-mini-red-packet.jsonl')
 type Sample = [object, Fields | Buffer, ('signed' | 'optional' | 'file')?]
 const samples: Record<V2Operation, Sample> = {
   ...(Object.fromEntries<Sample>(
-    [...bankSamples, ...miniSamples.filter((s) => s.name === 'redPackets.sendMiniProgram')].map(
-      ({ name, params, success }) => [name, [params, success, 'optional']],
-    ),
+    [
+      ...bankSamples,
+      ...miniSamples.filter((s) => s.name === 'mmpaymkttransfers.sendMiniProgramHb'),
+    ].map(({ name, params, success }) => [name, [params, success, 'optional']]),
   ) as Record<LegacyOperation, Sample>),
   ...(Object.fromEntries<Sample>(
     papaySamples.map(({ name, params, success }) => [
       name,
-      [params, success, name === 'papay.h5' ? 'optional' : 'signed'],
+      [params, success, name === 'papay.h5EntrustWeb' ? 'optional' : 'signed'],
     ]),
   ) as Record<PapayOperation, Sample>),
   ...(Object.fromEntries<Sample>(
     sharingSamples.map(({ name, params, success }) => [name, [params, success]]),
   ) as Record<SharingOperation, Sample>),
-  'transactions.prepay': [prepay, { ...base, prepay_id: 'wx123', trade_type: 'JSAPI' }],
-  'transactions.get': [order, { ...base, ...order, trade_state: 'NOTPAY' }],
-  'transactions.micropay': [
+  'pay.unifiedOrder': [prepay, { ...base, prepay_id: 'wx123', trade_type: 'JSAPI' }],
+  'pay.orderQuery': [order, { ...base, ...order, trade_state: 'NOTPAY' }],
+  'pay.microPay': [
     { ...purchase, auth_code },
     { ...base, ...paid, trade_type: 'MICROPAY' },
   ],
-  'transactions.close': [order, base],
-  'transactions.reverse': [order, base],
-  'refunds.create': [
+  'pay.closeOrder': [order, base],
+  'secapi.pay.reverse': [order, base],
+  'secapi.pay.refund': [
     refund,
     { ...base, ...paid, refund_id: '5001', refund_fee: '50', out_refund_no: 'REF01' },
   ],
-  'refunds.get': [
+  'pay.refundQuery': [
     { out_refund_no: 'REF01' },
     {
       ...base,
@@ -164,14 +176,14 @@ const samples: Record<V2Operation, Sample> = {
       refund_fee_0: '50',
     },
   ],
-  'bills.trade': [{ bill_date: '20261201' }, Buffer.from('交易时间,订单号\n1,2'), 'file'],
-  'bills.fundFlow': [
+  'pay.downloadBill': [{ bill_date: '20261201' }, Buffer.from('交易时间,订单号\n1,2'), 'file'],
+  'pay.downloadFundFlow': [
     { bill_date: '20261201', account_type: 'Basic', tar_type: 'GZIP' },
     gzipSync('记账时间,金额\n1,2'),
     'file',
   ],
   'tools.authCodeToOpenId': [{ auth_code }, { ...base, openid: 'payer' }],
-  'reports.submit': [
+  'payitil.report': [
     {
       interface_url: 'https://api.mch.weixin.qq.com/pay/batchreport/micropay/total',
       user_ip: '127.0.0.1',
@@ -180,29 +192,29 @@ const samples: Record<V2Operation, Sample> = {
     ok,
     'optional',
   ],
-  'redPackets.send': [
+  'mmpaymkttransfers.sendRedPack': [
     { ...packet, total_num: 1, send_name: '商户', client_ip: '127.0.0.1' },
     { ...ok, ...packetResult },
     'optional',
   ],
-  'redPackets.get': [{ mch_billno: 'B123' }, { ...ok, ...packetQuery }, 'optional'],
-  'work.redPackets.send': [packet, { ...ok, ...packetResult }],
-  'work.redPackets.get': [{ mch_billno: 'B123' }, { ...ok, ...packetQuery }],
-  'work.payments.create': [
+  'mmpaymkttransfers.getHbInfo': [{ mch_billno: 'B123' }, { ...ok, ...packetQuery }, 'optional'],
+  'mmpaymkttransfers.sendWorkWxRedPack': [packet, { ...ok, ...packetResult }],
+  'mmpaymkttransfers.queryWorkWxRedPack': [{ mch_billno: 'B123' }, { ...ok, ...packetQuery }],
+  'mmpaymkttransfers.promotion.payWwSpTrans2Pocket': [
     payment,
     { ...base, partner_trade_no: 'WORK01', payment_no: 'P1', payment_time: '2026-12-01' },
     'optional',
   ],
-  'work.payments.get': [
+  'mmpaymkttransfers.promotion.queryWwSpTrans2Pocket': [
     { partner_trade_no: 'WORK01' },
     { ...base, partner_trade_no: 'WORK01', detail_id: 'D1', status: 'SUCCESS' },
     'optional',
   ],
-  'customs.declare': [
+  'cgiBin.mch.customs.customDeclareOrder': [
     { ...customs, transaction_id: 'TX100' },
     { ...ok, ...identity, ...order, transaction_id: 'TX100', state: 'SUBMITTED' },
   ],
-  'customs.get': [
+  'cgiBin.mch.customs.customDeclareQuery': [
     { ...order, customs: 'NINGBO' },
     {
       ...ok,
@@ -217,11 +229,11 @@ const samples: Record<V2Operation, Sample> = {
       cert_check_result_0: 'UNCHECKED',
     },
   ],
-  'customs.redeclare': [
+  'cgiBin.mch.newCustoms.customDeclareRedeclare': [
     customs,
     { ...ok, ...identity, ...order, transaction_id: 'TX100', state: 'SUBMITTED' },
   ],
-  'face.getAuthInfo': [
+  'face.getWxPayFaceAuthInfo': [
     { store_id: 'S1', store_name: '门店', device_id: 'D1', rawdata: 'synthetic' },
     { ...identity, return_code: 'SUCCESS', nonce_str: 'server', authinfo: 'AUTH' },
   ],

@@ -68,7 +68,7 @@ export async function resolveAbnormal(
   const original = await query()
   if (original.status !== 'ABNORMAL') return original
   try {
-    return check(await client.refunds.applyAbnormal(params))
+    return check(await client.refunds.applyAbnormalRefund(params))
   } catch (err) {
     if (err instanceof ConnectionError || err instanceof TimeoutError) return query()
     throw err

@@ -82,22 +82,22 @@ test('平台电商退款只在申请时从配置注入平台应用标识，普�
   }
   const provider = new PartnerClient({ ...config, transport }).ecommerce.refunds
   for (const operation of [
-    provider.create(input),
+    provider.apply(input),
     provider.get(key),
     provider.get(byNo),
     provider.returnAdvance(key),
     provider.getReturnAdvance(key),
-    provider.applyAbnormal(user),
+    provider.applyAbnormalRefund(user),
   ])
     await assert.rejects(operation, PermissionError)
   const api = new PartnerClient({ ...withoutApp, partnerType: 'platform', transport }).ecommerce
     .refunds
-  await assert.rejects(api.create(input), ConfigurationError)
+  await assert.rejects(api.apply(input), ConfigurationError)
   assert.equal(calls.length, 0)
   assert.deepEqual(await api.get(key), record)
   assert.equal(calls[0]!.target, fixture('getByRefundId').target)
   const created = sequence(accepted)
-  await created.api.create(input)
+  await created.api.apply(input)
   assert.deepEqual(JSON.parse(created.calls[0]!.body!.toString()), { ...input, sp_appid: v.appId })
   assert(!('sp_appid' in input))
 })
@@ -140,8 +140,7 @@ test('电商退款原交易标识二选一，二级商户资料、出资渠道�
       },
     ].map((patch) => ({ ...split, amount: { ...split.amount, ...patch } })),
   ]
-  for (const item of invalid)
-    await assert.rejects(api.create(item as never), RequestValidationError)
+  for (const item of invalid) await assert.rejects(api.apply(item as never), RequestValidationError)
   assert.equal(calls.length, 0)
 })
 
@@ -154,12 +153,42 @@ test('申请可允许垫付，实际可能由二级商户出资或暂未扣款�
     amount: source.amount,
   }
   const { api } = sequence(source, pending, source)
-  assert.deepEqual(await api.create(input), source)
-  assert.deepEqual(await api.create(input), pending)
+  assert.deepEqual(await api.apply(input), source)
+  assert.deepEqual(await api.apply(input), pending)
   assert.deepEqual(
-    await api.create({ ...input, refund_account: seller, funds_account: 'PREPAID' }),
+    await api.apply({ ...input, refund_account: seller, funds_account: 'PREPAID' }),
     source,
   )
+})
+
+test('二级商户退款拒绝显式空商户号，个人收款有意省略时不得回显其他商户', async () => {
+  const personal = fixture('create', 'personal')
+  const sellerInput = { ...input, refund_account: seller } as const
+  const source = {
+    ...accepted,
+    refund_account: seller,
+    amount: { refund: 200, payer_refund: 200 },
+    sub_mchid,
+  }
+  const { api, calls } = sequence(
+    source,
+    { ...source, sub_mchid: '1900000999' },
+    personal.success,
+    { ...personal.success, sub_mchid },
+  )
+  for (const params of [sellerInput, personal.params])
+    await assert.rejects(api.apply({ ...params, sub_mchid: undefined } as never), {
+      name: 'RequestValidationError',
+      field: 'sub_mchid',
+    })
+  assert.equal(calls.length, 0)
+  assert.deepEqual(await api.apply(sellerInput), source)
+  assert.equal(JSON.parse(calls[0]!.body!.toString()).sub_mchid, sub_mchid)
+  await assert.rejects(api.apply(sellerInput), ResponseValidationError)
+  const individual = personal.params as EcommerceRefundCreateParams
+  assert.deepEqual(await api.apply(individual), personal.success)
+  assert(!Object.hasOwn(JSON.parse(calls[2]!.body!.toString()), 'sub_mchid'))
+  await assert.rejects(api.apply(individual), ResponseValidationError)
 })
 
 test('退款及回补查询要求带上二级商户号和相应单号，防止跨端点复用', async () => {
@@ -197,12 +226,12 @@ test('受理时拒收同退款号串原单、未授权垫付及与请求不符�
     { amount: { ...amount, total: 700 } },
   ])
     await assert.rejects(
-      sequence({ ...accepted, ...patch }).api.create(input),
+      sequence({ ...accepted, ...patch }).api.apply(input),
       ResponseValidationError,
     )
   for (const value of [accepted, { ...accepted, refund_account: undefined }]) {
     await assert.rejects(
-      sequence(value).api.create({ ...input, refund_account: seller }),
+      sequence(value).api.apply({ ...input, refund_account: seller }),
       ResponseValidationError,
     )
   }
@@ -220,15 +249,15 @@ test('受理时拒收同退款号串原单、未授权垫付及与请求不符�
         ...result,
         amount: { refund: 200, payer_refund: 200, from },
         promotion_detail: undefined,
-      }).api.create(split),
+      }).api.apply(split),
       ResponseValidationError,
     )
   }
   await assert.rejects(
-    sequence({ ...result, sub_appid: 'wx_other' }).api.create(split),
+    sequence({ ...result, sub_appid: 'wx_other' }).api.apply(split),
     ResponseValidationError,
   )
-  assert.deepEqual(await sequence(result).api.create(split), result)
+  assert.deepEqual(await sequence(result).api.apply(split), result)
 })
 
 test('电商退款验签后核对订单、时间、实退、垫付和各券金额，保留未来状态和新增字段', async () => {
@@ -312,12 +341,15 @@ test('异常退款至用户限指定借记卡，商户账户禁止提供用户�
     { refund_id: undefined },
     { out_refund_no: undefined },
   ])
-    await assert.rejects(api.applyAbnormal({ ...user, ...patch } as never), RequestValidationError)
+    await assert.rejects(
+      api.applyAbnormalRefund({ ...user, ...patch } as never),
+      RequestValidationError,
+    )
   assert.equal(calls.length, 0)
   const original = structuredClone(user)
-  await api.applyAbnormal(user)
+  await api.applyAbnormalRefund(user)
   assert.deepEqual(user, original)
-  await api.applyAbnormal(merchant)
+  await api.applyAbnormalRefund(merchant)
   const signed = calls[0]!
   assert.equal(signed.headers['Wechatpay-Serial'], v.platformId)
   verifyRequest(signed)
@@ -338,7 +370,7 @@ test('异常退款至用户限指定借记卡，商户账户禁止提供用户�
   assert.equal(wire.refund_id, undefined)
   assert.deepEqual(JSON.parse(calls[1]!.body!.toString()), fixture('applyAbnormal').body)
   await assert.rejects(
-    sequence({ ...rerouted, out_refund_no: 'other' }).api.applyAbnormal(user),
+    sequence({ ...rerouted, out_refund_no: 'other' }).api.applyAbnormalRefund(user),
     ResponseValidationError,
   )
 })
@@ -346,9 +378,9 @@ test('异常退款至用户限指定借记卡，商户账户禁止提供用户�
 test('写操作断线不重放，回补查询可显式重试，拒绝缺少签名的退款应答', async () => {
   const error = () => new ConnectionError('refund', true)
   const { api, calls } = sequence(error(), error(), error(), error(), settled)
-  await assert.rejects(api.create(input), ConnectionError)
+  await assert.rejects(api.apply(input), ConnectionError)
   await assert.rejects(api.returnAdvance(key), ConnectionError)
-  await assert.rejects(api.applyAbnormal(user), ConnectionError)
+  await assert.rejects(api.applyAbnormalRefund(user), ConnectionError)
   assert.equal(calls.length, 3)
   assert.deepEqual(await api.getReturnAdvance(key), settled)
   assert.equal(calls.length, 5)

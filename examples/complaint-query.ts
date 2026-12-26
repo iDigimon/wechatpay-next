@@ -57,7 +57,7 @@ export async function* scanComplaintIds(
 
 /** 仅处理本地已绑定的投诉单。先查详情并核对子商户，再取协商记录。 */
 export async function loadComplaintThread(owner: Owner, complaint_id: string) {
-  const { get, history } = owner.client.complaints
+  const { get, negotiationHistorys } = owner.client.complaints
   const { kind } = owner
   const expected = kind === 'partner' ? owner.complainted_mchid : undefined
   const detail = await get({ complaint_id })
@@ -66,7 +66,7 @@ export async function loadComplaintThread(owner: Owner, complaint_id: string) {
   const entries: ComplaintHistoryEntry[] = []
   for await (const row of pages<ComplaintHistoryEntry>(
     100,
-    (offset, limit) => history({ complaint_id, offset, limit }),
+    (offset, limit) => negotiationHistorys({ complaint_id, offset, limit }),
     (row) => row.log_id,
   ))
     entries.push(row)

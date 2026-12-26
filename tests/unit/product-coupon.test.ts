@@ -203,10 +203,10 @@ test('商品券使用独立上传路径，文件名 150 字符、2 MiB 边界与
   const { coupons, client, requests } = mock({ image_url: image })
   const file = Uint8Array.of(1, 2, 3)
   for (const filename of ['x.jpeg', 'x.mp4', 'p'.repeat(147) + '.png', '../a.jpg']) {
-    await assert.rejects(coupons.media.upload({ filename, file }), RequestValidationError)
+    await assert.rejects(coupons.media.uploadImage({ filename, file }), RequestValidationError)
   }
   await assert.rejects(
-    coupons.media.upload({ filename: 'x.png', file: new Uint8Array(2097153) }),
+    coupons.media.uploadImage({ filename: 'x.png', file: new Uint8Array(2097153) }),
     RequestValidationError,
   )
   assert.equal(requests.length, 0)
@@ -221,7 +221,7 @@ test('商品券使用独立上传路径，文件名 150 字符、2 MiB 边界与
   assert.equal(requests[0]!.target, '/v3/marketing/partner/product-coupon/media/upload-image')
   for (const bad of [{ media_url: image }, { image_url: 'file:///tmp/p.png' }]) {
     await assert.rejects(
-      mock(bad).coupons.media.upload({ filename: 'x.png', file }),
+      mock(bad).coupons.media.uploadImage({ filename: 'x.png', file }),
       ResponseValidationError,
     )
   }

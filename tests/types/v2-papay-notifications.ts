@@ -28,6 +28,12 @@ const charge: V2PapayPaymentNotification = await pay.notifications.parse({
   scenario: 'papay_payment',
   rawBody,
 })
+const contractPayment = await pay.notifications.parse({ scenario: 'contract_payment', rawBody })
+const paymentFee: string = contractPayment.cash_fee
+const paymentState: 'SUCCESS' = contractPayment.result_code
+// @ts-expect-error 支付中签约仅限直连商户
+notifications.parse({ scenario: 'contract_payment', rawBody, subMchId: '1900000109' })
+void [paymentFee, paymentState]
 const order: string = charge.out_trade_no
 // @ts-expect-error 先根据 result_code 区分扣款成败
 const notYet: string = charge.transaction_id

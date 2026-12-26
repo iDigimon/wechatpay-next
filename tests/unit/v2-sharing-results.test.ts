@@ -51,13 +51,13 @@ const row = {
 }
 
 function reply(fields: Fields) {
-  return clientFor(xml(fields, 'HMAC-SHA256')).profitSharing
+  return clientFor(xml(fields, 'HMAC-SHA256'))
 }
 
 test('单次和多次分账核对全部明细，按账号匹配而非数组位置，保留签名原文', async () => {
-  for (const method of ['create', 'createMulti'] as const) {
+  for (const method of ['profitSharing', 'multiProfitSharing'] as const) {
     const receivers = JSON.stringify([closed, credited], null, 2)
-    const data = await reply({ ...result, receivers })[method](request)
+    const data = await reply({ ...result, receivers }).secapi.pay[method](request)
     assert.equal(data.receivers, receivers)
     const details = parseV2SharingReceivers(data)
     assert.equal(details[0]?.account, person.account)
@@ -84,7 +84,7 @@ test('单次和多次分账核对全部明细，按账号匹配而非数组位�
       [closed, { ...credited, amount: undefined, description: undefined }],
     ]) {
       await assert.rejects(
-        reply({ ...result, receivers: JSON.stringify(rows) })[method](request),
+        reply({ ...result, receivers: JSON.stringify(rows) }).secapi.pay[method](request),
         ResponseValidationError,
       )
     }
@@ -101,26 +101,42 @@ test('多次分账可给本商户，处理中可先返回部分明细，待分�
     finish_time: undefined,
   }
   const receivers = JSON.stringify([detail])
-  const data = await reply({ ...result, receivers, status: 'PROCESSING' }).createMulti({
+  const data = await reply({
+    ...result,
+    receivers,
+    status: 'PROCESSING',
+  }).secapi.pay.multiProfitSharing({
     ...order,
     receivers: [{ ...self, ...share }, person],
   })
   assert.equal(parseV2SharingReceivers(data)[0]?.result, 'PENDING')
-  const pending = await reply({ ...result, receivers: '[]', status: 'PROCESSING' }).create(request)
+  const pending = await reply({
+    ...result,
+    receivers: '[]',
+    status: 'PROCESSING',
+  }).secapi.pay.profitSharing(request)
   assert.deepEqual(parseV2SharingReceivers(pending), [])
 })
 
 test('查分账及完结使用商户号与原始单号，查询明细可缺少成对的金额与描述', async () => {
   const item = { ...row, amount: undefined, description: undefined }
-  const data = await reply({ ...query, receivers: JSON.stringify([item]) }).get(order)
+  const data = await reply({ ...query, receivers: JSON.stringify([item]) }).pay.profitSharingQuery(
+    order,
+  )
   const [found] = parseV2SharingReceivers(data)
   assert.equal(found?.account, receiver.account)
   assert.equal(found?.amount, undefined)
   const complete = { ...row, account: config.mchId, description: '解冻剩余金额' }
-  const finish = await reply({ ...query, receivers: JSON.stringify([complete]) }).get(order)
+  const finish = await reply({
+    ...query,
+    receivers: JSON.stringify([complete]),
+  }).pay.profitSharingQuery(order)
   assert.deepEqual(parseV2SharingReceivers(finish), [complete])
   const failed = { ...row, result: 'CLOSED', fail_reason: 'INVALID_REQUEST' }
-  const failure = await reply({ ...query, receivers: JSON.stringify([failed]) }).get(order)
+  const failure = await reply({
+    ...query,
+    receivers: JSON.stringify([failed]),
+  }).pay.profitSharingQuery(order)
   assert.equal(parseV2SharingReceivers(failure)[0]?.result, 'CLOSED')
   assert.throws(() => parseV2SharingReceivers({ ...data, receivers: '{' }), ResponseValidationError)
   for (const patch of [
@@ -133,7 +149,7 @@ test('查分账及完结使用商户号与原始单号，查询明细可缺少�
     { status: 'NEW' },
   ])
     await assert.rejects(
-      reply({ ...query, receivers: data.receivers, ...patch }).get(order),
+      reply({ ...query, receivers: data.receivers, ...patch }).pay.profitSharingQuery(order),
       ResponseValidationError,
     )
 })
@@ -179,14 +195,20 @@ test('分账查单拒绝无效 JSON、越界金额、重复明细、非法完成
   ])
     malformed.push(JSON.stringify([{ ...row, ...patch }]))
   for (const receivers of malformed) {
-    await assert.rejects(reply({ ...query, receivers }).get(order), ResponseValidationError)
+    await assert.rejects(
+      reply({ ...query, receivers }).pay.profitSharingQuery(order),
+      ResponseValidationError,
+    )
   }
 })
 
 test('验签优先于分账 JSON 解析，失败码与错误对象不透传原始内容', async () => {
   const fields = { ...query, receivers: 'private-value' }
   for (const algorithm of ['MD5', undefined]) {
-    await assert.rejects(clientFor(xml(fields, algorithm)).profitSharing.get(order), SignatureError)
+    await assert.rejects(
+      clientFor(xml(fields, algorithm)).pay.profitSharingQuery(order),
+      SignatureError,
+    )
   }
   await assert.rejects(
     reply({
@@ -194,7 +216,7 @@ test('验签优先于分账 JSON 解析，失败码与错误对象不透传原�
       result_code: 'FAIL',
       err_code: 'PARAM_ERROR',
       err_code_des: 'private-value',
-    }).get(order),
+    }).pay.profitSharingQuery(order),
     (error) => {
       assert.ok(error instanceof V2APIError)
       assert.equal(error.stage, 'result_code')
@@ -217,13 +239,14 @@ test('添加与删除接收方按类型及账号匹配，拒绝 JSON 错误及�
     JSON.stringify({ ...receiver, type: 'PERSONAL_OPENID' }),
     JSON.stringify(receiver) + ' '.repeat(2048),
   ]) {
-    const methods = reply({ ...base, receiver: payload }).receivers
-    await assert.rejects(methods.add({ receiver: added }), ResponseValidationError)
-    await assert.rejects(methods.remove({ receiver }), ResponseValidationError)
+    const { pay } = reply({ ...base, receiver: payload })
+    await assert.rejects(pay.profitSharingAddReceiver({ receiver: added }), ResponseValidationError)
+    await assert.rejects(pay.profitSharingRemoveReceiver({ receiver }), ResponseValidationError)
   }
   const raw = JSON.stringify(receiver, null, 2)
   assert.equal(
-    (await reply({ ...base, receiver: raw }).receivers.add({ receiver: added })).receiver,
+    (await reply({ ...base, receiver: raw }).pay.profitSharingAddReceiver({ receiver: added }))
+      .receiver,
     raw,
   )
 })
@@ -235,7 +258,7 @@ test('完结分账核对交易单号与商户分账单号，待分账金额允�
     { order_id: 'x'.repeat(65) },
   ]) {
     await assert.rejects(
-      reply({ ...base, ...shared, return_msg: 'OK', ...patch }).finish({
+      reply({ ...base, ...shared, return_msg: 'OK', ...patch }).secapi.pay.profitSharingFinish({
         ...order,
         description: '分账完结',
       }),
@@ -244,10 +267,10 @@ test('完结分账核对交易单号与商户分账单号，待分账金额允�
   }
   const lookup = { transaction_id: order.transaction_id }
   const amounts = { ...merchant, ...lookup, unsplit_amount: '0' }
-  assert.equal((await reply(amounts).getAmounts(lookup)).unsplit_amount, '0')
+  assert.equal((await reply(amounts).pay.profitSharingOrderAmountQuery(lookup)).unsplit_amount, '0')
   for (const unsplit_amount of ['1e3', '1.5', '-1', '9007199254740992']) {
     await assert.rejects(
-      reply({ ...amounts, unsplit_amount }).getAmounts(lookup),
+      reply({ ...amounts, unsplit_amount }).pay.profitSharingOrderAmountQuery(lookup),
       ResponseValidationError,
     )
   }
@@ -258,7 +281,7 @@ test('完结分账核对交易单号与商户分账单号，待分账金额允�
     { transaction_id: 'other' },
   ]) {
     await assert.rejects(
-      reply({ ...amounts, ...patch }).getAmounts(lookup),
+      reply({ ...amounts, ...patch }).pay.profitSharingOrderAmountQuery(lookup),
       ResponseValidationError,
     )
   }
@@ -289,15 +312,16 @@ test('分账回退按两个原单入口核对金额、账号、描述及原单�
   for (const id of [byMerchant, byWeChat]) {
     const params = { ...id, ...reversal }
     assert.equal(
-      (await reply({ ...pending, result: 'PROCESSING' }).returns.create(params)).finish_time,
+      (await reply({ ...pending, result: 'PROCESSING' }).secapi.pay.profitSharingReturn(params))
+        .finish_time,
       undefined,
     )
-    assert.equal((await reply(receipt).returns.create(params)).result, 'SUCCESS')
+    assert.equal((await reply(receipt).secapi.pay.profitSharingReturn(params)).result, 'SUCCESS')
     const failed = await reply({
       ...receipt,
       result: 'FAILED',
       fail_reason: 'TIME_OUT_CLOSED',
-    }).returns.get(id)
+    }).pay.profitSharingReturnQuery(id)
     assert.equal(failed.fail_reason, 'TIME_OUT_CLOSED')
     for (const patch of [
       { return_amount: '21' },
@@ -305,7 +329,7 @@ test('分账回退按两个原单入口核对金额、账号、描述及原单�
       { description: 'other' },
     ])
       await assert.rejects(
-        reply({ ...receipt, ...patch }).returns.create(params),
+        reply({ ...receipt, ...patch }).secapi.pay.profitSharingReturn(params),
         ResponseValidationError,
       )
     for (const patch of [
@@ -326,17 +350,17 @@ test('分账回退按两个原单入口核对金额、账号、描述及原单�
       { fail_reason: 'TIME_OUT_CLOSED' },
       { fail_reason: ' ', result: 'FAILED' },
     ]) {
-      const methods = reply({ ...receipt, ...patch }).returns
-      await assert.rejects(methods.create(params), ResponseValidationError)
-      await assert.rejects(methods.get(id), ResponseValidationError)
+      const methods = reply({ ...receipt, ...patch })
+      await assert.rejects(methods.secapi.pay.profitSharingReturn(params), ResponseValidationError)
+      await assert.rejects(methods.pay.profitSharingReturnQuery(id), ResponseValidationError)
     }
-    await assert.rejects(reply(pending).returns.get(id), ResponseValidationError)
+    await assert.rejects(reply(pending).pay.profitSharingReturnQuery(id), ResponseValidationError)
   }
 })
 
 test('分账回退平台错误按 return_code 与 error_code 传达，签名错误优先抛出', async () => {
   const failed = { return_code: 'FAIL', error_code: 'NOTENOUGH', error_msg: 'private-value' }
-  await assert.rejects(reply(failed).returns.get(byMerchant), (error) => {
+  await assert.rejects(reply(failed).pay.profitSharingReturnQuery(byMerchant), (error) => {
     assert.ok(error instanceof V2APIError)
     assert.equal(error.signed, true)
     assert.equal(error.stage, 'return_code')
@@ -345,7 +369,7 @@ test('分账回退平台错误按 return_code 与 error_code 传达，签名错�
     return true
   })
   await assert.rejects(
-    clientFor(xml(failed, 'MD5')).profitSharing.returns.get(byMerchant),
+    clientFor(xml(failed, 'MD5')).pay.profitSharingReturnQuery(byMerchant),
     SignatureError,
   )
 })

@@ -39,7 +39,7 @@ export type V2TransportOptions = {
     }
 )
 
-function certificateOptions(input: V2Certificate): SecureContextOptions {
+function certificateOptions(input: V2Certificate, operation: string): SecureContextOptions {
   try {
     if ('pfx' in input) {
       if (!Buffer.isBuffer(input.pfx) || !input.pfx.length || typeof input.passphrase !== 'string')
@@ -54,7 +54,7 @@ function certificateOptions(input: V2Certificate): SecureContextOptions {
     createSecureContext({ cert, key })
     return { cert, key }
   } catch {
-    throw new ConfigurationError('v2', 'certificate', 'invalid_key')
+    throw new ConfigurationError(operation, 'certificate', 'invalid_key')
   }
 }
 
@@ -90,17 +90,17 @@ function native(certificate?: SecureContextOptions): V2Transport {
   }
 }
 
-export function v2Transports(options: V2TransportOptions) {
+export function v2Transports(options: V2TransportOptions, operation = 'v2') {
   for (const field of ['transport', 'certificateTransport'] as const) {
     if (options[field] !== undefined && typeof options[field]?.send !== 'function')
-      throw new ConfigurationError('v2', field, 'invalid_transport')
+      throw new ConfigurationError(operation, field, 'invalid_transport')
   }
   if (options.certificate !== undefined && options.certificateTransport !== undefined)
-    throw new ConfigurationError('v2', 'certificateTransport')
+    throw new ConfigurationError(operation, 'certificateTransport')
   const ordinary = options.transport ?? native()
   const certified =
     options.certificate !== undefined
-      ? native(certificateOptions(options.certificate))
+      ? native(certificateOptions(options.certificate, operation))
       : options.certificateTransport
   return { ordinary, certified }
 }
@@ -121,8 +121,8 @@ export class V2Sender {
     return (body: Buffer, signal: AbortSignal, query?: string) =>
       transport.send({
         origin:
-          name === 'bankTransfers.getPublicKey'
-            ? v2Routes['bankTransfers.getPublicKey'].origin
+          name === 'risk.getPublicKey'
+            ? v2Routes['risk.getPublicKey'].origin
             : route.profile === 'face'
               ? faceOrigin
               : merchantOrigin,

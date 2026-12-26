@@ -2,6 +2,7 @@ import { validH5Url, validShortUrl } from './short-url.js'
 import { validNativeCodeUrl, validPrepayId } from '../resources/formats.js'
 import { validPapaySerial, validPapayTime, validTerminationMode } from './papay-formats.js'
 import type { Fields } from './xml.js'
+import type { PapayOperation } from './papay-fields.js'
 
 type ContractState =
   | {
@@ -17,15 +18,22 @@ type ContractState =
       contract_termination_remark?: string
     }
 
-export type PapayResult<N> = N extends `papay.${string}`
-  ? N extends 'papay.h5'
+// 防止直接把签约订单的 prepay_id 交给按普通统一下单算法签名的 payment。
+declare const contractOrderId: unique symbol
+export type OrdinaryPrepayId = string & { readonly [contractOrderId]?: never }
+type ContractPrepayId = string & { readonly [contractOrderId]: true }
+
+export type PapayResult<N> = N extends PapayOperation
+  ? N extends 'papay.h5EntrustWeb'
     ? unknown
-    : { appid: string; mch_id: string } & (N extends 'papay.get'
+    : { appid: string; mch_id: string } & (N extends 'papay.queryContract'
         ? ContractState
-        : N extends 'papay.terminate'
+        : N extends 'papay.deleteContract'
           ? unknown
           : { nonce_str: string }) &
-        (N extends 'papay.contractOrder' ? { contract_result_code: 'SUCCESS' | 'FAIL' } : unknown)
+        (N extends 'pay.contractOrder'
+          ? { contract_result_code: 'SUCCESS' | 'FAIL'; prepay_id: ContractPrepayId }
+          : unknown)
   : unknown
 
 export function validPreEntrust(data: Fields) {

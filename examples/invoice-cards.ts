@@ -8,7 +8,7 @@ import {
 
 // 自开发票先获得用户授权，再上传完整 PDF，妥善保存三天内有效的文件 ID。
 export function uploadInvoice(client: PartnerClient, sub_mchid: string, file: Uint8Array) {
-  return client.invoice.files.upload({ sub_mchid, filename: 'invoice.pdf', file })
+  return client.invoice.files.uploadFapiaoFile({ sub_mchid, filename: 'invoice.pdf', file })
 }
 
 // 先保存请求和业务标识。超时或断连只补查，不再次插卡或冲红。
@@ -17,7 +17,7 @@ async function submit(client: PartnerClient, input: InvoiceInsertParams | Invoic
   const { applications } = client.invoice
   const { sub_mchid, fapiao_apply_id } = input
   try {
-    if ('scene' in input) await applications.insert(input)
+    if ('scene' in input) await applications.insertCards(input)
     else await applications.reverse(input)
     return { source: 'accepted' } as const
   } catch (error) {

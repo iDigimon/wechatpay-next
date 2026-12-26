@@ -72,7 +72,7 @@ test('并发通知只入账一次，退款先到可重投，终态不倒退', as
 })
 test('服务商示例为子商户小程序下单，入账核对子商户和应用', async () => {
   const expected = routes.find(
-    (r) => r.id === 'v3.partner.transactions.jsapi.prepay' && r.variant === 'miniapp',
+    (r) => r.id === 'v3.partner.transaction.jsapi' && r.variant === 'miniapp',
   )!
   const subMchId = '1900000109',
     subAppId = 'wx0000000000000109'

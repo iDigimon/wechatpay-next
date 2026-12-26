@@ -21,12 +21,12 @@ const reversal = {
 } as const
 const sample = (name: string) => sharingSamples.find((s) => s.name === name)!.success
 const amount = {
-  ...sample('profitSharing.getAmounts'),
+  ...sample('pay.profitSharingOrderAmountQuery'),
   transaction_id: order.transaction_id,
   unsplit_amount: '75',
 }
-const query = sample('profitSharing.get')
-const returned = sample('profitSharing.returns.get')
+const query = sample('pay.profitSharingQuery')
+const returned = sample('pay.profitSharingReturnQuery')
 
 function scenario(replies: (Fields | 'disconnect')[]) {
   const sent: { name: string; fields: Fields }[] = []
@@ -54,10 +54,10 @@ test('分账示例先核对可用余额，连接中断按原单查证，已保�
   assert.deepEqual(
     sent.map((s) => s.name),
     [
-      'profitSharing.getAmounts',
-      'profitSharing.createMulti',
-      'profitSharing.get',
-      'profitSharing.get',
+      'pay.profitSharingOrderAmountQuery',
+      'secapi.pay.multiProfitSharing',
+      'pay.profitSharingQuery',
+      'pay.profitSharingQuery',
     ],
   )
   for (const { fields } of sent.slice(1)) {
@@ -70,7 +70,7 @@ test('分账示例先核对可用余额，连接中断按原单查证，已保�
 })
 
 test('分账示例区分处理中、明细不符与平台拒绝，缺少金额不确认入账', async () => {
-  const waiting = { ...sample('profitSharing.create'), status: 'PROCESSING', receivers: '[]' }
+  const waiting = { ...sample('secapi.pay.profitSharing'), status: 'PROCESSING', receivers: '[]' }
   const { client } = scenario([
     amount,
     waiting,
@@ -133,11 +133,11 @@ test('完结与回退示例不重放，保留原单号并检查回退金额与�
   assert.deepEqual(
     sent.map((s) => s.name),
     [
-      'profitSharing.finish',
-      'profitSharing.get',
-      'profitSharing.returns.create',
-      'profitSharing.returns.get',
-      'profitSharing.returns.get',
+      'secapi.pay.profitSharingFinish',
+      'pay.profitSharingQuery',
+      'secapi.pay.profitSharingReturn',
+      'pay.profitSharingReturnQuery',
+      'pay.profitSharingReturnQuery',
     ],
   )
   assert.equal(sent[1]!.fields.out_order_no, finish.out_order_no)

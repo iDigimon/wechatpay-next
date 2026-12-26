@@ -77,12 +77,17 @@ function refundCouponAmount(row: Fields, order: ResponseFields) {
       return
     if (match[1] === 'refund_fee') amount += Number(value)
   }
-  // 缺少行级券小计时仍受原单退券总额和本笔退款的约束。
+  // 同一笔现金和退券小计齐全时应与退款额相等。缺少小计时只能按可见明细校验上界。
   const coupons = Number(row.coupon_refund_fee ?? amount)
+  const cash = Number(row.cash_refund_fee ?? 0)
+  const refund = Number(row.refund_fee)
   if (
     amount > coupons ||
     exceeds(coupons, order.coupon_refund_fee) ||
-    coupons + Number(row.cash_refund_fee ?? 0) > Number(row.refund_fee)
+    coupons + cash > refund ||
+    (row.coupon_refund_fee !== undefined &&
+      row.cash_refund_fee !== undefined &&
+      coupons + cash !== refund)
   )
     return
   return coupons
@@ -149,17 +154,17 @@ export function validRefundQuery(data: Fields, sent: Fields) {
 
 /** 从已验签的退款查询结果按单号取当前页的一行，未命中返回 undefined。 */
 export function findV2Refund(
-  result: V2Result<'refunds.get'>,
+  result: V2Result<'pay.refundQuery'>,
   selector: RefundSelector,
 ): V2RefundRow | undefined {
   const fields = isRecord(selector) ? Reflect.ownKeys(selector) : []
   const field = fields[0]
   if (fields.length !== 1 || (field !== 'refund_id' && field !== 'out_refund_no'))
-    throw new RequestValidationError('v2.refunds.get', 'selector')
+    throw new RequestValidationError('v2.pay.refundQuery', 'selector')
   const id: unknown = Object.getOwnPropertyDescriptor(selector, field)?.value
   if (typeof id !== 'string' || !id.trim())
-    throw new RequestValidationError('v2.refunds.get', 'selector.' + field)
+    throw new RequestValidationError('v2.pay.refundQuery', 'selector.' + field)
   const rows = isRecord(result) && refundRows(result)
-  if (!rows) throw new ResponseValidationError('v2.refunds.get')
+  if (!rows) throw new ResponseValidationError('v2.pay.refundQuery')
   return rows.find((row) => row[field] === id)
 }

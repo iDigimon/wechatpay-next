@@ -8,20 +8,24 @@ import type { V2Result } from './response.js'
 import type { V2SharingAccount, V2SharingAllocation } from './sharing-input.js'
 import type { Fields } from './xml.js'
 
-type SharingOrder = 'profitSharing.create' | 'profitSharing.createMulti' | 'profitSharing.get'
+type SharingOrder =
+  'secapi.pay.profitSharing' | 'secapi.pay.multiProfitSharing' | 'pay.profitSharingQuery'
 type ReturnState =
   | { result: 'PROCESSING'; finish_time?: string; fail_reason?: never }
   | { result: 'SUCCESS'; finish_time: string; fail_reason?: never }
   | { result: 'FAILED'; finish_time: string; fail_reason?: string }
 
-export type SharingResult<N> = N extends `profitSharing.${string}`
+export type SharingResult<N> = N extends
+  | `pay.profitSharing${string}`
+  | `secapi.pay.profitSharing${string}`
+  | 'secapi.pay.multiProfitSharing'
   ? { mch_id: string; nonce_str: string } & (N extends
-      'profitSharing.get' | 'profitSharing.getAmounts'
+      'pay.profitSharingQuery' | 'pay.profitSharingOrderAmountQuery'
       ? { appid?: never }
       : { appid: string }) &
       (N extends SharingOrder
         ? { status: 'PROCESSING' | 'FINISHED' }
-        : N extends 'profitSharing.returns.create' | 'profitSharing.returns.get'
+        : N extends 'secapi.pay.profitSharingReturn' | 'pay.profitSharingReturnQuery'
           ? { return_account_type: 'MERCHANT_ID' } & ReturnState
           : unknown)
   : unknown

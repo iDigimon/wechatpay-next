@@ -7,6 +7,7 @@ import { bankTransferResponses, type BankTransferResult } from './bank-transfers
 import { validMiniRedPacket } from './mini-red-packet.js'
 import { decodeBill } from './bills.js'
 import { validCustomsQuery } from './indexed.js'
+import { isPapayOperation } from './papay-fields.js'
 import {
   validPreEntrust,
   validPapayRedirect,
@@ -41,12 +42,12 @@ export class V2APIError extends WeChatPayError {
   }
 }
 type Routes = typeof v2Routes
-type TradeResult<N> = N extends 'transactions.prepay' | 'papay.contractOrder'
+type TradeResult<N> = N extends 'pay.unifiedOrder' | 'pay.contractOrder'
   ? | { trade_type: 'JSAPI' }
     | { trade_type: 'APP' }
     | { trade_type: 'NATIVE'; code_url: string }
     | { trade_type: 'MWEB'; mweb_url: string }
-  : N extends 'transactions.micropay'
+  : N extends 'pay.microPay'
     ? { trade_type: 'MICROPAY' }
     : unknown
 type Success<N extends V2Operation> = { return_code: 'SUCCESS' } & Record<
@@ -66,7 +67,7 @@ type Success<N extends V2Operation> = { return_code: 'SUCCESS' } & Record<
 type ResultMap = {
   [N in V2Operation]: Routes[N]['response'] extends 'bill'
     ? Buffer
-    : N extends 'redPackets.get'
+    : N extends 'mmpaymkttransfers.getHbInfo'
       ? Success<N> & { hblist?: Fields[]; [key: string]: string | Fields[] | undefined }
       : Success<N> & Record<string, string | undefined>
 }
@@ -111,7 +112,7 @@ function fail(operation: string, stage: 'return_code' | 'result_code', data: Fie
   const code =
     data.err_code ??
     data.error_code ??
-    (operation === 'v2.papay.h5' ? data.result_msg : undefined) ??
+    (operation === 'v2.papay.h5EntrustWeb' ? data.result_msg : undefined) ??
     'FAIL'
   const recall = data.sign && (data.recall === 'Y' || data.recall === 'N') ? data.recall : undefined
   throw new V2APIError(
@@ -126,37 +127,36 @@ function fail(operation: string, stage: 'return_code' | 'result_code', data: Fie
 type ResponseRule = (data: Fields, sent: Fields) => boolean
 const responseRules: Partial<Record<V2Operation, ResponseRule>> = {
   ...bankTransferResponses,
-  'redPackets.sendMiniProgram': validMiniRedPacket,
-  'transactions.prepay': (data, sent) =>
+  'mmpaymkttransfers.sendMiniProgramHb': validMiniRedPacket,
+  'pay.unifiedOrder': (data, sent) =>
     validPrepayId(data.prepay_id) &&
     (sent.trade_type !== 'NATIVE' || validNativeCodeUrl(data.code_url)) &&
     (sent.trade_type !== 'MWEB' || validH5Url(data.mweb_url)),
-  'transactions.micropay': (data) =>
-    data.trade_type === 'MICROPAY' && consistentPaymentAmounts(data),
-  'transactions.get': (data, sent) =>
+  'pay.microPay': (data) => data.trade_type === 'MICROPAY' && consistentPaymentAmounts(data),
+  'pay.orderQuery': (data, sent) =>
     (!sent.transaction_id || data.transaction_id === sent.transaction_id) &&
     (data.trade_state !== 'SUCCESS' ||
       (!!data.transaction_id?.trim() && consistentPaymentAmounts(data))),
-  'customs.get': validCustomsQuery,
-  'refunds.create': (data) => validRefundCoupons(data),
-  'refunds.get': validRefundQuery,
+  'cgiBin.mch.customs.customDeclareQuery': validCustomsQuery,
+  'secapi.pay.refund': (data) => validRefundCoupons(data),
+  'pay.refundQuery': validRefundQuery,
   'tools.shortUrl': validShortUrl,
-  'papay.preEntrust': validPreEntrust,
-  'papay.h5': validPapayRedirect,
-  'papay.contractOrder': validContractOrder,
-  'papay.get': validContract,
-  'papay.terminate': matchesContract,
-  'papay.apply': (data, sent) =>
+  'papay.preEntrustWeb': validPreEntrust,
+  'papay.h5EntrustWeb': validPapayRedirect,
+  'pay.contractOrder': validContractOrder,
+  'papay.queryContract': validContract,
+  'papay.deleteContract': matchesContract,
+  'pay.papPayApply': (data, sent) =>
     data.contract_id === undefined || data.contract_id === sent.contract_id,
-  'profitSharing.create': validSharingOrder,
-  'profitSharing.createMulti': validSharingOrder,
-  'profitSharing.get': validSharingOrder,
-  'profitSharing.receivers.add': validSharingReceiver,
-  'profitSharing.receivers.remove': validSharingReceiver,
-  'profitSharing.finish': validSharingReceipt,
-  'profitSharing.getAmounts': validSharingAmounts,
-  'profitSharing.returns.create': validSharingReturn,
-  'profitSharing.returns.get': validSharingReturn,
+  'secapi.pay.profitSharing': validSharingOrder,
+  'secapi.pay.multiProfitSharing': validSharingOrder,
+  'pay.profitSharingQuery': validSharingOrder,
+  'pay.profitSharingAddReceiver': validSharingReceiver,
+  'pay.profitSharingRemoveReceiver': validSharingReceiver,
+  'secapi.pay.profitSharingFinish': validSharingReceipt,
+  'pay.profitSharingOrderAmountQuery': validSharingAmounts,
+  'secapi.pay.profitSharingReturn': validSharingReturn,
+  'pay.profitSharingReturnQuery': validSharingReturn,
 }
 
 export function decodeV2<N extends V2Operation>(
@@ -166,6 +166,7 @@ export function decodeV2<N extends V2Operation>(
   key: string,
   algorithm: V2SignType,
   digest?: string | null,
+  operation?: string,
 ): Promise<V2Result<N>>
 export async function decodeV2(
   name: V2Operation,
@@ -174,15 +175,15 @@ export async function decodeV2(
   key: string,
   algorithm: V2SignType,
   digest: string | null = null,
+  operation = 'v2.' + name,
 ) {
-  const operation = 'v2.' + name
   const route = v2Routes[name]
   const invalid = () => new ResponseValidationError(operation)
-  if (name === 'bills.trade' || name === 'bills.fundFlow') {
+  if (name === 'pay.downloadBill' || name === 'pay.downloadFundFlow') {
     const prefix = raw.subarray(0, 1024).toString('utf8').trimStart()
     if (!prefix.startsWith('<'))
       return decodeBill(
-        name === 'bills.trade' ? 'trade' : 'fundFlow',
+        name === 'pay.downloadBill' ? 'trade' : 'fundFlow',
         raw,
         sent.tar_type === 'GZIP',
         digest,
@@ -190,13 +191,13 @@ export async function decodeV2(
   }
   let xml
   try {
-    xml = parseXml(raw, 'xml', name === 'redPackets.get')
+    xml = parseXml(raw, 'xml', name === 'mmpaymkttransfers.getHbInfo')
   } catch {
     throw invalid()
   }
   const { fields: data, hblist } = xml
   // 查约失败只承诺返回错误码，成功回包必须验签。H5 有签名时同样核验。
-  const unsignedFailure = name === 'papay.get' && data.result_code === 'FAIL'
+  const unsignedFailure = name === 'papay.queryContract' && data.result_code === 'FAIL'
   if (
     data.sign !== undefined ||
     (data.return_code === 'SUCCESS' && route.response === 'signed' && !unsignedFailure)
@@ -209,7 +210,7 @@ export async function decodeV2(
   }
   // 查单和查退款时可以只指定子商户号，返回的应用属于原订单。
   if (data.sub_appid !== undefined) {
-    const lookup = name === 'transactions.get' || name === 'refunds.get'
+    const lookup = name === 'pay.orderQuery' || name === 'pay.refundQuery'
     if (
       !data.sub_mch_id ||
       !validAppId(data.sub_appid) ||
@@ -229,13 +230,13 @@ export async function decodeV2(
     throw invalid()
   const missing = route.required.some((field) => {
     // 取钥响应中 return_msg 必须存在，成功时可为空。其余必填字段均应有值。
-    if (name === 'bankTransfers.getPublicKey' && field === 'return_msg')
-      return !Object.hasOwn(data, field)
+    if (name === 'risk.getPublicKey' && field === 'return_msg') return !Object.hasOwn(data, field)
     return !data[field]?.trim()
   })
   if (missing || !validAmounts(data)) throw invalid()
   // 企业红包发放和查询使用各自的身份必填列，查询时不返回 appid 与 nonce_str。
-  const workPacket = route.profile === 'workRedPacket' || name === 'work.redPackets.get'
+  const workPacket =
+    route.profile === 'workRedPacket' || name === 'mmpaymkttransfers.queryWorkWxRedPack'
   if (route.response === 'signed' && !workPacket) {
     if (
       (!data.appid && route.profile !== 'merchantOnly') ||
@@ -245,7 +246,7 @@ export async function decodeV2(
       throw invalid()
     if (route.profile !== 'customs' && route.profile !== 'papayContract' && !data.nonce_str?.trim())
       throw invalid()
-    if (name.startsWith('papay.') && data.nonce_str !== undefined && data.nonce_str.length > 32)
+    if (isPapayOperation(name) && data.nonce_str !== undefined && data.nonce_str.length > 32)
       throw invalid()
   }
   for (const field of [

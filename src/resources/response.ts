@@ -60,7 +60,13 @@ import { matchesComplaintQuery } from './complaint-query.js'
 import { matchesComplaintAction } from './complaint-actions.js'
 import { matchesComplaintAddress } from './complaint-notifications.js'
 import { matchesIdentity } from './identity.js'
-import type { Refund, RefundNotificationAmount, RefundRequestAmount } from '../generated/models.js'
+import type {
+  PaidTransaction,
+  Refund,
+  RefundNotificationAmount,
+  RefundRequestAmount,
+  Transaction,
+} from '../generated/models.js'
 import { matchesCombine, validCombine } from './combine.js'
 import { validSharingOrder, matchesSharingOrder } from './sharing.js'
 import { matchesSharingReturn } from './sharing-returns.js'
@@ -73,27 +79,19 @@ import { validBill } from './bill.js'
 import { validSecurity } from './security-validation.js'
 import { rules } from '../generated/rules.js'
 import { isRecord } from './input.js'
-import { matchesRefundAmount } from './status.js'
+import { isKnownRefundStatus, matchesRefundAmount } from './status.js'
+import { validPromotions } from './promotions.js'
 import { validOutput } from './validate.js'
 import { validRefundSources } from './refund-sources.js'
 import { validEcommerceRefund, matchesEcommerceRefund } from './ecommerce-refund.js'
 import { validEcommerceSharing, matchesEcommerceSharing } from './ecommerce-sharing.js'
 import { validEcommerceSubsidy, matchesEcommerceSubsidy } from './ecommerce-payment.js'
 
-function atMost(value: unknown, limit: unknown) {
-  return typeof value === 'number' && typeof limit === 'number' && value <= limit
-}
-
 function validTransaction(data: Record<string, unknown>) {
   // 未付款和未来状态可以没有交易号。交易号若存在，模型已要求非空。
   if (data.trade_state === 'SUCCESS' && data.transaction_id === undefined) return false
-  const { amount } = data
-  return (
-    !isRecord(amount) ||
-    amount.total === undefined ||
-    amount.payer_total === undefined ||
-    atMost(amount.payer_total, amount.total)
-  )
+  const { amount, promotion_detail } = data as Transaction | PaidTransaction
+  return validPromotions(promotion_detail, amount?.total, amount?.payer_total)
 }
 
 /** 支付订单可全额抵扣。退款通知未必包含结算和优惠明细。 */
@@ -104,8 +102,10 @@ function validRefundAmount(amount: RefundNotificationAmount) {
   )
 }
 
-function validRefund({ amount, promotion_detail }: Refund) {
+function validRefund({ status, create_time, success_time, amount, promotion_detail }: Refund) {
   return (
+    (!isKnownRefundStatus(status) || (status === 'SUCCESS') === (success_time !== undefined)) &&
+    (success_time === undefined || Date.parse(success_time) >= Date.parse(create_time)) &&
     validRefundAmount(amount) &&
     validRefundSources(amount) &&
     amount.settlement_total <= amount.total &&
@@ -281,15 +281,11 @@ export function validResource(model: string, data: unknown): data is Record<stri
       )
     case 'refund':
       if (model !== 'Refund') {
-        const { status, success_time, create_time, refund_id, amount } = data as Refund
+        const { refund_id, amount } = data as Refund
         if (model.endsWith('PayScoreRefund') && !/^5[02]\d+$/.test(refund_id)) return false
         if (
           amount.discount_refund !== amount.refund - amount.payer_refund ||
-          (amount.refund_fee ?? 0) > amount.refund ||
-          (status === 'SUCCESS' && !success_time) ||
-          (success_time !== undefined &&
-            (Date.parse(success_time) < Date.parse(create_time) ||
-              ['CLOSED', 'ABNORMAL', 'PROCESSING'].includes(status)))
+          (amount.refund_fee ?? 0) > amount.refund
         )
           return false
       }

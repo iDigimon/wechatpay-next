@@ -58,7 +58,7 @@ export function createTemplate(
 }
 
 export function setInvoiceCallback(client: PartnerClient, sub_mchid: string, callback_url: string) {
-  return client.invoice.merchants.configure({
+  return client.invoice.merchants.developmentConfig({
     sub_mch_code: sub_mchid,
     callback_url,
     show_fapiao_cell: true,
@@ -67,7 +67,7 @@ export function setInvoiceCallback(client: PartnerClient, sub_mchid: string, cal
 
 // 非微信支付场景。应用保存申请单和用户映射，只把跳转信息交给该用户。
 export function requestTitle(client: PartnerClient, input: InvoiceTitleUrlParams) {
-  return client.invoice.titles.getUrl(input)
+  return client.invoice.titles.titleUrl(input)
 }
 
 /**

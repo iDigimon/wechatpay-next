@@ -8,7 +8,7 @@ export async function setGoldPlan(
 ) {
   const change = { ...input }
   if (!(await approved({ ...change }))) throw new Error('请核实点金操作权限及原配置')
-  return client.marketing.goldPlan.change(change)
+  return client.marketing.goldPlan.changeGoldPlanStatus(change)
 }
 
 type PaymentPage = { onUnload(fn: () => void): void }

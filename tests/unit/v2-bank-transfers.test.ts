@@ -21,10 +21,10 @@ import { parseXml, type Fields } from '../../src/v2/xml.js'
 import { bankSamples, config, digest, xml } from '../v2-helpers.js'
 import v from '../fixtures/vectors.json' with { type: 'json' }
 
-const keyRow = bankSamples.find((x) => x.name === 'bankTransfers.getPublicKey')!
-const payRow = bankSamples.find((x) => x.name === 'bankTransfers.create')!
-const queryRow = bankSamples.find((x) => x.name === 'bankTransfers.get')!
-const payment = payRow.params as Omit<V2Params<'bankTransfers.create'>, 'public_key'>
+const keyRow = bankSamples.find((x) => x.name === 'risk.getPublicKey')!
+const payRow = bankSamples.find((x) => x.name === 'mmpaysptrans.payBank')!
+const queryRow = bankSamples.find((x) => x.name === 'mmpaysptrans.queryBank')!
+const payment = payRow.params as Omit<V2Params<'mmpaysptrans.payBank'>, 'public_key'>
 const query = { partner_trade_no: payment.partner_trade_no }
 const key = keyRow.success
 const pay = payRow.success
@@ -56,7 +56,7 @@ function scenario(replies: Reply[], signType: V2SignType = 'MD5') {
       },
     },
   })
-  return { client, bank: client.bankTransfers, sent, logs }
+  return { client, sent, logs }
 }
 function decrypt(text: string) {
   return privateDecrypt(
@@ -67,7 +67,7 @@ function decrypt(text: string) {
 test('公钥走独立证书主机并按配置签名，付款和查询仅用商户号和 MD5。先加密再签名', async () => {
   for (const signType of ['MD5', 'HMAC-SHA256'] as const) {
     const result = { ...key, pub_key: signType === 'MD5' ? key.pub_key! : v.platformPublicKey }
-    const { bank, sent, logs } = scenario(
+    const { client, sent, logs } = scenario(
       [
         new Response(xml(result, signType)),
         new Response(xml(pay, 'MD5')),
@@ -75,16 +75,17 @@ test('公钥走独立证书主机并按配置签名，付款和查询仅用商�
       ],
       signType,
     )
-    const { getPublicKey, create, get } = bank
+    const { getPublicKey } = client.risk
+    const { payBank, queryBank } = client.mmpaysptrans
     const public_key = await getPublicKey()
     const params = { ...payment, public_key }
     const original = structuredClone(params)
-    const call = create(params)
+    const call = payBank(params)
     const receipt = await call.withResponse()
     assert.equal(receipt.data, await call)
     assert.equal(receipt.data.payment_no, pay.payment_no)
     assert.deepEqual(params, original)
-    const checked = await get(query)
+    const checked = await queryBank(query)
     assert.equal(checked.status, 'PROCESSING')
     assert.deepEqual(
       sent.map((req) => req.target),
@@ -127,25 +128,28 @@ test('公钥走独立证书主机并按配置签名，付款和查询仅用商�
 })
 
 test('三条路由拒绝错误请求，平台业务失败不得自动重发，也不泄露底层信息', async () => {
-  const { bank, sent } = scenario([
+  const { client, sent } = scenario([
     key,
     keyRow.failure,
     payRow.failure,
     queryRow.failure,
     'disconnect',
   ])
-  const public_key = await bank.getPublicKey()
-  await assert.rejects(bank.getPublicKey(keyRow.invalid as never), RequestValidationError)
+  const public_key = await client.risk.getPublicKey()
+  await assert.rejects(client.risk.getPublicKey(keyRow.invalid as never), RequestValidationError)
   await assert.rejects(
-    bank.create({ ...payRow.invalid, public_key } as never),
+    client.mmpaysptrans.payBank({ ...payRow.invalid, public_key } as never),
     RequestValidationError,
   )
-  await assert.rejects(bank.get(queryRow.invalid as never), RequestValidationError)
+  await assert.rejects(
+    client.mmpaysptrans.queryBank(queryRow.invalid as never),
+    RequestValidationError,
+  )
   assert.equal(sent.length, 1)
   for (const [invoke, code] of [
-    [() => bank.getPublicKey(), 'SIGNERROR'],
-    [() => bank.create({ ...payment, public_key }), 'SYSTEMERROR'],
-    [() => bank.get(query), 'ORDERNOTEXIST'],
+    [() => client.risk.getPublicKey(), 'SIGNERROR'],
+    [() => client.mmpaysptrans.payBank({ ...payment, public_key }), 'SYSTEMERROR'],
+    [() => client.mmpaysptrans.queryBank(query), 'ORDERNOTEXIST'],
   ] as const) {
     await assert.rejects(
       invoke(),
@@ -158,7 +162,7 @@ test('三条路由拒绝错误请求，平台业务失败不得自动重发，�
     )
   }
   await assert.rejects(
-    bank.create({ ...payment, public_key }),
+    client.mmpaysptrans.payBank({ ...payment, public_key }),
     (error: unknown) =>
       error instanceof ConnectionError &&
       !(String(error) + JSON.stringify(error)).includes(payment.bank_no),
@@ -167,20 +171,20 @@ test('三条路由拒绝错误请求，平台业务失败不得自动重发，�
     sent.map((x) => x.target),
     [keyPath, keyPath, payPath, getPath, payPath],
   )
-  const noCert = new PayV2Client(config).bankTransfers
-  await assert.rejects(noCert.getPublicKey(), ConfigurationError)
-  await assert.rejects(noCert.get(query), ConfigurationError)
+  const noCert = new PayV2Client(config)
+  await assert.rejects(noCert.risk.getPublicKey(), ConfigurationError)
+  await assert.rejects(noCert.mmpaysptrans.queryBank(query), ConfigurationError)
 })
 
 test('拒绝取钥重定向、缺失主体、错签、错误密钥类型、弱密钥以及拼接的 PEM', async () => {
   const emptyMessage = { ...key, return_msg: '' }
   const empty = await scenario([
     { ...emptyMessage, sign: digest(emptyMessage) },
-  ]).bank.getPublicKey()
+  ]).client.risk.getPublicKey()
   assert.equal(empty.return_msg, '')
   const omitted = { ...key }
   delete omitted.return_msg
-  await assert.rejects(scenario([omitted]).bank.getPublicKey(), ResponseValidationError)
+  await assert.rejects(scenario([omitted]).client.risk.getPublicKey(), ResponseValidationError)
   const weak = generateKeyPairSync('rsa', { modulusLength: 1024 })
     .publicKey.export({ type: 'pkcs1', format: 'pem' })
     .toString()
@@ -198,8 +202,8 @@ test('拒绝取钥重定向、缺失主体、错签、错误密钥类型、弱�
     key.pub_key!.replace('\n', '\n!'),
     key.pub_key! + 'extra',
   ]) {
-    const { bank, sent } = scenario([{ ...key, pub_key }])
-    await assert.rejects(bank.getPublicKey(), ResponseValidationError)
+    const { client, sent } = scenario([{ ...key, pub_key }])
+    await assert.rejects(client.risk.getPublicKey(), ResponseValidationError)
     assert.equal(sent.length, 1)
   }
   for (const patch of [
@@ -209,25 +213,25 @@ test('拒绝取钥重定向、缺失主体、错签、错误密钥类型、弱�
     { appid: config.appId },
   ])
     await assert.rejects(
-      scenario([{ ...key, ...patch }]).bank.getPublicKey(),
+      scenario([{ ...key, ...patch }]).client.risk.getPublicKey(),
       ResponseValidationError,
     )
-  await assert.rejects(scenario([{ ...key, sign: 'BAD' }]).bank.getPublicKey(), SignatureError)
   await assert.rejects(
-    scenario([Response.redirect('https://example.com')]).bank.getPublicKey(),
+    scenario([{ ...key, sign: 'BAD' }]).client.risk.getPublicKey(),
+    SignatureError,
+  )
+  await assert.rejects(
+    scenario([Response.redirect('https://example.com')]).client.risk.getPublicKey(),
     HTTPError,
   )
 })
 
 test('同商户另一个客户端、复制或篡改取钥结果、注入密文、访问器均不可付款', async () => {
-  const { bank, sent } = scenario([key])
-  const public_key = await bank.getPublicKey()
+  const { client, sent } = scenario([key])
+  const public_key = await client.risk.getPublicKey()
   const params = { ...payment, public_key }
-  for (const other of [
-    scenario([]).bank,
-    new PayV2Client({ ...config, mchId: '1900000111' }).bankTransfers,
-  ])
-    await assert.rejects(other.create(params), RequestValidationError)
+  for (const other of [scenario([]).client, new PayV2Client({ ...config, mchId: '1900000111' })])
+    await assert.rejects(other.mmpaysptrans.payBank(params), RequestValidationError)
   for (const replacement of [
     undefined,
     public_key.pub_key,
@@ -236,7 +240,7 @@ test('同商户另一个客户端、复制或篡改取钥结果、注入密文�
     { ...public_key, mch_id: '0000' },
   ])
     await assert.rejects(
-      bank.create({ ...params, public_key: replacement }),
+      client.mmpaysptrans.payBank({ ...params, public_key: replacement }),
       RequestValidationError,
     )
   for (const bad of [
@@ -251,23 +255,28 @@ test('同商户另一个客户端、复制或篡改取钥结果、注入密文�
     { ...params, sign_type: 'MD5' },
     Object.defineProperty({ ...params }, 'bank_no', { get: () => assert.fail() }),
   ])
-    await assert.rejects(bank.create(bad as never), RequestValidationError)
+    await assert.rejects(client.mmpaysptrans.payBank(bad as never), RequestValidationError)
   public_key.pub_key = v.merchantPublicKey
-  await assert.rejects(bank.create(params), RequestValidationError)
+  await assert.rejects(client.mmpaysptrans.payBank(params), RequestValidationError)
   public_key.pub_key = key.pub_key!
   public_key.mch_id = '1900000999'
-  await assert.rejects(bank.create(params), RequestValidationError)
+  await assert.rejects(client.mmpaysptrans.payBank(params), RequestValidationError)
   assert.equal(sent.length, 1)
 })
 
 test('银行卡出款限制单号、单次金额、户名、银行卡号、开户行及备注，边界原值可用', async () => {
-  const { bank, sent } = scenario([key])
-  const public_key = await bank.getPublicKey()
+  const { client, sent } = scenario([key])
+  const public_key = await client.risk.getPublicKey()
   for (const partner_trade_no of ['SHORT', 'A'.repeat(33), 'ORDER-123', '订单号123456']) {
-    await assert.rejects(bank.create({ ...payment, partner_trade_no, public_key }), {
+    await assert.rejects(
+      client.mmpaysptrans.payBank({ ...payment, partner_trade_no, public_key }),
+      {
+        field: 'partner_trade_no',
+      },
+    )
+    await assert.rejects(client.mmpaysptrans.queryBank({ partner_trade_no }), {
       field: 'partner_trade_no',
     })
-    await assert.rejects(bank.get({ partner_trade_no }), { field: 'partner_trade_no' })
   }
   for (const [field, values] of Object.entries({
     bank_no: ['', 123, '62 01', '123a', '1'.repeat(215)],
@@ -277,18 +286,20 @@ test('银行卡出款限制单号、单次金额、户名、银行卡号、开�
     desc: ['x'.repeat(101), '说明😀'],
   })) {
     for (const bad of values)
-      await assert.rejects(bank.create({ ...payment, public_key, [field]: bad }), { field })
+      await assert.rejects(client.mmpaysptrans.payBank({ ...payment, public_key, [field]: bad }), {
+        field,
+      })
   }
   assert.equal(sent.length, 1)
   for (const [amount, partner_trade_no, bank_code] of [
     [1, 'Abc12345', '1001'],
     [2_000_000, 'B'.repeat(32), '4763'],
   ] as const) {
-    const { bank, sent } = scenario([
+    const { client, sent } = scenario([
       key,
       { ...pay, partner_trade_no, amount: String(amount), cmms_amt: '0' },
     ])
-    const public_key = await bank.getPublicKey()
+    const public_key = await client.risk.getPublicKey()
     const before = {
       ...payment,
       public_key,
@@ -299,7 +310,7 @@ test('银行卡出款限制单号、单次金额、户名、银行卡号、开�
       true_name: '名'.repeat(71) + 'X',
       bank_no: '0123456789',
     }
-    await bank.create(before)
+    await client.mmpaysptrans.payBank(before)
     const fields = parseXml(sent[1]!.body).fields
     assert.equal(decrypt(fields.enc_bank_no!), before.bank_no)
     assert.equal(decrypt(fields.enc_true_name!), before.true_name)
@@ -311,16 +322,16 @@ test('付款缺取钥结果时拒绝发送，备注和查单原因均可省略',
   const { reason, ...noReason } = order
   assert(desc)
   assert.equal(reason, '')
-  const { bank, sent } = scenario([key, pay, noReason])
-  await assert.rejects(bank.create(noDescription as never), {
+  const { client, sent } = scenario([key, pay, noReason])
+  await assert.rejects(client.mmpaysptrans.payBank(noDescription as never), {
     name: 'RequestValidationError',
     field: 'public_key',
   })
   assert.equal(sent.length, 0)
-  const public_key = await bank.getPublicKey()
-  await bank.create({ ...noDescription, public_key })
+  const public_key = await client.risk.getPublicKey()
+  await client.mmpaysptrans.payBank({ ...noDescription, public_key })
   assert(!Object.hasOwn(parseXml(sent[1]!.body).fields, 'desc'))
-  assert.deepEqual(await bank.get(query), noReason)
+  assert.deepEqual(await client.mmpaysptrans.queryBank(query), noReason)
 })
 
 test('核对出款归属、金额与手续费，保留扩展字段，查询核对四种状态及官方示例的中文待查值', async () => {
@@ -337,9 +348,9 @@ test('核对出款归属、金额与手续费，保留扩展字段，查询核�
     { cmms_amt: '2501' },
   ]
   for (const patch of [...common, { amount: '99' }, { nonce_str: 'x'.repeat(33) }]) {
-    const { bank } = scenario([key, { ...pay, ...patch }])
+    const { client } = scenario([key, { ...pay, ...patch }])
     await assert.rejects(
-      bank.create({ ...payment, public_key: await bank.getPublicKey() }),
+      client.mmpaysptrans.payBank({ ...payment, public_key: await client.risk.getPublicKey() }),
       ResponseValidationError,
     )
   }
@@ -354,29 +365,32 @@ test('核对出款归属、金额与手续费，保留扩展字段，查询核�
     { reason: 'x'.repeat(129) },
   ])
     await assert.rejects(
-      scenario([{ ...order, ...patch }]).bank.get(query),
+      scenario([{ ...order, ...patch }]).client.mmpaysptrans.queryBank(query),
       ResponseValidationError,
     )
   for (const status of ['PROCESSING', 'SUCCESS', 'FAILED', 'BANK_FAIL']) {
     const info = { ...order, status, cmms_amt: '0', future: '账户&退票' }
-    assert.deepEqual(await scenario([info]).bank.get(query), info)
+    assert.deepEqual(await scenario([info]).client.mmpaysptrans.queryBank(query), info)
   }
   const pending = { ...order, status: '处理中' }
   const signed = { ...pending, sign: digest(pending) }
-  assert.deepEqual(await scenario([signed]).bank.get(query), signed)
+  assert.deepEqual(await scenario([signed]).client.mmpaysptrans.queryBank(query), signed)
   assert.equal((await payBankV2(scenario([signed]).client, payment, 'query')).state, 'PROCESSING')
-  await assert.rejects(scenario([{ ...signed, status: 'SUCCESS' }]).bank.get(query), SignatureError)
-  const { bank } = scenario([key, { ...pay, sign: 'bad' }, { ...order, sign: 'bad' }])
   await assert.rejects(
-    bank.create({ ...payment, public_key: await bank.getPublicKey() }),
+    scenario([{ ...signed, status: 'SUCCESS' }]).client.mmpaysptrans.queryBank(query),
     SignatureError,
   )
-  await assert.rejects(bank.get(query), SignatureError)
+  const { client } = scenario([key, { ...pay, sign: 'bad' }, { ...order, sign: 'bad' }])
+  await assert.rejects(
+    client.mmpaysptrans.payBank({ ...payment, public_key: await client.risk.getPublicKey() }),
+    SignatureError,
+  )
+  await assert.rejects(client.mmpaysptrans.queryBank(query), SignatureError)
 })
 
 test('付款超时不自动重发，原单查证时以收款人、金额和回执共同判断', async () => {
   let calls = 0
-  const bank = new PayV2Client({
+  const slowClient = new PayV2Client({
     ...config,
     certificateTransport: {
       async send() {
@@ -384,9 +398,12 @@ test('付款超时不自动重发，原单查证时以收款人、金额和回�
         return new Promise<Response>(() => {})
       },
     },
-  }).bankTransfers
-  const public_key = await bank.getPublicKey()
-  await assert.rejects(bank.create({ ...payment, public_key }, { timeout: 100 }), TimeoutError)
+  })
+  const public_key = await slowClient.risk.getPublicKey()
+  await assert.rejects(
+    slowClient.mmpaysptrans.payBank({ ...payment, public_key }, { timeout: 100 }),
+    TimeoutError,
+  )
   assert.equal(calls, 2)
   const { client, sent } = scenario([key, pay, order])
   const receipt = await payBankV2(client, payment, 'submit')

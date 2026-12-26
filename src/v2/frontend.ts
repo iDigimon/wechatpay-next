@@ -1,14 +1,17 @@
 import { systemSources } from '../auth/shared.js'
 import { RequestValidationError } from '../core/errors.js'
-import { checkInput, isRecord } from '../resources/input.js'
+import { validPrepayId } from '../resources/formats.js'
+import { checkInput, hasOnlyDataFields, isRecord } from '../resources/input.js'
 import { type Input, validateFields } from './fields.js'
 import type { MiniRedPacketGrants, V2RedPacketLaunch } from './mini-red-packet.js'
 import type { V2Result } from './response.js'
-import { papayFrontend, type V2PapayFrontend } from './papay-frontend.js'
+import { contractOrderAlgorithm } from './papay-fields.js'
+import { checkedPapayResponse, papayFrontend, type V2PapayFrontend } from './papay-frontend.js'
+import type { OrdinaryPrepayId } from './papay-result.js'
 import { sign, type V2Credentials, type V2SignType } from './sign.js'
 import type { Fields } from './xml.js'
 
-export type V2PaymentParams = { prepay_id: string } & (
+export type V2PaymentParams = { prepay_id: OrdinaryPrepayId } & (
   | { channel: 'jsapi' | 'miniapp'; sub_appid?: string; sub_mch_id?: never }
   | { channel: 'app'; sub_mch_id?: never; sub_appid?: never }
   | {
@@ -41,6 +44,18 @@ type PaymentResults = {
   miniapp: Miniapp
 }
 export type V2PaymentResult<C extends V2PaymentParams['channel']> = PaymentResults[C]
+
+/** 传入 pay.contractOrder 的完整签名回包。NATIVE 和 MWEB 直接使用各自的支付链接。 */
+export type V2ContractPaymentParams =
+  | {
+      channel: 'jsapi' | 'miniapp'
+      order: Extract<V2Result<'pay.contractOrder'>, { trade_type: 'JSAPI' }>
+    }
+  | { channel: 'app'; order: Extract<V2Result<'pay.contractOrder'>, { trade_type: 'APP' }> }
+export type V2ContractPaymentResult<C extends V2ContractPaymentParams['channel']> = C extends 'app'
+  ? App
+  : PaymentResults[C] & { signType: typeof contractOrderAlgorithm }
+
 const coupon = {
   stock_id: 20,
   out_request_no: 'pluginRequest',
@@ -84,19 +99,22 @@ export class V2Frontend {
     this.#config = config
     this.papay = papayFrontend(config)
     this.payment = this.payment.bind(this)
+    this.contractPayment = this.contractPayment.bind(this)
     this.scoreDetail = this.scoreDetail.bind(this)
     this.couponPlugin = this.couponPlugin.bind(this)
     this.couponUrl = this.couponUrl.bind(this)
   }
   /**
-   * 小程序存量红包领取。仅接受同一客户端 sendMiniProgram 的原始成功响应。
+   * 小程序存量红包领取。仅接受同一客户端 mmpaymkttransfers.sendMiniProgramHb 的原始成功响应。
    * 返回值直接交给 wx.sendBizRedPacket。领取结果按原商户单号查询。
    * @see https://pay.weixin.qq.com/doc/v2/merchant/4011937428.md
    */
-  async redPacket(result: V2Result<'redPackets.sendMiniProgram'>): Promise<V2RedPacketLaunch> {
+  async redPacket(
+    result: V2Result<'mmpaymkttransfers.sendMiniProgramHb'>,
+  ): Promise<V2RedPacketLaunch> {
     return this.#packets.launch(result, this.#config)
   }
-  /** 使用与统一下单一致的 APIv2 密钥和算法生成调起参数。 */
+  /** 使用与统一下单一致的 APIv2 密钥和算法。支付中签约须改用 contractPayment。 */
   async payment<C extends V2PaymentParams['channel']>(
     params: V2PaymentParams & { channel: C },
   ): Promise<V2PaymentResult<C>>
@@ -119,7 +137,41 @@ export class V2Frontend {
       throw new RequestValidationError(operation, 'sub_mch_id', 'invalid_combination')
     if (fields.channel === 'app' && fields.sub_appid && !fields.sub_mch_id)
       throw new RequestValidationError(operation, 'sub_mch_id', 'invalid_combination')
-    const { mchId, apiV2Key, signType } = this.#config
+    return this.#launchPayment(fields, this.#config.signType)
+  }
+
+  /** 仅用于直连支付中签约。复核完整订单、签约受理状态与调起渠道，固定按下单算法签名。 */
+  async contractPayment<C extends V2ContractPaymentParams['channel']>(
+    params: V2ContractPaymentParams & { channel: C },
+  ): Promise<V2ContractPaymentResult<C>>
+  async contractPayment(params: V2ContractPaymentParams) {
+    const operation = 'v2.frontend.contractPayment'
+    if (!hasOnlyDataFields(params, ['channel', 'order']))
+      throw new RequestValidationError(operation, 'params')
+    const { channel, order } = params
+    if (channel !== 'jsapi' && channel !== 'miniapp' && channel !== 'app')
+      throw new RequestValidationError(operation, 'channel')
+    const fields = checkedPapayResponse(
+      operation,
+      order,
+      this.#config,
+      contractOrderAlgorithm,
+      'order',
+    )
+    if (
+      fields.contract_result_code !== 'SUCCESS' ||
+      fields.trade_type !== (channel === 'app' ? 'APP' : 'JSAPI') ||
+      !fields.out_trade_no?.trim() ||
+      !validPrepayId(fields.prepay_id) ||
+      (fields.contract_appid !== undefined && fields.contract_appid !== this.#config.appId) ||
+      (fields.contract_mchid !== undefined && fields.contract_mchid !== this.#config.mchId)
+    )
+      throw new RequestValidationError(operation, 'order')
+    return this.#launchPayment({ channel, prepay_id: fields.prepay_id }, contractOrderAlgorithm)
+  }
+
+  #launchPayment(fields: Fields, signType: V2SignType) {
+    const { mchId, apiV2Key } = this.#config
     const appId = fields.sub_appid ?? this.#config.appId
     const timeStamp = String(systemSources.now()),
       nonceStr = systemSources.nonce()

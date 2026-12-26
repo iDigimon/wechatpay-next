@@ -10,7 +10,7 @@ import type {
 } from 'wechatpay-next/v2'
 
 declare const client: PayV2Client
-declare const pre: V2Result<'papay.preEntrust'>
+declare const pre: V2Result<'papay.preEntrustWeb'>
 const frontend: V2PapayFrontend = client.frontend.papay
 const registration = {
   request_serial: '9223372036854775807',

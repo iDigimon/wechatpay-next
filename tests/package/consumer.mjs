@@ -36,7 +36,8 @@ for (const [v2, root] of [
   [legacy, sdk],
   [legacyCjs, cjs],
 ]) {
-  assert.equal(typeof v2.V2SandboxClient.open, 'function')
+  assert.equal(typeof v2.V2SandboxClient.xdc.apiV2GetSignKey.sign.getSignKey, 'function')
+  assert(!('open' in v2.V2SandboxClient))
   assert.equal(typeof v2.parseV2Promotions, 'function')
   assert.equal(v2.V2SandboxClient, root.V2SandboxClient)
   assert.equal(v2.parseV2Promotions, root.parseV2Promotions)
@@ -127,8 +128,8 @@ const v2 = new legacy.default({
     },
   },
 })
-const { get: getV2 } = v2.transactions
-const lookup = getV2({ out_trade_no: 'TEST1234' })
+const { orderQuery } = v2.pay
+const lookup = orderQuery({ out_trade_no: 'TEST1234' })
 assert(lookup instanceof sdk.APIPromise)
 assert.equal((await lookup).trade_state, 'NOTPAY')
 const rows = (name) =>
@@ -138,6 +139,21 @@ const rows = (name) =>
     .map((x) => JSON.parse(x))
 // 按独立端点和报文样例逐一调用已安装的 V2 入口，校验证书分流和 JSON 明细导出。
 const v2Contracts = new Map(rows('v2-contracts').map((c) => [c.name, c]))
+const v2Method = (client, name) => name.split('.').reduce((item, key) => item[key], client)
+for (const name of v2Contracts.keys()) assert.equal(typeof v2Method(v2, name), 'function', name)
+for (const key of [
+  'v2',
+  'transactions',
+  'refunds',
+  'bills',
+  'profitSharing',
+  'bankTransfers',
+  'redPackets',
+  'reports',
+  'customs',
+  'work',
+])
+  assert(!(key in v2), key)
 const v2Samples = rows('v2-sharing')
 const miniRows = rows('v2-mini-red-packet')
 const bankRows = rows('v2-bank-transfers')
@@ -214,7 +230,7 @@ for (const api of [legacy, legacyCjs]) {
       transport: transport(false),
       certificateTransport: transport(true),
     })
-    const method = name.split('.').reduce((item, key) => item[key], client)
+    const method = v2Method(client, name)
     const result = await method(params)
     assert.equal(calls, 1)
     if (route.response === 'optional') assert.equal(result.sign, undefined)
@@ -240,7 +256,7 @@ for (const api of [legacy, legacyCjs]) {
             value.replaceAll('&lt;', '<').replaceAll('&gt;', '>').replaceAll('&amp;', '&'),
           ]),
         )
-        const hmac = row.name === 'bankTransfers.getPublicKey'
+        const hmac = row.name === 'risk.getPublicKey'
         assert.equal(fields.sign_type, hmac ? 'HMAC-SHA256' : undefined)
         assert.equal(fields.mch_id, v2Config.mchId)
         const pairs = Object.keys(fields)
@@ -257,7 +273,7 @@ for (const api of [legacy, legacyCjs]) {
         )
         if (row.wire) assert.deepEqual(fields, { ...row.wire, nonce_str: fields.nonce_str })
         else assert.equal(fields.appid, undefined)
-        if (row.name === 'bankTransfers.create') {
+        if (row.name === 'mmpaysptrans.payBank') {
           for (const k of ['bank_no', 'true_name']) {
             assert.equal(fields[k], undefined)
             const plain = privateDecrypt(
@@ -274,7 +290,7 @@ for (const api of [legacy, legacyCjs]) {
       },
     },
   })
-  const packet = await direct.redPackets.sendMiniProgram(miniRows[0].params)
+  const packet = await direct.mmpaymkttransfers.sendMiniProgramHb(miniRows[0].params)
   const claim = await direct.frontend.redPacket(packet)
   assert.equal(claim.package, claimVector.result.package)
   assert.equal(claim.signType, 'MD5')
@@ -290,10 +306,10 @@ for (const api of [legacy, legacyCjs]) {
     '&key=' +
     v2Config.apiV2Key
   assert.equal(claim.paySign, createHash('md5').update(message).digest('hex'))
-  assert.equal((await direct.redPackets.get(miniRows[1].params)).status, 'RECEIVED')
-  const public_key = await direct.bankTransfers.getPublicKey()
-  const accepted = await direct.bankTransfers.create({ ...bankRows[1].params, public_key })
-  const bank = await direct.bankTransfers.get(bankRows[2].params)
+  assert.equal((await direct.mmpaymkttransfers.getHbInfo(miniRows[1].params)).status, 'RECEIVED')
+  const public_key = await direct.risk.getPublicKey()
+  const accepted = await direct.mmpaysptrans.payBank({ ...bankRows[1].params, public_key })
+  const bank = await direct.mmpaysptrans.queryBank(bankRows[2].params)
   assert.equal(bank.payment_no, accepted.payment_no)
   assert.equal(bank.status, bankRows[2].success.status)
   assert.deepEqual(
@@ -444,15 +460,15 @@ const options = {
 }
 const trust = { mchId: v.mchId, appId: v.appId, platformKeys, apiV3Key: v.apiV3Key }
 const byId = (id) => routes.find((x) => x.id === 'v3.' + id)
-const native = byId('transactions.native.prepay')
-const jsapi = byId('transactions.jsapi.prepay')
+const native = byId('transaction.native')
+const jsapi = byId('transaction.jsapi')
 const query = byId('transactions.getByOutTradeNo')
 const find = byId('transactions.getByTransactionId')
 const close = byId('transactions.close')
 const refund = byId('refunds.create')
 const getRefund = byId('refunds.get')
 const partnerPrepay = routes.find(
-  (x) => x.id === 'v3.partner.transactions.jsapi.prepay' && x.variant === 'miniapp',
+  (x) => x.id === 'v3.partner.transaction.jsapi' && x.variant === 'miniapp',
 )
 const partnerQuery = byId('partner.transactions.getByOutTradeNo')
 const partnerRefund = byId('partner.refunds.create')
@@ -460,7 +476,7 @@ const partnerLookup = byId('partner.refunds.get')
 const added = routes.filter(
   (row) =>
     (row.variant === 'default' || /\.(?:payGifts|legacyCancellations)\./.test(row.id)) &&
-    /\.(?:legacyViolationCallbacks|invoice|payScore|parking|mobilePlus|brand|marketing|businessCircle|smartGuide|combineTransactions|security|certificates|bills|profitSharing|transfers|media|banks|subMerchants|complaints|papay|ecommerce)\.|\.refunds\.applyAbnormal$|\.transactions\.(?:app|h5)\.prepay$/.test(
+    /\.(?:legacyViolationCallbacks|invoice|payScore|parking|mobilePlus|brand|marketing|businessCircle|smartGuide|combineTransactions?|security|certificates|bills|profitSharing|transfers|media|banks|subMerchants|complaints|papay|ecommerce)\.|\.refunds\.applyAbnormal$|\.transaction\.(?:app|h5)$/.test(
       row.id,
     ),
 )
@@ -705,13 +721,13 @@ try {
     })
     for (const time of ['12:45+08:00', '12:45:00+0800', '12:45:00+88:88']) {
       await assert.rejects(
-        timed.transactions.native.prepay({ ...native.params, time_expire: '2030-10-10T' + time }),
+        timed.transaction.native({ ...native.params, time_expire: '2030-10-10T' + time }),
         { name: 'RequestValidationError', field: 'time_expire' },
       )
     }
     assert.equal(sent, 0)
     await assert.rejects(
-      timed.transactions.native.prepay({
+      timed.transaction.native({
         ...native.params,
         time_expire: '2030-10-10T12:45:00+08:00',
         attach: 'ok',
@@ -720,9 +736,9 @@ try {
     )
     assert.equal(sent, 1)
     const notifications = new Receiver(trust)
-    assert.deepEqual(await client.transactions.native.prepay(native.params), native.success)
-    const { get } = client.transactions
-    const call = get({ out_trade_no: native.params.out_trade_no })
+    assert.deepEqual(await client.transaction.native(native.params), native.success)
+    const { transactions } = client
+    const call = transactions({ out_trade_no: native.params.out_trade_no })
     const { response, data } = await call.withResponse()
     assert.equal(response.headers.get('request-id'), 'loopback-1')
     assert.equal(data, await call)
@@ -731,7 +747,7 @@ try {
       (await client.transactions.close(close.params).withResponse()).response.status,
       204,
     )
-    const prepay = await client.transactions.jsapi.prepay(jsapi.params)
+    const prepay = await client.transaction.jsapi(jsapi.params)
     for (const channel of ['miniapp', 'jsapi']) {
       const launch = await client.frontend.payment({ channel, prepay_id: prepay.prepay_id })
       assert.equal('appId' in launch, channel === 'jsapi')
@@ -747,7 +763,7 @@ try {
     const paid = await notify(notifications, events[0])
     assert.equal(paid.out_trade_no, jsapi.params.out_trade_no)
     assert.equal(
-      (await client.transactions.get({ transaction_id: paid.transaction_id })).trade_state,
+      (await client.transactions({ transaction_id: paid.transaction_id })).trade_state,
       'SUCCESS',
     )
     assert.equal((await client.refunds.create(refund.params)).status, 'PROCESSING')
@@ -756,7 +772,7 @@ try {
     const result = await notify(notifications, events[1])
     assert.equal(result.refund_id, done.refund_id)
     assert.equal(result.amount.refund, done.amount.refund)
-    await assert.rejects(client.transactions.get({}), { name: 'RequestValidationError' })
+    await assert.rejects(client.transactions({}), { name: 'RequestValidationError' })
     await assert.rejects(
       notifications.parse({
         scenario: 'refund',
@@ -767,18 +783,15 @@ try {
     )
     const partner = new Partner(options)
     const { sub_appid, ...missingApp } = partnerPrepay.params
-    await assert.rejects(partner.transactions.jsapi.prepay(missingApp), {
+    await assert.rejects(partner.transaction.jsapi(missingApp), {
       name: 'RequestValidationError',
       field: 'sub_appid',
     })
-    await assert.rejects(
-      partner.transactions.jsapi.prepay({ ...partnerPrepay.params, payer: {} }),
-      {
-        name: 'RequestValidationError',
-        code: 'invalid_combination',
-      },
-    )
-    const { prepay_id } = await partner.transactions.jsapi.prepay(partnerPrepay.params)
+    await assert.rejects(partner.transaction.jsapi({ ...partnerPrepay.params, payer: {} }), {
+      name: 'RequestValidationError',
+      code: 'invalid_combination',
+    })
+    const { prepay_id } = await partner.transaction.jsapi(partnerPrepay.params)
     const launch = await partner.frontend.payment({ channel: 'miniapp', prepay_id, sub_appid })
     assert(
       verify(
@@ -803,8 +816,7 @@ try {
         ),
       )
     }
-    const { get: getPartner } = partner.transactions
-    assert.deepEqual(await getPartner(partnerQuery.params), partnerQuery.success)
+    assert.deepEqual(await partner.transactions(partnerQuery.params), partnerQuery.success)
     assert.deepEqual(await partner.refunds.create(partnerRefund.params), partnerRefund.success)
     assert.deepEqual(await partner.refunds.get(partnerLookup.params), partnerLookup.success)
     for (const scenario of ['partner_payment', 'partner_refund']) {
@@ -822,17 +834,29 @@ try {
       platform: new Partner({ ...options, partnerType: 'platform' }),
       service_provider: partner,
     }
+    for (const scope of [client, partner, actors.platform.ecommerce]) {
+      for (const [orders, lookup] of [
+        [scope.transaction, scope.transactions],
+        [scope.combineTransaction, scope.combineTransactions],
+      ]) {
+        assert.equal(typeof lookup, 'function')
+        assert.equal(typeof lookup.close, 'function')
+        assert(!('get' in lookup))
+        assert(!('get' in orders || 'close' in orders))
+        for (const channel of ['jsapi', 'native', 'app', 'h5']) {
+          assert(!(channel in lookup))
+          assert.equal(typeof orders[channel], 'function')
+          assert(!('prepay' in orders[channel]))
+        }
+      }
+    }
     for (const row of added) {
       const pay = row.id.startsWith('v3.partner.')
         ? actors[row.partnerType ?? 'service_provider']
         : client
-      const method = row.id
-        .replace(/^v3\.(?:partner\.)?/, '')
-        .replace(
-          /By(?:(?:Out|Transfer)BillNo|BatchId|OutBatchNo|ApplymentId|BusinessCode|OutRequestNo|WithdrawId|ApplyId|OutRefundNo|RefundId|MixTradeNo|OutTradeNo|TransactionId)$/,
-          '',
-        )
-        .split('.')
+      const method = v3Contracts
+        .get(row.id)
+        .name.split('.')
         .reduce((object, name) => object[name], pay)
       const result = await method(
         row.multipart
@@ -855,7 +879,7 @@ try {
           invoiceFile,
         )
       }
-      if (row.id.endsWith('.app.prepay')) {
+      if (row.id.endsWith('.app')) {
         const result = await pay.frontend.payment({
           channel: 'app',
           platform: 'ios',

@@ -13,14 +13,14 @@ export interface V2Credentials {
   signType?: V2SignType
 }
 
-export function credentials(config: V2Credentials): Required<V2Credentials> {
+export function credentials(config: V2Credentials, operation = 'v2'): Required<V2Credentials> {
   const { appId, mchId, apiV2Key, signType = 'MD5' } = config ?? {}
-  if (!validMerchant(mchId)) throw new ConfigurationError('v2', 'mchId')
-  if (!validAppId(appId)) throw new ConfigurationError('v2', 'appId')
+  if (!validMerchant(mchId)) throw new ConfigurationError(operation, 'mchId')
+  if (!validAppId(appId)) throw new ConfigurationError(operation, 'appId')
   if (typeof apiV2Key !== 'string' || Buffer.byteLength(apiV2Key) !== 32 || !apiV2Key.trim())
-    throw new ConfigurationError('v2', 'apiV2Key', 'invalid_key')
+    throw new ConfigurationError(operation, 'apiV2Key', 'invalid_key')
   if (signType !== 'MD5' && signType !== 'HMAC-SHA256')
-    throw new ConfigurationError('v2', 'signType')
+    throw new ConfigurationError(operation, 'signType')
   return { appId, mchId, apiV2Key, signType }
 }
 

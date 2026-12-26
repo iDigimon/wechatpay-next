@@ -24,7 +24,7 @@ export async function refreshBrandCardPreview(client: PartnerClient, key: BrandC
   const { cards } = client.brand
   const draft = await cards.get(request)
   if (draft.applyment_state !== 'DRAFTING') throw new Error('当前名片已不处于配置阶段')
-  return cards.preview({ brand_id: draft.brand_id, applyment_id: draft.applyment_id })
+  return cards.previewUrl({ brand_id: draft.brand_id, applyment_id: draft.applyment_id })
 }
 
 /** 在本地事务中复核品牌、预览版本、发布方式与商家确认，确保同一版本只提交一次。 */
@@ -72,5 +72,5 @@ export async function unbindBrandCard(
   )
     throw new Error('请核对生效中的连接及交易账号')
   if (!(await claim({ ...key }))) throw new Error('未授权解除或该连接已处理')
-  return links.unbind(account)
+  return links.unbindCardLink(account)
 }

@@ -2,7 +2,7 @@ import type { PartnerClient, WeChatPay } from 'wechatpay-next'
 
 // 日期用 YYYY-MM-DD。保留申请结果原对象，不打印或存储含凭证的下载链接。
 export async function tradeBill(client: WeChatPay, bill_date: string, signal?: AbortSignal) {
-  const bill = await client.bills.trade({ bill_date, bill_type: 'ALL', tar_type: 'GZIP' })
+  const bill = await client.bills.tradeBill({ bill_date, bill_type: 'ALL', tar_type: 'GZIP' })
   const content = await client.bills.download(bill, {
     ...(signal && { signal }),
     timeout: 60_000,
@@ -19,7 +19,7 @@ export async function subMerchantFundFlowBill(
   bill_date: string,
   file: string,
 ) {
-  const bill = await client.bills.subMerchantFundFlow({
+  const bill = await client.bills.subMerchantFundFlowBill({
     sub_mchid,
     bill_date,
     account_type: 'BASIC',

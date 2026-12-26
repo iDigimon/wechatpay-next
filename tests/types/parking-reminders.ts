@@ -37,9 +37,9 @@ const mixed: ParkingReminderChargingRule = {
   pre_entry_rule: [{}],
   fixed_interval_rule: [{}],
 }
-service.getLot({ wx_parking_lot_id: 'W1', out_parking_lot_id: 'L1' })
+service.parkingLot({ wx_parking_lot_id: 'W1', out_parking_lot_id: 'L1' })
 // @ts-expect-error 至少传一个车场编号
-service.getLot({})
+service.parkingLot({})
 const base = {
   out_serial_number: 'P1',
   plate_number: '粤B00001',
@@ -76,7 +76,7 @@ const payment: ParkingReminderPaymentParams = {
   paid_amount: 1500,
   openid: 'op',
 }
-const fee: APIPromise<ParkingReminderFee> = service.queryFee({
+const fee: APIPromise<ParkingReminderFee> = service.parkingFee({
   out_serial_number: 'P1',
   out_parking_id: 'L1',
 })

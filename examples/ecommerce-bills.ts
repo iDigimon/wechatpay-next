@@ -44,7 +44,9 @@ export async function overseasBill(
 // 平台和普通服务商均可申请交易及自身资金账单。分别在获取原始对象后立即下载，避免泄露链接。
 export async function tradeAndFunds(client: PartnerClient, bill_date: string, sub_mchid: string) {
   const bills = client.ecommerce.bills
-  const trade = await bills.download(await bills.trade({ bill_date, sub_mchid, bill_type: 'ALL' }))
+  const trade = await bills.download(
+    await bills.tradeBill({ bill_date, sub_mchid, bill_type: 'ALL' }),
+  )
   const funds = await bills.download(await bills.fundFlow({ bill_date, account_type: 'BASIC' }))
   return { trade, funds }
 }

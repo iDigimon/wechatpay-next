@@ -32,12 +32,12 @@ test('V2 成功、HTTP 失败和连接异常各发一次脱敏事件，观测器
       },
     },
   })
-  const { get } = client.transactions
-  const { data, response } = await get(order).withResponse()
+  const { orderQuery } = client.pay
+  const { data, response } = await orderQuery(order).withResponse()
   assert.equal(data.trade_state, 'NOTPAY')
   assert.deepEqual([...response.headers], [['content-type', 'text/xml; charset=utf-8']])
-  await assert.rejects(get(order), HTTPError)
-  await assert.rejects(get(order), ConnectionError)
+  await assert.rejects(orderQuery(order), HTTPError)
+  await assert.rejects(orderQuery(order), ConnectionError)
   assert.equal(calls, 3)
   assert.deepEqual(
     events.map((event) => event.status),
@@ -45,7 +45,7 @@ test('V2 成功、HTTP 失败和连接异常各发一次脱敏事件，观测器
   )
   for (const { durationMs, status, ...rest } of events) {
     assert(durationMs >= 0)
-    assert.deepEqual(rest, { protocol: 'v2', operation: 'v2.transactions.get', attempt: 1 })
+    assert.deepEqual(rest, { protocol: 'v2', operation: 'v2.pay.orderQuery', attempt: 1 })
     if (status === undefined) assert(!Object.hasOwn(events[2]!, 'status'))
   }
 })
@@ -79,6 +79,6 @@ test('V2 仅接受合法时限和信号，参数校验失败不会启动传输�
       },
     },
   ])
-    await assert.rejects(client.transactions.get(order, options as never), RequestValidationError)
+    await assert.rejects(client.pay.orderQuery(order, options as never), RequestValidationError)
   assert.equal(attempts, 0)
 })

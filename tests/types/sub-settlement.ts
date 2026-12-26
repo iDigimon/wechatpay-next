@@ -12,7 +12,7 @@ import type {
 
 declare const merchant: WeChatPay
 declare const partner: PartnerClient
-const { modify, get, getApplication } = partner.subMerchants.settlement
+const { modifySettlement, get, getApplication } = partner.subMerchants.settlement
 const sub_mchid = '1900000109'
 const account = { account_bank: '工商银行', account_number: '0123456789012345' }
 const request: SubSettlementModifyParams = {
@@ -20,8 +20,8 @@ const request: SubSettlementModifyParams = {
   sub_mchid,
   account_type: 'ACCOUNT_TYPE_PRIVATE',
 }
-const submission: APIPromise<SubSettlementModifyResponse> = modify(request)
-modify({
+const submission: APIPromise<SubSettlementModifyResponse> = modifySettlement(request)
+modifySettlement({
   ...request,
   account_type: 'ACCOUNT_TYPE_BUSINESS',
   account_name: '测试公司',
@@ -45,13 +45,13 @@ void [current, maskedName, finish]
 // @ts-expect-error 直连客户端无特约商户管理接口
 merchant.subMerchants.settlement.get({ sub_mchid })
 // @ts-expect-error 不可使用进件时的 bank_account_type 枚举
-modify({ ...request, account_type: 'BANK_ACCOUNT_TYPE_PERSONAL' })
+modifySettlement({ ...request, account_type: 'BANK_ACCOUNT_TYPE_PERSONAL' })
 // @ts-expect-error 必须指定本次修改的子商户号
-modify({ ...account, account_type: 'ACCOUNT_TYPE_PRIVATE' })
+modifySettlement({ ...account, account_type: 'ACCOUNT_TYPE_PRIVATE' })
 // @ts-expect-error 账号必须传数字字符串
-modify({ ...request, account_number: 123456 })
+modifySettlement({ ...request, account_number: 123456 })
 // @ts-expect-error 提交不接受查询掩码
-modify({ ...request, account_number_rule: 'ACCOUNT_NUMBER_RULE_MASK_V1' })
+modifySettlement({ ...request, account_number_rule: 'ACCOUNT_NUMBER_RULE_MASK_V1' })
 // @ts-expect-error 不允许请求无掩码的银行卡号
 get({ sub_mchid, account_number_rule: 'FULL' })
 // @ts-expect-error 查询当前账户必须指定子商户

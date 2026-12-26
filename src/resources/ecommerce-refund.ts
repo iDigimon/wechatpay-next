@@ -18,7 +18,11 @@ export function validateEcommerceRefund(operation: string, values: Record<string
   if (!values.amount) return
   const { amount, sub_mchid, sub_appid, funds_account, refund_account } =
     values as EcommerceRefundCreateParams
-  if (!sub_mchid && (sub_appid || refund_account === platformAdvance))
+  // 个人收款可省略商户号，显式传入 undefined 则可能是调用方丢失了原单身份。
+  if (
+    !sub_mchid &&
+    (Object.hasOwn(values, 'sub_mchid') || sub_appid || refund_account === platformAdvance)
+  )
     throw new RequestValidationError(operation, 'sub_mchid', 'invalid_combination')
   if (amount.refund > amount.total) throw new RequestValidationError(operation, 'amount.refund')
   if (
@@ -71,6 +75,8 @@ export function matchesEcommerceRefund(
   if (model === 'EcommerceRefundAdvanceReturn')
     return data.payer_mchid === params.sub_mchid && data.payee_mchid === mchId
   if (model !== 'EcommerceRefundCreated') return true
+  // 受理结果可以不带商户号，但不能为未指定商户号的个人订单补入任意二级商户。
+  if (data.sub_mchid !== undefined && data.sub_mchid !== params.sub_mchid) return false
 
   // 允许垫付不保证实际由平台出资。默认或指定二级商户出资时不能接受意外的垫付。
   const { amount: expected, refund_account } = params as EcommerceRefundCreateParams

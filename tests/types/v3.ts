@@ -13,24 +13,37 @@ import type { EventMap, Notifications, SubMerchantNotifications } from 'wechatpa
 declare const pay: WeChatPay
 declare const partner: PartnerClient
 declare const notifications: Notifications
-const { get } = pay.transactions
-const { get: partnerGet } = partner.transactions
+const { transactions } = pay
+const { transactions: partnerTransactions } = partner
 const query = { out_trade_no: 'order' }
 const id = { transaction_id: '123' }
 const sub = { sub_mchid: '456' }
-const direct: APIPromise<Transaction> = get(query)
-const directById: APIPromise<TransactionById> = get(id)
-const subOrder: APIPromise<PartnerTransaction> = partnerGet({ ...query, ...sub })
-const subById: APIPromise<PartnerTransactionById> = partnerGet({ ...id, ...sub }, { timeout: 500 })
+const direct: APIPromise<Transaction> = transactions(query)
+const directById: APIPromise<TransactionById> = transactions(id, { maxRetries: 1 })
+// @ts-expect-error 查单直接调用 transactions，不保留 get 别名
+void pay.transactions.get
+// @ts-expect-error 查单函数只附带 close，不暴露内部 query 方法
+void partnerTransactions.query
+// @ts-expect-error 直接查单仍须二选一
+pay.transactions({ ...query, ...id })
+// @ts-expect-error 商户号由客户端自动注入
+pay.transactions({ ...id, mchid: '123' })
+// @ts-expect-error 服务商查单需要子商户
+partner.transactions(id)
+const subOrder: APIPromise<PartnerTransaction> = partnerTransactions({ ...query, ...sub })
+const subById: APIPromise<PartnerTransactionById> = partnerTransactions(
+  { ...id, ...sub },
+  { timeout: 500 },
+)
 const viaCallback: Promise<PartnerTransaction> = Promise.resolve({ ...query, ...sub }).then(
-  partnerGet,
+  partnerTransactions,
 )
 void [direct, directById, subOrder, subById, viaCallback]
 // @ts-expect-error 按商户单号查询可能没有交易号
-const invalid: APIPromise<TransactionById> = get(query)
+const invalid: APIPromise<TransactionById> = transactions(query)
 void invalid
 // @ts-expect-error 解构后的服务商方法仍要求子商户
-partnerGet(id)
+partnerTransactions(id)
 
 function checkPayment(order: Transaction | PartnerTransaction) {
   if (!isPaidTransaction(order)) return

@@ -27,7 +27,7 @@ test('逐项确认早期 31 条伙伴接口的适用身份，其余伙伴接口�
     )
     const name = id.replace(/^v3\.partner\./, '')
     if (
-      !/^(transactions|combineTransactions|refunds|bills|profitSharing|security|certificates)\./.test(
+      !/^(transactions?|combineTransactions?|refunds|bills|profitSharing|security|certificates)\./.test(
         name,
       )
     )

@@ -53,14 +53,14 @@ test('单品营销独立向量逐项对照下单、付款码、查单和通知�
     vector.micropay.response,
     vector.get.response,
   )
-  const first = await client.transactions.prepay({
+  const first = await client.pay.unifiedOrder({
     ...vector.prepay.params,
     trade_type: 'JSAPI',
     version,
   })
   assert.equal(first.prepay_id, 'wx123')
-  const payment = await client.transactions.micropay({ ...vector.micropay.params, version })
-  const query = await client.transactions.get({ ...vector.get.params, version })
+  const payment = await client.pay.microPay({ ...vector.micropay.params, version })
+  const query = await client.pay.orderQuery({ ...vector.get.params, version })
   const notice = await client.notifications.parse({
     scenario: 'payment',
     rawBody: Buffer.from(xml(vector.notify.response)),
@@ -88,9 +88,9 @@ test('单品 detail、普通商品字段和门店信息分别控制 UTF-8 长度
   }
   const text = padded(detail, 6000)
   const scene_info = padded({ store_info: store, merchant_field: '商户扩展' }, 256)
-  await client.transactions.prepay({ ...prepay, version, detail: text, scene_info })
-  await client.transactions.micropay({ ...micropay, version, detail: text, scene_info })
-  await client.transactions.prepay({
+  await client.pay.unifiedOrder({ ...prepay, version, detail: text, scene_info })
+  await client.pay.microPay({ ...micropay, version, detail: text, scene_info })
+  await client.pay.unifiedOrder({
     ...prepay,
     detail: padded({ goods: [{ name: '旧格式' }] }, 6144),
   })
@@ -101,15 +101,15 @@ test('单品 detail、普通商品字段和门店信息分别控制 UTF-8 长度
   }
   assert.equal(sent[2]!.version, undefined)
   await assert.rejects(
-    client.transactions.prepay({ ...prepay, version, detail: text + ' ' }),
+    client.pay.unifiedOrder({ ...prepay, version, detail: text + ' ' }),
     RequestValidationError,
   )
   await assert.rejects(
-    client.transactions.micropay({ ...micropay, detail: text + ' ' }),
+    client.pay.microPay({ ...micropay, detail: text + ' ' }),
     RequestValidationError,
   )
   await assert.rejects(
-    client.transactions.prepay({ ...prepay, scene_info: scene_info + ' ' }),
+    client.pay.unifiedOrder({ ...prepay, scene_info: scene_info + ' ' }),
     RequestValidationError,
   )
   assert.equal(sent.length, 3)
@@ -117,13 +117,13 @@ test('单品 detail、普通商品字段和门店信息分别控制 UTF-8 长度
 
 test('拒绝误用 version、非整数价格、非法商品编号与缺失门店 id', async () => {
   const { client, sent } = replay()
-  const { transactions } = client
+  const { pay } = client
   await assert.rejects(
-    transactions.get({ ...order, version: '2.0' } as never),
+    pay.orderQuery({ ...order, version: '2.0' } as never),
     RequestValidationError,
   )
   await assert.rejects(
-    transactions.prepay({
+    pay.unifiedOrder({
       ...common,
       trade_type: 'MWEB',
       scene_info: { h5_info },
@@ -161,11 +161,11 @@ test('拒绝误用 version、非整数价格、非法商品编号与缺失门店
     ].map((bad) => ({ goods_detail: [{ ...item, ...bad }] })),
   ]) {
     await assert.rejects(
-      transactions.prepay({ ...prepay, version, detail: value } as never),
+      pay.unifiedOrder({ ...prepay, version, detail: value } as never),
       RequestValidationError,
     )
     await assert.rejects(
-      transactions.micropay({ ...micropay, version, detail: value } as never),
+      pay.microPay({ ...micropay, version, detail: value } as never),
       RequestValidationError,
     )
   }
@@ -179,11 +179,11 @@ test('拒绝误用 version、非整数价格、非法商品编号与缺失门店
     { id: '3', extra: true },
   ]) {
     await assert.rejects(
-      transactions.prepay({ ...prepay, scene_info: { store_info } } as never),
+      pay.unifiedOrder({ ...prepay, scene_info: { store_info } } as never),
       RequestValidationError,
     )
     await assert.rejects(
-      transactions.prepay({
+      pay.unifiedOrder({
         ...common,
         trade_type: 'MWEB',
         scene_info: JSON.stringify({ h5_info, store_info }),
@@ -191,7 +191,7 @@ test('拒绝误用 version、非整数价格、非法商品编号与缺失门店
       RequestValidationError,
     )
     await assert.rejects(
-      transactions.micropay({ ...micropay, scene_info: { store_info } } as never),
+      pay.microPay({ ...micropay, scene_info: { store_info } } as never),
       RequestValidationError,
     )
   }
@@ -203,8 +203,8 @@ async function invalidDiscount(discount: Fields) {
   const notice = xml(payment, 'MD5')
   const query = xml({ ...payment, trade_state: 'SUCCESS' }, 'MD5')
   const micro = xml({ ...payment, trade_type: 'MICROPAY' }, 'MD5')
-  await assert.rejects(clientFor(micro).transactions.micropay(micropay), ResponseValidationError)
-  await assert.rejects(clientFor(query).transactions.get(order), ResponseValidationError)
+  await assert.rejects(clientFor(micro).pay.microPay(micropay), ResponseValidationError)
+  await assert.rejects(clientFor(query).pay.orderQuery(order), ResponseValidationError)
   await assert.rejects(
     clientFor('').notifications.parse({ rawBody: Buffer.from(notice), scenario: 'payment' }),
     (err) => err instanceof CallbackError && err.code === 'RESOURCE',
@@ -287,7 +287,7 @@ test('旧代金券索引、类型、数量和合计，允许省略可选列和�
     { coupon_count: '1', coupon_id_0: 'C1', coupon_fee_0: '100', cash_fee: '0' },
   ]) {
     const success = xml({ ...base, ...paid, ...coupons, trade_state: 'SUCCESS' }, 'MD5')
-    await clientFor(success).transactions.get(order)
+    await clientFor(success).pay.orderQuery(order)
   }
 })
 
@@ -326,7 +326,7 @@ test('直连五种调起分别保留 JSAPI、APP、小程序签名，Native 原�
 })
 
 test('统一下单和支付中签约都拒绝错源、无效二维码及预设回跳', async () => {
-  const contract: V2Params<'papay.contractOrder'> = {
+  const contract: V2Params<'pay.contractOrder'> = {
     ...common,
     body: '会员订单',
     plan_id: 1,
@@ -349,7 +349,7 @@ test('统一下单和支付中签约都拒绝错源、无效二维码及预设�
       'MD5',
     )
     await assert.rejects(nativeV2(clientFor(response), common, 'sku'), ResponseValidationError)
-    await assert.rejects(clientFor(response).papay.contractOrder(contract), ResponseValidationError)
+    await assert.rejects(clientFor(response).pay.contractOrder(contract), ResponseValidationError)
   }
   for (const mweb_url of [
     'http://wx.tenpay.com/pay',
@@ -364,7 +364,7 @@ test('统一下单和支付中签约都拒绝错源、无效二维码及预设�
     )
     await assert.rejects(h5V2(clientFor(response), common), ResponseValidationError)
     await assert.rejects(
-      clientFor(response).papay.contractOrder({ ...contract, trade_type: 'MWEB' }),
+      clientFor(response).pay.contractOrder({ ...contract, trade_type: 'MWEB' }),
       ResponseValidationError,
     )
   }

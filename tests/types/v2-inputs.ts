@@ -10,21 +10,21 @@ import type {
 declare const client: PayV2Client
 const id = { out_trade_no: 'ORDER123' }
 const sub = { sub_mch_id: '1900000109', sub_appid: 'wxSub' }
-const query: V2Params<'transactions.get' | 'bills.trade'> = { ...id, ...sub }
-const bill: V2Params<'transactions.get' | 'bills.trade'> = { bill_date: '20261201' }
+const query: V2Params<'pay.orderQuery' | 'pay.downloadBill'> = { ...id, ...sub }
+const bill: V2Params<'pay.orderQuery' | 'pay.downloadBill'> = { bill_date: '20261201' }
 const anyParams: V2Params<V2Operation> = { transaction_id: 'TX123' }
 // @ts-expect-error 除取公钥外，其他操作都有业务必填字段
-const empty: V2Params<Exclude<V2Operation, 'bankTransfers.getPublicKey'>> = {}
+const empty: V2Params<Exclude<V2Operation, 'risk.getPublicKey'>> = {}
 // @ts-expect-error 不能丢失其中一个操作对单号的要求
-const incomplete: V2Params<'transactions.get' | 'bills.trade'> = { sub_mch_id: '1900000109' }
+const incomplete: V2Params<'pay.orderQuery' | 'pay.downloadBill'> = { sub_mch_id: '1900000109' }
 void [query, bill, anyParams, empty, incomplete]
 
 // @ts-expect-error 提供子应用时必须指定子商户号
-client.transactions.get({ ...id, sub_appid: 'wxSub' })
+client.pay.orderQuery({ ...id, sub_appid: 'wxSub' })
 // @ts-expect-error 退款同样要求子商户号
-client.refunds.get({ refund_id: 'RF123', sub_appid: 'wxSub' })
-client.transactions.close({ ...id, ...sub })
-client.transactions.get({ ...id, sub_mch_id: '1900000109' })
+client.pay.refundQuery({ refund_id: 'RF123', sub_appid: 'wxSub' })
+client.pay.closeOrder({ ...id, ...sub })
+client.pay.orderQuery({ ...id, sub_mch_id: '1900000109' })
 
 const prepay = {
   ...id,
@@ -37,10 +37,10 @@ const prepay = {
 const scene: V2H5Scene = {
   h5_info: { type: 'Wap', wap_url: 'https://shop.example', wap_name: '店铺' },
 }
-client.transactions.prepay({ ...prepay, scene_info: scene })
-client.transactions.prepay({ ...prepay, scene_info: JSON.stringify(scene) })
+client.pay.unifiedOrder({ ...prepay, scene_info: scene })
+client.pay.unifiedOrder({ ...prepay, scene_info: JSON.stringify(scene) })
 // @ts-expect-error H5 场景必须包含 h5_info
-client.transactions.prepay({ ...prepay, scene_info: {} })
+client.pay.unifiedOrder({ ...prepay, scene_info: {} })
 // @ts-expect-error IOS 场景需要 bundle_id
 const badScene: V2H5Scene = { h5_info: { type: 'IOS', app_name: '店铺', package_name: 'foo' } }
 void badScene
@@ -55,11 +55,11 @@ const trade: V2ReportTrade = {
   begin_time: '20261201010101',
   end_time: '20261201010102',
 }
-client.reports.submit({ ...report, trades: [trade] })
+client.payitil.report({ ...report, trades: [trade] })
 // @ts-expect-error 上报需要交易时间和状态
-client.reports.submit({ ...report, trades: [id] })
+client.payitil.report({ ...report, trades: [id] })
 // @ts-expect-error 上报状态不接受其他拼写
-client.reports.submit({ ...report, trades: [{ ...trade, state: 'SUCCESS' }] })
+client.payitil.report({ ...report, trades: [{ ...trade, state: 'SUCCESS' }] })
 
 const app = { prepay_id: 'wx123', channel: 'app' } as const
 client.frontend.payment(app).then((result): string => result.partnerid)

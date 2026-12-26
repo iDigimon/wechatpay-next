@@ -41,7 +41,7 @@ function uncertain(error: unknown) {
 /**
  * 先在本地保存授权申请。仅首次取得提交权的任务可传 firstAttempt=true。
  * 单独申请的授权有效期 24 小时。调起成功只表示展示了授权页，仍须查单或等待授权通知。
- * 通过 createWithAuthorization 同时申请时，收款成功也可能未授权，查授权可能返回 NOT_FOUND。
+ * 通过 preTransferWithAuthorization 同时申请时，收款成功也可能未授权，查授权可能返回 NOT_FOUND。
  */
 export async function requestAuthorization(
   pay: WeChatPay,
@@ -72,7 +72,7 @@ export async function requestAuthorization(
 }
 
 /**
- * 发起 createWithAuthorization 后按原商户单号补查。收款和授权分别核实，不以某一方的成功代替另一方。
+ * 发起 preTransferWithAuthorization 后按原商户单号补查。收款和授权分别核实，不以某一方的成功代替另一方。
  * 用户拒绝授权时仍可收款，授权查询可能返回 NOT_FOUND。只有查到 TAKING_EFFECT 才能免确认转账。
  */
 export async function checkTransferWithAuthorization(
@@ -138,7 +138,7 @@ export async function transferToAuthorizedUser(
       throw new Error('用户尚未授权或授权已失效')
     try {
       // HTTP 成功但状态不是 SUCCESS 时，保留原单，联系微信支付核实，禁止换号重发。
-      return await pay.transfers.createAuthorized(payment)
+      return await pay.transfers.transfer(payment)
     } catch (error) {
       const existing =
         error instanceof APIError && ['ALREADY_EXISTS', 'ORDER_CLOSED'].includes(error.code)

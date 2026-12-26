@@ -1,6 +1,6 @@
 {
   "name": "wechatpay-next",
-  "version": "1.0.0",
+  "version": "2.0.0-dev.0",
   "description": "微信支付 API V3 和 V2 的 Node.js TypeScript SDK，支持普通商户直连和服务商代子商户收款、退款、调起签名和处理通知。",
   "license": "MIT",
   "repository": {

@@ -30,13 +30,13 @@ export function prepare(
   fields: Fields,
   config: Required<V2Credentials>,
   workSecret?: string,
+  operation = 'v2.' + name,
 ) {
   const route = v2Routes[name]
   const { profile } = route
-  const operation = 'v2.' + name
   // 直连按次上报可选签名算法。批量及服务商上报沿用各自的固定配置。
   const policy =
-    name === 'reports.submit' && !fields.trades && !fields.sub_mch_id ? 'select' : route.algorithm
+    name === 'payitil.report' && !fields.trades && !fields.sub_mch_id ? 'select' : route.algorithm
   const algorithm = policy === 'select' ? config.signType : policy
   if (name === 'tools.shortUrl') validateNativeUrl(fields.long_url!, config)
   if (profile !== 'merchantOnly')
@@ -50,9 +50,7 @@ export function prepare(
     const nonce = systemSources.nonce()
     // 取钥和查款的字段表要求少于 32 位，付款允许 32 位。
     fields.nonce_str =
-      name === 'bankTransfers.getPublicKey' || name === 'bankTransfers.get'
-        ? nonce.slice(0, 31)
-        : nonce
+      name === 'risk.getPublicKey' || name === 'mmpaysptrans.queryBank' ? nonce.slice(0, 31) : nonce
   }
   if (profile === 'papayOrder') {
     fields.contract_appid = config.appId
@@ -93,11 +91,7 @@ async function sendOnce(
   deadline: Deadline,
 ) {
   try {
-    const pending = send(request.body, deadline.signal, request.query).then((response) => {
-      if (deadline.signal.aborted) discard(response)
-      return response
-    })
-    return await deadline.wait(pending)
+    return await deadline.wait(send(request.body, deadline.signal, request.query), discard)
   } catch (error) {
     deadline.check()
     throw connectionFailure(deadline.operation, error)
@@ -159,14 +153,14 @@ export class V2Executor {
     try {
       deadline.check()
       const fields =
-        name === 'bankTransfers.create'
+        name === 'mmpaysptrans.payBank'
           ? this.#bankKeys.prepare(params)
           : validateParams(name, params, this.#config.mchId)
       const send = this.#sender.select(name)
       const request = prepare(
         name,
         fields,
-        name === 'papay.h5' ? this.#h5Config : this.#config,
+        name === 'papay.h5EntrustWeb' ? this.#h5Config : this.#config,
         this.#workSecret,
       )
       deadline.check()
@@ -199,14 +193,14 @@ export class V2Executor {
       const limit = v2Routes[name].response === 'bill' ? billLimit : xmlLimit
       const raw = await readBody(operation, response, deadline, limit)
       deadline.check()
-      const digest = name === 'bills.fundFlow' ? response.headers.get('digest') : null
+      const digest = name === 'pay.downloadFundFlow' ? response.headers.get('digest') : null
       const data = await deadline.wait(
         decodeV2(name, raw, request.fields, this.#config.apiV2Key, request.algorithm, digest),
       )
       deadline.check()
       // 只登记通过响应校验的原对象，不能跨客户端复用或替换。
-      if (name === 'bankTransfers.getPublicKey') this.#bankKeys.remember(data)
-      if (name === 'redPackets.sendMiniProgram') this.#packets.remember(data)
+      if (name === 'risk.getPublicKey') this.#bankKeys.remember(data)
+      if (name === 'mmpaymkttransfers.sendMiniProgramHb') this.#packets.remember(data)
       return { data, response: { status, headers: responseHeaders(response, digest) } }
     } finally {
       observeRequest(this.#defaults.onRequest, 'v2', operation, 1, start, status)

@@ -118,7 +118,7 @@ test('区分单券券码、预发与发券标签、券组号以及请求单号�
   ])
     await assert.rejects(users.send({ ...send, ...extra } as never), RequestValidationError)
   await assert.rejects(
-    users.preSend({ ...send, coupon_tag_info: {} } as never),
+    users.preSendCoupon({ ...send, coupon_tag_info: {} } as never),
     RequestValidationError,
   )
   await assert.rejects(
@@ -126,7 +126,7 @@ test('区分单券券码、预发与发券标签、券组号以及请求单号�
     RequestValidationError,
   )
   await assert.rejects(
-    userBundles.preSend({
+    userBundles.preSendCouponBundle({
       ...sendBundle,
       coupon_tag_info: undefined,
       send_request_no: 'a'.repeat(41),
@@ -150,11 +150,11 @@ test('区分单券券码、预发与发券标签、券组号以及请求单号�
   assert.equal(requests.length, 0)
   const bundle = sample('userBundles.preSend').params as ProductUserBundleSendParams
   await assert.rejects(
-    userBundles.preSend({ ...bundle, send_request_no: 'a'.repeat(41) }),
+    userBundles.preSendCouponBundle({ ...bundle, send_request_no: 'a'.repeat(41) }),
     RequestValidationError,
   )
-  await userBundles.preSend({ ...bundle, send_request_no: 'a'.repeat(40) })
-  await users.preSend({
+  await userBundles.preSendCouponBundle({ ...bundle, send_request_no: 'a'.repeat(40) })
+  await users.preSendCoupon({
     ...send,
     coupon_code: 'c'.repeat(40),
     send_request_no: 'x'.repeat(128),
@@ -304,7 +304,7 @@ test('发券、确认、退券与失效的响应分别核对原单号、预发�
     sample('users.deactivate').success,
   )
   for (let i = 0; i < 4; i++) await assert.rejects(users.send(send), ResponseValidationError)
-  await assert.rejects(users.preSend(send), ResponseValidationError)
+  await assert.rejects(users.preSendCoupon(send), ResponseValidationError)
   const changed = { out_request_no: 'another_123' }
   await assert.rejects(users.confirm({ ...key, ...changed }), ResponseValidationError)
   await assert.rejects(users.return({ ...undo, ...changed }), ResponseValidationError)

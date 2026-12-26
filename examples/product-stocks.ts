@@ -89,5 +89,5 @@ export async function stockCodes(
   if (row.coupon_code_mode !== 'UPLOAD' || row.state === 'DEACTIVATED' || row.state === 'STOPPED')
     throw new Error('当前批次不可预上传')
   if (!(await reserve(structuredClone(request)))) throw new Error('请核对原上传记录')
-  return stocks.uploadCodes(request)
+  return stocks.uploadCouponCodes(request)
 }

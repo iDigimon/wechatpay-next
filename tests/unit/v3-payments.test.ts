@@ -46,6 +46,68 @@ for (const partner of [false, true]) {
   const create = row('refunds.create')
   const get = row('refunds.get')
 
+  test(role + '申请和查询退款核对成功时间与状态，按实际时刻比较并保留未知状态', async () => {
+    let result: unknown
+    const pay = new Client({ ...config, transport: { send: async () => reply(result) } })
+    const { success_time, ...withoutTime } = done
+    for (const route of [create, get]) {
+      const send = () => run(pay, route.id, route.params)
+      for (result of [
+        withoutTime,
+        { ...done, create_time: '2026-02-30T12:00:00Z' },
+        { ...done, success_time: 'not-a-time' },
+        { ...done, success_time: '2026-12-25T11:39:59Z' },
+        ...['PROCESSING', 'CLOSED', 'ABNORMAL'].map((status) => ({ ...done, status })),
+      ])
+        await assert.rejects(send(), ResponseValidationError)
+      for (result of [
+        { ...done, success_time: '2026-12-25T11:40:00Z' },
+        { ...done, status: 'FUTURE', success_time },
+        ...['PROCESSING', 'CLOSED', 'ABNORMAL', 'FUTURE'].map((status) => ({
+          ...withoutTime,
+          status,
+        })),
+      ])
+        assert.deepEqual(await send(), result)
+    }
+  })
+
+  test(role + '查单逐券核对出资和优惠上限，允许全额抵扣和明细省略', async () => {
+    const route = row('transactions.getByTransactionId')
+    let result: unknown
+    const pay = new Client({ ...config, transport: { send: async () => reply(result) } })
+    const send = () => run(pay, route.id, route.params)
+    const coupon = { coupon_id: 'C1', name: '优惠', amount: 20 }
+    const amount = { total: 125, payer_total: 100 }
+    for (const promotion_detail of [
+      [{ ...coupon, amount: 126 }],
+      [{ ...coupon, wechatpay_contribute: 21 }],
+      [{ ...coupon, merchant_contribute: 1, other_contribute: 1 }],
+      [{ ...coupon, merchant_contribute: 10, wechatpay_contribute: 10 }],
+      [coupon, { ...coupon, coupon_id: 'C2', amount: 6 }],
+      [
+        {
+          ...coupon,
+          goods_detail: [{ goods_id: 'G1', quantity: 1, unit_price: 30, discount_amount: 21 }],
+        },
+      ],
+    ]) {
+      result = { ...route.success, amount, promotion_detail }
+      await assert.rejects(send(), ResponseValidationError)
+    }
+    const full = { ...coupon, amount: 125, merchant_contribute: 125, wechatpay_contribute: 0 }
+    for (const patch of [
+      { amount: { total: 125, payer_total: 0 }, promotion_detail: [full] },
+      { amount: { total: 125 }, promotion_detail: [coupon] },
+      { amount: { payer_total: 100 }, promotion_detail: [coupon] },
+      { amount, promotion_detail: [coupon, { ...coupon, coupon_id: 'C2', amount: 5 }] },
+      { amount, promotion_detail: [{ ...coupon, other_contribute: 15 }] },
+    ]) {
+      result = { ...route.success, ...patch }
+      assert.deepEqual(await send(), result)
+    }
+  })
+
   test(role + '申请和查询退款校验出资分配、应结总额与单券限额', async () => {
     let result: Refund = done
     const pay = new Client({ ...config, transport: { send: async () => reply(result) } })
@@ -127,8 +189,8 @@ for (const partner of [false, true]) {
   })
 
   test(role + '请求文本只接受一至三字节字符，错误定位到嵌套字段，响应仍保留扩展数据', async () => {
-    const native = row('transactions.native.prepay')
-    const jsapi = row('transactions.jsapi.prepay')
+    const native = row('transaction.native')
+    const jsapi = row('transaction.jsapi')
     const sent: unknown[] = []
     const pay = new Client({
       ...config,

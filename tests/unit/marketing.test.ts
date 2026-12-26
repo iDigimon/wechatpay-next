@@ -29,7 +29,7 @@ test('营销图片限定 JPG/PNG/BMP 和 2 MiB，响应须为验签通过的 HTT
       },
     },
   })
-  const { upload } = client.marketing.media
+  const { imageUpload } = client.marketing.media
   for (const filename of [
     'a.jpeg',
     'a.pdf',
@@ -38,9 +38,12 @@ test('营销图片限定 JPG/PNG/BMP 和 2 MiB，响应须为验签通过的 HTT
     'a\nb.png',
     'x'.repeat(125) + '.png',
   ])
-    await assert.rejects(upload({ filename, file }), RequestValidationError)
+    await assert.rejects(imageUpload({ filename, file }), RequestValidationError)
   for (const bad of [new Uint8Array(), new Uint8Array(2 * 1024 * 1024 + 1), 'fake'])
-    await assert.rejects(upload({ filename: 'a.png', file: bad as never }), RequestValidationError)
+    await assert.rejects(
+      imageUpload({ filename: 'a.png', file: bad as never }),
+      RequestValidationError,
+    )
   assert.equal(calls, 0)
   for (const ext of ['JPG', 'bmp', 'png'])
     assert.equal(
@@ -60,9 +63,9 @@ test('营销图片限定 JPG/PNG/BMP 和 2 MiB，响应须为验签通过的 HTT
       'https://[broken/a',
     ].map((media_url) => ({ media_url })),
   ])
-    await assert.rejects(upload({ filename: 'a.jpg', file }), ResponseValidationError)
+    await assert.rejects(imageUpload({ filename: 'a.jpg', file }), ResponseValidationError)
   result = null
-  await assert.rejects(upload({ filename: 'a.bmp', file }), SignatureError)
+  await assert.rejects(imageUpload({ filename: 'a.bmp', file }), SignatureError)
 })
 const authorized_data = { business_type: 'FAVOR_STOCK', stock_id: '9012' } as const
 const partner = { type: 'APPID', appid: 'wx123' } as const

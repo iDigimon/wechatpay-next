@@ -119,7 +119,10 @@ test('汇总账单、购付汇与异常文件各自限制账户、日期、压�
     { bill_date: '0000-01-01' },
   ])
     await assert.rejects(bills.overseas(params as never), RequestValidationError)
-  await assert.rejects(bills.trade({ ...day, sub_mchid: '2'.repeat(13) }), RequestValidationError)
+  await assert.rejects(
+    bills.tradeBill({ ...day, sub_mchid: '2'.repeat(13) }),
+    RequestValidationError,
+  )
   if (!getCipherInfo('sm4-gcm'))
     await assert.rejects(
       bills.subMerchantFundFlow({ ...aggregate, algorithm: 'SM4_GCM' }),
@@ -148,7 +151,7 @@ test('账单下载按客户端和申请入口授权，复用原始签名查询�
   })
   const { download, overseas } = client.ecommerce.bills
   const bill = await overseas({ ...day, sub_mchid })
-  const other = await client.bills.trade(day)
+  const other = await client.bills.tradeBill(day)
   await assert.rejects(client.bills.download(bill), RequestValidationError)
   await assert.rejects(download(other), RequestValidationError)
   await assert.rejects(download({ ...bill }), RequestValidationError)

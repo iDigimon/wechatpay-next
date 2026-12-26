@@ -36,9 +36,9 @@ const user = {
   real_name: 'test',
 } as const
 const merchant = { ...base, type: 'MERCHANT_BANK_CARD' } as const
-const { applyAbnormal } = partner.refunds
-const refund: APIPromise<Refund> = applyAbnormal({ ...user, sub_mchid: '1900000109' })
-const other: APIPromise<Refund> = direct.refunds.applyAbnormal(merchant)
+const { applyAbnormalRefund } = partner.refunds
+const refund: APIPromise<Refund> = applyAbnormalRefund({ ...user, sub_mchid: '1900000109' })
+const other: APIPromise<Refund> = direct.refunds.applyAbnormalRefund(merchant)
 void [check, certs, field, kind, refund, other]
 // @ts-expect-error 测试消息必填
 direct.security.echo({ notify_url: 'https://example.test/notify' })
@@ -49,15 +49,15 @@ list({ apiV3Key: 'key' })
 // @ts-expect-error 仅可把列表响应交给证书解密函数
 decryptPlatformCertificates([{}], 'key')
 // @ts-expect-error 用户银行卡退款需要卡号、姓名和银行
-direct.refunds.applyAbnormal({ ...base, type: 'USER_BANK_CARD' })
+direct.refunds.applyAbnormalRefund({ ...base, type: 'USER_BANK_CARD' })
 // @ts-expect-error 商户银行卡退款不能发送用户信息
-direct.refunds.applyAbnormal({ ...merchant, bank_account: '1234' })
+direct.refunds.applyAbnormalRefund({ ...merchant, bank_account: '1234' })
 // @ts-expect-error 不支持信用卡
-direct.refunds.applyAbnormal({ ...user, bank_type: 'ICBC_CREDIT' })
+direct.refunds.applyAbnormalRefund({ ...user, bank_type: 'ICBC_CREDIT' })
 // @ts-expect-error 服务商异常退款必须带子商户号
-applyAbnormal(user)
+applyAbnormalRefund(user)
 // @ts-expect-error 直连异常退款不允许混入子商户号
-direct.refunds.applyAbnormal({ ...user, sub_mchid: '123' })
+direct.refunds.applyAbnormalRefund({ ...user, sub_mchid: '123' })
 const input = { scenario: 'partner_security', headers: {}, rawBody: new Uint8Array() } as const
 // @ts-expect-error 测试回调明文没有子商户号
 receiver.parse({ ...input, subMchId: '123' })

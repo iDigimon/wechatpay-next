@@ -35,12 +35,12 @@ const user: EcommerceSharingAllocation = {
 const request = { ...key, receivers: [shop, user], finish: false }
 const split: APIPromise<EcommerceSharingCreated> = sharing.create(request)
 const check: APIPromise<EcommerceSharingOrder> = sharing.get(key)
-const unfreeze: APIPromise<EcommerceSharingUnfrozen> = sharing.unfreeze({
+const unfreeze: APIPromise<EcommerceSharingUnfrozen> = sharing.finishOrder({
   ...key,
   out_order_no: 'ES_F',
   description: '完结',
 })
-const remaining: APIPromise<EcommerceSharingRemaining> = sharing.remaining({
+const remaining: APIPromise<EcommerceSharingRemaining> = sharing.amounts({
   transaction_id: key.transaction_id,
 })
 const status: string | undefined = (await split).status
@@ -89,9 +89,11 @@ sharing.create({ ...key, receivers: [user] })
 // @ts-expect-error 按二级商户范围查单
 sharing.get({ out_order_no: key.out_order_no, transaction_id: key.transaction_id })
 // @ts-expect-error 解冻需要传描述
-sharing.unfreeze(key)
+sharing.finishOrder(key)
 // @ts-expect-error 剩余待分金额只按交易单号查询
-sharing.remaining({ transaction_id: key.transaction_id, sub_mchid: key.sub_mchid })
+sharing.amounts({ transaction_id: key.transaction_id, sub_mchid: key.sub_mchid })
+// @ts-expect-error 待分金额查询必须提供微信支付订单号
+sharing.amounts({ out_order_no: key.out_order_no })
 // @ts-expect-error 平台接收方关系不支持普通分账的 CUSTOM
 sharing.receivers.add({ ...personal, relation_type: 'CUSTOM' })
 // @ts-expect-error 商户需明确名称

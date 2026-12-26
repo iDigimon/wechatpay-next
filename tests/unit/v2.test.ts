@@ -77,10 +77,10 @@ test('V2 缺少证书、签名材料或参数冲突均不发送请求', async ()
   const pay = new PayV2Client({ ...config, transport })
   assert.throws(() => new PayV2Client({ ...config, apiV2Key: 'short' }), ConfigurationError)
   assert.throws(() => new PayV2Client({ ...config, apiV3Key: 'x' } as never), ConfigurationError)
-  await assert.rejects(pay.transactions.reverse(order), ConfigurationError)
-  await assert.rejects(pay.refunds.create(refund), ConfigurationError)
+  await assert.rejects(pay.secapi.pay.reverse(order), ConfigurationError)
+  await assert.rejects(pay.secapi.pay.refund(refund), ConfigurationError)
   await assert.rejects(
-    pay.bills.fundFlow({ bill_date: '20261201', account_type: 'Fees' }),
+    pay.pay.downloadFundFlow({ bill_date: '20261201', account_type: 'Fees' }),
     ConfigurationError,
   )
   const secure = new PayV2Client({ ...config, certificateTransport: transport })
@@ -91,9 +91,9 @@ test('V2 缺少证书、签名材料或参数冲突均不发送请求', async ()
       return {}
     },
   }
-  await assert.rejects(pay.transactions.prepay({ ...prepay, detail }), RequestValidationError)
+  await assert.rejects(pay.pay.unifiedOrder({ ...prepay, detail }), RequestValidationError)
   assert.equal(touched, false)
-  await assert.rejects(secure.work.redPackets.send(packet), { field: 'workSecret' })
+  await assert.rejects(secure.mmpaymkttransfers.sendWorkWxRedPack(packet), { field: 'workSecret' })
   for (const fields of [
     {},
     { ...order, transaction_id: 't' },
@@ -104,7 +104,7 @@ test('V2 缺少证书、签名材料或参数冲突均不发送请求', async ()
     { ...order, sub_mch_id: 'bad' },
     { ...order, sign_type: 'MD5' },
   ])
-    await assert.rejects(pay.transactions.get(fields as never), RequestValidationError)
+    await assert.rejects(pay.pay.orderQuery(fields as never), RequestValidationError)
   for (const patch of [
     { trade_type: 'NATIVE' },
     { trade_type: 'MWEB' },
@@ -116,27 +116,24 @@ test('V2 缺少证书、签名材料或参数冲突均不发送请求', async ()
     { sub_openid: 'x', sub_mch_id: '123', sub_appid: 'wx1' },
   ])
     await assert.rejects(
-      pay.transactions.prepay({ ...prepay, ...patch } as never),
+      pay.pay.unifiedOrder({ ...prepay, ...patch } as never),
       RequestValidationError,
     )
+  await assert.rejects(pay.pay.microPay({ ...purchase, auth_code: '123' }), RequestValidationError)
+  await assert.rejects(pay.pay.downloadBill({ bill_date: '20260229' }), RequestValidationError)
   await assert.rejects(
-    pay.transactions.micropay({ ...purchase, auth_code: '123' }),
-    RequestValidationError,
-  )
-  await assert.rejects(pay.bills.trade({ bill_date: '20260229' }), RequestValidationError)
-  await assert.rejects(
-    secure.refunds.create({ ...refund, refund_fee: 101 }),
+    secure.secapi.pay.refund({ ...refund, refund_fee: 101 }),
     RequestValidationError,
   )
   await assert.rejects(
-    pay.refunds.get({ out_refund_no: 'R', refund_id: 'x' } as never),
+    pay.pay.refundQuery({ out_refund_no: 'R', refund_id: 'x' } as never),
     RequestValidationError,
   )
   await assert.rejects(
-    pay.transactions.get(order, { maxRetries: 2 } as never),
+    pay.pay.orderQuery(order, { maxRetries: 2 } as never),
     RequestValidationError,
   )
-  await assert.rejects(pay.transactions.get(order, { signal: AbortSignal.abort() }), AbortError)
+  await assert.rejects(pay.pay.orderQuery(order, { signal: AbortSignal.abort() }), AbortError)
   assert.equal(calls, 0)
 })
 
@@ -152,24 +149,27 @@ test('V2 统一下单匹配交易类型和调起链接，付款码只接受 MICR
     },
   }
   const client = (trade_type: string, links: Fields = {}) =>
-    clientFor(xml({ ...result, trade_type, ...links }, 'MD5')).transactions
+    clientFor(xml({ ...result, trade_type, ...links }, 'MD5')).pay
   const code_url = 'weixin://wxpay/bizpayurl?pr=example'
   const mweb_url = 'https://wx.tenpay.com/cgi-bin/mmpayweb-bin/checkmweb?prepay_id=wx123'
-  assert.equal((await client('NATIVE', { code_url }).prepay(native)).code_url, code_url)
-  assert.equal((await client('MWEB', { mweb_url }).prepay(h5)).mweb_url, mweb_url)
-  assert.equal((await client('APP').prepay({ ...common, trade_type: 'APP' })).prepay_id, 'wx123')
-  await assert.rejects(client('NATIVE').prepay(native), ResponseValidationError)
-  await assert.rejects(client('MWEB').prepay(h5), ResponseValidationError)
-  await assert.rejects(client('APP').prepay(prepay), ResponseValidationError)
+  assert.equal((await client('NATIVE', { code_url }).unifiedOrder(native)).code_url, code_url)
+  assert.equal((await client('MWEB', { mweb_url }).unifiedOrder(h5)).mweb_url, mweb_url)
+  assert.equal(
+    (await client('APP').unifiedOrder({ ...common, trade_type: 'APP' })).prepay_id,
+    'wx123',
+  )
+  await assert.rejects(client('NATIVE').unifiedOrder(native), ResponseValidationError)
+  await assert.rejects(client('MWEB').unifiedOrder(h5), ResponseValidationError)
+  await assert.rejects(client('APP').unifiedOrder(prepay), ResponseValidationError)
   await assert.rejects(
-    clientFor(xml({ ...base, ...paid }, 'MD5')).transactions.micropay({ ...purchase, auth_code }),
+    clientFor(xml({ ...base, ...paid }, 'MD5')).pay.microPay({ ...purchase, auth_code }),
     ResponseValidationError,
   )
 })
 
 test('V2 严格核对签名、双层结果、商户和关联订单，不接受假成功', async () => {
   const result = { ...base, ...order, trade_state: 'NOTPAY' }
-  const get = (raw: string) => clientFor(raw).transactions.get(order)
+  const get = (raw: string) => clientFor(raw).pay.orderQuery(order)
   await assert.rejects(
     get(xml({ return_code: 'FAIL', return_msg: 'private' })),
     (e) =>
@@ -209,30 +209,30 @@ test('V2 严格核对签名、双层结果、商户和关联订单，不接受�
   await assert.rejects(
     clientFor(
       xml({ ...base, ...paid, refund_id: '5001', out_refund_no: 'OTHER', refund_fee: '50' }, 'MD5'),
-    ).refunds.create(refund),
+    ).secapi.pay.refund(refund),
     ResponseValidationError,
   )
-  const list = examples['refunds.get'][3] as Fields
+  const list = examples['pay.refundQuery'][3] as Fields
   await assert.rejects(
-    clientFor(xml(list, 'MD5')).refunds.get({ refund_id: 'wrong' }),
-    ResponseValidationError,
-  )
-  await assert.rejects(
-    clientFor(xml({ ...list, refund_fee_0: '101' }, 'MD5')).refunds.get(order),
+    clientFor(xml(list, 'MD5')).pay.refundQuery({ refund_id: 'wrong' }),
     ResponseValidationError,
   )
   await assert.rejects(
-    clientFor(xml({ ...list, cash_refund_fee_0: '51' }, 'MD5')).refunds.get(order),
+    clientFor(xml({ ...list, refund_fee_0: '101' }, 'MD5')).pay.refundQuery(order),
     ResponseValidationError,
   )
   await assert.rejects(
-    clientFor(xml({ return_code: 'FAIL', error_code: '20001' })).bills.trade({
+    clientFor(xml({ ...list, cash_refund_fee_0: '51' }, 'MD5')).pay.refundQuery(order),
+    ResponseValidationError,
+  )
+  await assert.rejects(
+    clientFor(xml({ return_code: 'FAIL', error_code: '20001' })).pay.downloadBill({
       bill_date: '20261201',
     }),
     { code: '20001' },
   )
   await assert.rejects(
-    clientFor('<html>not a bill</html>').bills.trade({ bill_date: '20261201' }),
+    clientFor('<html>not a bill</html>').pay.downloadBill({ bill_date: '20261201' }),
     ResponseValidationError,
   )
   const data = await clientFor(
@@ -241,10 +241,12 @@ test('V2 严格核对签名、双层结果、商户和关联订单，不接受�
       undefined,
       '<hblist><hbinfo><openid>user</openid><amount>200</amount></hbinfo></hblist>',
     ),
-  ).redPackets.get({ mch_billno: 'B123' })
+  ).mmpaymkttransfers.getHbInfo({ mch_billno: 'B123' })
   assert.deepEqual(data.hblist, [{ openid: 'user', amount: '200' }])
   await assert.rejects(
-    clientFor(xml({ ...ok, ...packetQuery, sign: 'bad' })).redPackets.get({ mch_billno: 'B123' }),
+    clientFor(xml({ ...ok, ...packetQuery, sign: 'bad' })).mmpaymkttransfers.getHbInfo({
+      mch_billno: 'B123',
+    }),
     SignatureError,
   )
 })
@@ -253,16 +255,16 @@ test('V2 服务商按子商户号查询订单和退款，指定应用时校验�
   const sub = { sub_mch_id: '123', sub_appid: 'wxSub' }
   const query = { ...order, sub_mch_id: sub.sub_mch_id }
   const client = clientFor(xml({ ...base, ...order, ...sub, trade_state: 'NOTPAY' }, 'MD5'))
-  assert.equal((await client.transactions.get(query)).sub_appid, sub.sub_appid)
-  await assert.rejects(client.transactions.get(order), ResponseValidationError)
+  assert.equal((await client.pay.orderQuery(query)).sub_appid, sub.sub_appid)
+  await assert.rejects(client.pay.orderQuery(order), ResponseValidationError)
   await assert.rejects(
-    client.transactions.get({ ...query, sub_appid: 'wxOther' }),
+    client.pay.orderQuery({ ...query, sub_appid: 'wxOther' }),
     ResponseValidationError,
   )
-  const list = examples['refunds.get'][3] as Fields
-  const refunds = clientFor(xml({ ...list, ...sub }, 'MD5')).refunds
-  assert.equal((await refunds.get(query)).sub_appid, sub.sub_appid)
-  await assert.rejects(refunds.get({ ...query, sub_mch_id: '456' }), ResponseValidationError)
+  const list = examples['pay.refundQuery'][3] as Fields
+  const { refundQuery } = clientFor(xml({ ...list, ...sub }, 'MD5')).pay
+  assert.equal((await refundQuery(query)).sub_appid, sub.sub_appid)
+  await assert.rejects(refundQuery({ ...query, sub_mch_id: '456' }), ResponseValidationError)
 })
 
 test('V2 子商户请求按配置使用 HMAC-SHA256，拒绝其他子商户响应', async () => {
@@ -296,13 +298,13 @@ test('V2 子商户请求按配置使用 HMAC-SHA256，拒绝其他子商户响�
     sub_openid: 'user',
     detail: { cost_price: 200 },
   }
-  assert.equal((await client.transactions.prepay(sub)).prepay_id, 'wxprepay')
+  assert.equal((await client.pay.unifiedOrder(sub)).prepay_id, 'wxprepay')
   assert.equal(sent[0]!.sign_type, 'HMAC-SHA256')
   assert.equal(sent[0]!.sign, digest(sent[0]!, 'HMAC-SHA256'))
   assert.equal(sent[0]!.detail, '{"cost_price":200}')
   assert.equal(sent[0]!.sub_mch_id, '123')
   await assert.rejects(
-    client.transactions.prepay({ ...sub, sub_mch_id: '456' }),
+    client.pay.unifiedOrder({ ...sub, sub_mch_id: '456' }),
     ResponseValidationError,
   )
 })
@@ -322,10 +324,7 @@ test('V2 禁止自动重放支付，包含中止及慢速传输', async () => {
       },
     })
     await assert.rejects(
-      client.transactions.micropay(
-        { ...purchase, auth_code },
-        { timeout: code === -1 ? 30 : 1000 },
-      ),
+      client.pay.microPay({ ...purchase, auth_code }, { timeout: code === -1 ? 30 : 1000 }),
       code === -1 ? TimeoutError : code === 0 ? ConnectionError : HTTPError,
     )
     assert.equal(count, 1)

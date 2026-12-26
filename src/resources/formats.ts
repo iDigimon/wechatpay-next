@@ -1,3 +1,8 @@
+/** 路径段先按原值验证，再由执行器统一编码一次。 */
+export function validPathSegment(value: string) {
+  return value.length > 0 && value !== '.' && value !== '..' && !/[/\\]/.test(value)
+}
+
 /** 下单时间需要完整日期、时分秒以及 Z 或 ±HH:mm；统一不同 Zod 版本的行为。 */
 export function paymentDateTime(value: string) {
   if (

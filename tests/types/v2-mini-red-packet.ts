@@ -18,9 +18,9 @@ const input = {
   remark: '活动红包',
   act_name: '活动',
   scene_id: 'PRODUCT_1',
-} satisfies V2Params<'redPackets.sendMiniProgram'>
-const send = pay.redPackets.sendMiniProgram
-const sent = send(input) satisfies APIPromise<V2Result<'redPackets.sendMiniProgram'>>
+} satisfies V2Params<'mmpaymkttransfers.sendMiniProgramHb'>
+const send = pay.mmpaymkttransfers.sendMiniProgramHb
+const sent = send(input) satisfies APIPromise<V2Result<'mmpaymkttransfers.sendMiniProgramHb'>>
 sendMiniRedPacket(pay, input)
 queryMiniRedPacket(pay, input)
 const { redPacket } = pay.frontend
@@ -55,9 +55,9 @@ send({ ...input, total_amount: '100' })
 send(input, { maxRetries: 1 })
 // @ts-expect-error 不接受手拼的领取凭据
 redPacket({ package: 'abc' })
-declare const ordinary: V2Result<'redPackets.send'>
+declare const ordinary: V2Result<'mmpaymkttransfers.sendRedPack'>
 // @ts-expect-error 普通红包没有小程序的 package
 redPacket(ordinary)
-declare const query: V2Result<'redPackets.get'>
+declare const query: V2Result<'mmpaymkttransfers.getHbInfo'>
 // @ts-expect-error 不能从查单结果提取领取凭据
 redPacket(query)

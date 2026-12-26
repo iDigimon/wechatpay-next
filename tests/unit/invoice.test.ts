@@ -94,6 +94,17 @@ test('16 条路由只允许普通服务商，拒绝调用方注入身份、签�
   await deny(application, { fapiao_id: '' })
 })
 
+test('开票和后续操作统一拒绝不能作为路径段的申请单号', async () => {
+  for (const row of invoiceRows.filter((row) => row.params.fapiao_apply_id)) {
+    for (const fapiao_apply_id of ['APPLY/1234', 'APPLY\\1234', '.', '..']) {
+      await assert.rejects(run(noSend, row.id, { ...row.params, fapiao_apply_id }), {
+        name: 'RequestValidationError',
+        field: 'fapiao_apply_id',
+      })
+    }
+  }
+})
+
 test('邀请的目标互斥、能力去重、查询窗口、分页和授权状态', async () => {
   for (const patch of [
     { taxpayer_id: '123' },
@@ -318,7 +329,7 @@ test('冲红和插卡逐张核对，保护非数电字段和折扣金额，拒�
   }
   const client = mock(async () => reply(null, 202))
   const result = await client.invoice.applications
-    .insert({ ...params, fapiao_card_information: [discounted, ...cards.slice(0, 4)] })
+    .insertCards({ ...params, fapiao_card_information: [discounted, ...cards.slice(0, 4)] })
     .withResponse()
   assert.equal(result.data, undefined)
   assert.equal(result.response.status, 202)

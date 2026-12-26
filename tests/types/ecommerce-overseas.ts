@@ -10,7 +10,8 @@ import type {
 
 declare const direct: WeChatPay
 declare const platform: PartnerClient
-const { remaining, create, get }: PartnerEcommerceOverseasResource = platform.ecommerce.overseas
+const { availableAbroadAmounts, create, get }: PartnerEcommerceOverseasResource =
+  platform.ecommerce.overseas
 const payment = { sub_mchid: '1900000109', transaction_id: '4201001' }
 const key = { ...payment, out_order_id: 'FX_01' }
 const details = {
@@ -31,7 +32,7 @@ const ordinary: EcommerceOverseasCreateParams = {
   ...details,
   express_info: { courier_number: 'F01', express_company_name: '示例快递' },
 }
-const available: APIPromise<EcommerceOverseasRemaining> = remaining(payment)
+const available: APIPromise<EcommerceOverseasRemaining> = availableAbroadAmounts(payment)
 const accepted: APIPromise<EcommerceOverseasOrder> = create(ordinary)
 const queried: APIPromise<EcommerceOverseasOrder> = get(key)
 void [available, accepted, queried]
@@ -50,9 +51,11 @@ create({
 // @ts-expect-error 直连商户无平台收付通接口
 void direct.ecommerce.overseas
 // @ts-expect-error 剩余额度查询必须指定二级商户
-remaining({ transaction_id: '4201001' })
+availableAbroadAmounts({ transaction_id: '4201001' })
+// @ts-expect-error 查询剩余可出境金额不接受出境单号
+availableAbroadAmounts({ ...payment, out_order_id: key.out_order_id })
 // @ts-expect-error 额度按微信支付订单查询
-remaining({ sub_mchid: '1900000109', out_trade_no: 'O01' })
+availableAbroadAmounts({ sub_mchid: '1900000109', out_trade_no: 'O01' })
 // @ts-expect-error 出境结果必须带原微信支付单号
 get({ sub_mchid: payment.sub_mchid, out_order_id: key.out_order_id })
 // @ts-expect-error 缺少商户出境单号

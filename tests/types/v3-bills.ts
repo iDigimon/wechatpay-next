@@ -36,15 +36,15 @@ const options: BillDownloadOptions = {
   timeout: 5000,
   signal: new AbortController().signal,
 }
-const { download, downloadToFile, subMerchantFundFlow } = service
+const { download, downloadToFile, subMerchantFundFlowBill } = service
 const basic: APIPromise<Bill>[] = [
-  direct.trade(normal),
-  direct.fundFlow(account),
-  service.trade(date),
-  service.trade(trade),
-  service.fundFlow(account),
+  direct.tradeBill(normal),
+  direct.fundFlowBill(account),
+  service.tradeBill(date),
+  service.tradeBill(trade),
+  service.fundFlowBill(account),
 ]
-const sub: APIPromise<SubMerchantBill> = subMerchantFundFlow(encrypted)
+const sub: APIPromise<SubMerchantBill> = subMerchantFundFlowBill(encrypted)
 const file: APIPromise<number> = downloadToFile(parts, 'test.csv', options)
 const bytes: APIPromise<Buffer>[] = [
   download(parts),
@@ -54,21 +54,21 @@ const bytes: APIPromise<Buffer>[] = [
 const entries: BillPart[] | undefined = parts.download_bill_list
 void [basic, sub, file, bytes, entries]
 // @ts-expect-error 普通商户不支持子商户资金账单
-direct.subMerchantFundFlow(encrypted)
+direct.subMerchantFundFlowBill(encrypted)
 // @ts-expect-error 服务商资金账单不得混用子商户筛选
-service.fundFlow({ ...account, sub_mchid: '1910000001' })
+service.fundFlowBill({ ...account, sub_mchid: '1910000001' })
 // @ts-expect-error 直连交易账单不能按子商户查询
-direct.trade({ ...date, sub_mchid: '1910000001' })
+direct.tradeBill({ ...date, sub_mchid: '1910000001' })
 // @ts-expect-error 全量交易账单须省略 sub_mchid
-service.trade({ ...date, sub_mchid: undefined })
+service.tradeBill({ ...date, sub_mchid: undefined })
 // @ts-expect-error V2 和 V3 枚举不同
-direct.trade({ ...date, bill_type: 'RECHARGE_REFUND' })
+direct.tradeBill({ ...date, bill_type: 'RECHARGE_REFUND' })
 // @ts-expect-error 保证金仅适用于子商户资金账单
-service.fundFlow({ ...date, account_type: 'DEPOSIT' })
+service.fundFlowBill({ ...date, account_type: 'DEPOSIT' })
 // @ts-expect-error 必须指定加密算法
-service.subMerchantFundFlow({ ...date, sub_mchid: '1910000001', account_type: 'BASIC' })
+service.subMerchantFundFlowBill({ ...date, sub_mchid: '1910000001', account_type: 'BASIC' })
 // @ts-expect-error 必须指定子商户号
-subMerchantFundFlow({ ...date, account_type: 'FEES', algorithm: 'SM4_GCM' })
+subMerchantFundFlowBill({ ...date, account_type: 'FEES', algorithm: 'SM4_GCM' })
 // @ts-expect-error 下载只接受同一客户端申请的结果
 download(bill.download_url)
 // @ts-expect-error 普通商户不接受加密分片结果

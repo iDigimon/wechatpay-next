@@ -28,7 +28,7 @@ function needsLookup(error: unknown) {
 
 /**
  * 先在数据库中按服务商号和业务申请编号保存归属、锁定提交权。仅首次提交传 firstSubmission。
- * 资料图片、视频须先用 partner.media.upload 和 uploadVideo 上传，仅把 media_id 填入相应字段。
+ * 资料图片、视频须先用 partner.media.upload 和 videoUpload 上传，仅把 media_id 填入相应字段。
  * 重启后从数据库读出 saved 补查。APPLYMENT_NOT_EXIST 时保留原编号，延迟再查，避免重复进件。
  * persist 需校验编号唯一且不能覆盖其他商户的绑定。签约链接与驳回详情仅供本商户的授权人员查看。
  */
