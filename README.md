@@ -14,7 +14,7 @@ SDK 负责参数校验、请求签名、响应验签和通知解密。应用负�
 
 ## 安装
 
-需要 Node.js 22 或更高版本。**本文示例适用于 SDK 1.2.0**。API v3 的调用路径已有变更，请先阅读[从 1.1.0 升级](CHANGELOG.md#从-110-升级)。使用旧版本时，请查阅对应的 [1.1.0 文档](https://github.com/iDigimon/wechatpay-next/blob/v1.1.0/README.md) 或 [1.0.0 文档](https://github.com/iDigimon/wechatpay-next/blob/v1.0.0/README.md)。
+需要 Node.js 22 或更高版本。**本文示例适用于 SDK 2.0.1**。新项目可从[选择客户端](#选择客户端)开始，已有项目请阅读[升级指南](#升级指南)。
 
 **从当前源码安装**　在 SDK 仓库根目录使用 pnpm 12.3.4 构建本地安装包。开发期间可直接使用这个包运行下文示例。
 
@@ -27,16 +27,35 @@ pnpm pack --pack-destination package-output
 在应用目录里用上一步实际生成的 `.tgz` 路径安装 SDK 和 Zod 4。请将以下示例路径替换为本地文件的绝对路径。
 
 ```sh
-npm install /path/to/wechatpay-next/package-output/wechatpay-next-1.2.0.tgz zod@4
+npm install /path/to/wechatpay-next/package-output/wechatpay-next-2.0.1.tgz zod@4
 ```
 
-**从 npm 安装**　1.2.0 发布后，在应用目录运行以下命令。
+**从 npm 安装**　2.0.1 发布后，在应用目录运行以下命令。
 
 ```sh
-npm install wechatpay-next@1.2.0 zod@4
+npm install wechatpay-next@2.0.1 zod@4
 ```
 
 支持 [ESM 和 CommonJS](#模块与类型)。私钥和 API 密钥只保存在服务端。
+
+## 升级指南
+
+**从 1.2.0 升级**　2.0.1 将凭据、客户端和业务 API 分开。现有客户端和资源路径可以继续使用。以普通商户查单为例，已有的 `WeChatPay` 实例可以直接传给 `OrderAPI`，无需重新加载密钥或更改传输配置。
+
+```ts
+import type { WeChatPay } from 'wechatpay-next'
+import { OrderAPI } from 'wechatpay-next/v3/api/pay'
+
+export function bindOrders(client: WeChatPay) {
+  const orders = new OrderAPI(client)
+  // 原调用为 client.pay.transactions({ out_trade_no })
+  return (out_trade_no: string) => orders.query({ out_trade_no })
+}
+```
+
+服务商可将根入口的 `PartnerClient` 传给 `PartnerOrderAPI`。如果改用 `wechatpay-next/v3` 的 `PartnerClient`，构造时传入 `{ credentials, partnerType }`。下载账单或调起医保支付时，请复用申请账单或创建订单的同一客户端。详见[从 1.2.0 升级](CHANGELOG.md#从-120-升级)。
+
+**从 1.1.0 或更早版本升级**　请先按[路径变更表](CHANGELOG.md#从-110-升级)核对 V3 方法名。旧版文档可按版本查阅 [1.2.0](https://github.com/iDigimon/wechatpay-next/blob/v1.2.0/README.md)、[1.1.0](https://github.com/iDigimon/wechatpay-next/blob/v1.1.0/README.md) 和 [1.0.0](https://github.com/iDigimon/wechatpay-next/blob/v1.0.0/README.md)。
 
 ## 选择客户端
 
@@ -49,7 +68,7 @@ npm install wechatpay-next@1.2.0 zod@4
 | [API v2](#api-v2)                     | `wechatpay-next/v2`    | `Credentials`   | `Client`、`PartnerClient`、`SandboxClient` | [直连、服务商和仿真](examples/v2-entities.ts)   |
 | [AI 支付 x402](#ai-支付-x402)         | `wechatpay-next/x402`  | `Credentials`   | `Client`                                   | [预下单与一次性交付](examples/x402-entities.ts) |
 
-使用原有 `WeChatPay`、根入口 `PartnerClient`、`PayV2Client`、`V2SandboxClient` 或 `X402Client` 的应用可以继续按路径调用。下文各产品保留了这种写法，业务类入口见 [V3 逐项对照](API.md#出站请求)、[V2 业务类](API.md#v2-业务类)和 [x402 订单](API.md#ai-支付-x402)。
+下文各产品仍包含原有客户端的调用示例。按业务类查找方法，请参阅 [V3 逐项对照](API.md#出站请求)、[V2 业务类](API.md#v2-业务类)和 [x402 订单](API.md#ai-支付-x402)。
 
 ### 按业务查找示例
 
