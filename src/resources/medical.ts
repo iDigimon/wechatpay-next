@@ -1,6 +1,6 @@
 import { validMedicalLocation, validMedicalId } from './medical-fields.js'
 import { createHash } from 'node:crypto'
-import type { Merchant } from '../auth/merchant.js'
+import type { MerchantIdentity } from '../auth/merchant.js'
 import type { MedicalCashAdd, MedicalCashReduce, MedicalIdentity } from '../generated/models.js'
 import { rules } from '../generated/rules.js'
 import { RequestValidationError } from '../core/errors.js'
@@ -175,7 +175,7 @@ export function validMedical(model: string, data: Fields) {
   return true
 }
 
-export function matchesMedical(value: Fields, params: Fields, merchant: Merchant) {
+export function matchesMedical(value: Fields, params: Fields, merchant: MerchantIdentity) {
   const { sub_mchid, sub_appid, ...account } = value
   // 伙伴响应的 appid 也是签名方应用，机构号按请求核对，不接受 sp_* 混入。
   if (

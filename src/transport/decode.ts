@@ -8,7 +8,8 @@ import { matchesRequest } from '../resources/response.js'
 import { isRecord } from '../resources/input.js'
 import type { Operation } from '../core/operation.js'
 import type { Merchant } from '../auth/merchant.js'
-import type { TrustStore } from '../auth/platform.js'
+import { hasWechatpayHeaders, type TrustStore } from '../auth/platform.js'
+import { origin } from './requests.js'
 import type { Deadline } from '../core/deadline.js'
 
 // 开户意愿申请使用 uint64，普通进件继续按 int64 解析。
@@ -37,6 +38,7 @@ export async function decode(
   now: () => number,
   merchant: Merchant,
   params: Record<string, unknown>,
+  target: string,
 ) {
   const { headers, status } = response
   const rawId = headers.get('request-id')
@@ -45,9 +47,15 @@ export async function decode(
     discard(response)
     throw new HTTPError(op.id, status, requestId)
   }
-  const hasSignature = ['serial', 'nonce', 'timestamp', 'signature', 'signature-type'].some((k) =>
-    headers.has('wechatpay-' + k),
-  )
+  if (
+    (response.url && response.url !== origin + target) ||
+    response.bodyUsed ||
+    response.body?.locked
+  ) {
+    discard(response)
+    throw new ResponseValidationError(op.id)
+  }
+  const hasSignature = hasWechatpayHeaders(headers)
   // 官方文件/图片下载通常不携带验签头。仅此路由的 200 二进制正文例外，有任一签名头仍校验原始字节。
   if (op.verify === 'imageStream' && status === 200) {
     const bytes = await readBody(op.id, response, d, 10 * 1024 * 1024)
@@ -91,7 +99,7 @@ export async function decode(
   if (
     op.result === 'void'
       ? raw.length !== 0
-      : errorOnly(op.result, data) || !matchesRequest(op.result, data, merchant, params)
+      : errorOnly(op.result, data) || !matchesRequest(op.result, data, merchant.identity, params)
   )
     throw new ResponseValidationError(op.id)
   acceptSecurity(op, data, params, merchant)

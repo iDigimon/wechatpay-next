@@ -71,67 +71,72 @@ assert(!('X402Client' in sdk) && !('WeChatPay' in x402) && !('PartnerClient' in 
     JSON.parse(readFileSync('x402.json', 'utf8'))
   params.payment_required.expires_at = String(Math.floor(Date.now() / 1000) + 300)
   let sent
-  const developer = new x402Cjs.default({
-    developerPlatform,
-    developerId,
-    pubKeyId,
-    developerPrivateKey,
-    transport: {
-      async send(request) {
-        sent = request
-        return Response.json(success)
-      },
+  const identity = { developerPlatform, developerId, pubKeyId, developerPrivateKey }
+  const transport = {
+    async send(request) {
+      sent = request
+      return Response.json(success)
     },
-  })
-  const { preorder, paymentRequired } = developer
-  const pending = preorder(params)
-  assert(pending instanceof sdk.APIPromise)
-  const result = await pending
-  assert.equal(sent.origin, 'https://aipay.wxpapp.weixin.qq.com')
-  assert.equal(sent.target, '/aipay/preorder')
-  assert.match(sent.headers.Authorization, /^SKILLHUB-SHA256-RSA2048 /)
-  assert.deepEqual(JSON.parse(sent.body.toString()), params)
-  assert.equal(result.payment_code, success.payment_code)
-  assert.equal(paymentRequired(result).headers.get('WeixinPay-Required'), success.payment_code)
-  assert.throws(() => paymentRequired(result), sdk.RequestValidationError)
+  }
+  const credentials = new x402.Credentials(identity)
+  const session = new x402Cjs.Client({ credentials, transport })
+  for (const { preorder, paymentRequired } of [
+    new x402Cjs.default({ ...identity, transport }),
+    new x402.OrderAPI(session),
+  ]) {
+    sent = undefined
+    const pending = preorder(params)
+    assert(pending instanceof sdk.APIPromise)
+    const result = await pending
+    assert.equal(sent.origin, 'https://aipay.wxpapp.weixin.qq.com')
+    assert.equal(sent.target, '/aipay/preorder')
+    assert.match(sent.headers.Authorization, /^SKILLHUB-SHA256-RSA2048 /)
+    assert.deepEqual(JSON.parse(sent.body.toString()), params)
+    assert.equal(result.payment_code, success.payment_code)
+    assert.equal(paymentRequired(result).headers.get('WeixinPay-Required'), success.payment_code)
+    assert.throws(() => paymentRequired(result), sdk.RequestValidationError)
+  }
 }
 const v = JSON.parse(readFileSync('vectors.json', 'utf8'))
 const apiV2Key = 'a'.repeat(32)
-const v2 = new legacy.default({
-  mchId: v.mchId,
-  appId: v.appId,
-  apiV2Key,
-  transport: {
-    async send({ target, body }) {
-      assert.equal(target, '/pay/orderquery')
-      assert.match(body.toString(), /<sign>[0-9A-F]{32}<\/sign>/)
-      const fields = {
-        appid: v.appId,
-        mch_id: v.mchId,
-        nonce_str: 'test',
-        out_trade_no: 'TEST1234',
-        result_code: 'SUCCESS',
-        return_code: 'SUCCESS',
-        trade_state: 'NOTPAY',
-      }
-      const pairs = Object.entries(fields)
-        .map(([k, value]) => k + '=' + value)
-        .join('&')
-      fields.sign = createHash('md5')
-        .update(pairs + '&key=' + apiV2Key)
-        .digest('hex')
-        .toUpperCase()
-      const xml = Object.entries(fields)
-        .map(([k, value]) => '<' + k + '>' + value + '</' + k + '>')
-        .join('')
-      return new Response('<xml>' + xml + '</xml>')
-    },
+const v2Identity = { mchId: v.mchId, appId: v.appId, apiV2Key }
+const orderTransport = {
+  async send({ target, body }) {
+    assert.equal(target, '/pay/orderquery')
+    assert.match(body.toString(), /<sign>[0-9A-F]{32}<\/sign>/)
+    const fields = {
+      appid: v.appId,
+      mch_id: v.mchId,
+      nonce_str: 'test',
+      out_trade_no: 'TEST1234',
+      result_code: 'SUCCESS',
+      return_code: 'SUCCESS',
+      trade_state: 'NOTPAY',
+    }
+    const pairs = Object.entries(fields)
+      .map(([k, value]) => k + '=' + value)
+      .join('&')
+    fields.sign = createHash('md5')
+      .update(pairs + '&key=' + apiV2Key)
+      .digest('hex')
+      .toUpperCase()
+    const xml = Object.entries(fields)
+      .map(([k, value]) => '<' + k + '>' + value + '</' + k + '>')
+      .join('')
+    return new Response('<xml>' + xml + '</xml>')
   },
+}
+const v2 = new legacy.default({ ...v2Identity, transport: orderTransport })
+const v2Session = new legacyCjs.Client({
+  credentials: new legacy.Credentials(v2Identity),
+  transport: orderTransport,
 })
 const { orderQuery } = v2.pay
-const lookup = orderQuery({ out_trade_no: 'TEST1234' })
-assert(lookup instanceof sdk.APIPromise)
-assert.equal((await lookup).trade_state, 'NOTPAY')
+for (const query of [orderQuery, new legacy.OrderAPI(v2Session).query]) {
+  const lookup = query({ out_trade_no: 'TEST1234' })
+  assert(lookup instanceof sdk.APIPromise)
+  assert.equal((await lookup).trade_state, 'NOTPAY')
+}
 const rows = (name) =>
   readFileSync(name + '.jsonl', 'utf8')
     .trim()
@@ -885,6 +890,12 @@ try {
         result,
         row.binary ? Buffer.from(row.success.base64, 'base64') : (row.success ?? undefined),
       )
+      if (row.id.endsWith('.medical.orders.create')) {
+        const launch = await pay.frontend.medicalPayment(result, { channel: 'jsapi' })
+        assert.equal(launch.mixTradeNo, result.mix_trade_no)
+        assert.equal(launch.appid, row.params.sub_openid ? row.params.sub_appid : options.appId)
+        assert.equal('paySign' in launch, row.params.mix_pay_type !== 'INSURANCE_ONLY')
+      }
       if (row.id === 'v3.partner.invoice.files.get') {
         const { download } = pay.newTaxControlFapiao.fapiaoApplications.fapiaoFiles
         assert.deepEqual(

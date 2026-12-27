@@ -17,6 +17,16 @@ const settings = {
   parkingInfoScvUrl: 'https://merchant.example/Pay/fee%20query',
 }
 const responder = new ParkingFeeResponder(settings)
+test('查费通知沿用不可枚举的密钥与平台材料', () => {
+  const input = Object.defineProperties(
+    { ...settings },
+    {
+      apiV3Key: { value: settings.apiV3Key, enumerable: false },
+      platformKeys: { value: settings.platformKeys, enumerable: false },
+    },
+  )
+  assert.doesNotThrow(() => new ParkingFeeResponder(input))
+})
 const sample = samples.find((s) => s.scenario === 'partner_parking_fee')!
 const request = (raw = sample.raw) => ({ headers: headersFor(raw), rawBody: Buffer.from(raw) })
 const success: ParkingFeeSuccess = {

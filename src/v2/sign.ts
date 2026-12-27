@@ -17,7 +17,12 @@ export function credentials(config: V2Credentials, operation = 'v2'): Required<V
   const { appId, mchId, apiV2Key, signType = 'MD5' } = config ?? {}
   if (!validMerchant(mchId)) throw new ConfigurationError(operation, 'mchId')
   if (!validAppId(appId)) throw new ConfigurationError(operation, 'appId')
-  if (typeof apiV2Key !== 'string' || Buffer.byteLength(apiV2Key) !== 32 || !apiV2Key.trim())
+  if (
+    typeof apiV2Key !== 'string' ||
+    !apiV2Key.isWellFormed() ||
+    Buffer.byteLength(apiV2Key) !== 32 ||
+    !apiV2Key.trim()
+  )
     throw new ConfigurationError(operation, 'apiV2Key', 'invalid_key')
   if (signType !== 'MD5' && signType !== 'HMAC-SHA256')
     throw new ConfigurationError(operation, 'signType')

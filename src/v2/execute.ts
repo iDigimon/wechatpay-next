@@ -22,7 +22,9 @@ import { validateParams, type V2Params } from './params.js'
 import { decodeV2, type V2Result } from './response.js'
 import { validateNativeUrl } from './short-url.js'
 import { sign, workSign, type V2Credentials } from './sign.js'
-import { V2Sender } from './transport.js'
+import { resolveOperation, type MerchantOperation, type EntityOperation } from './operations.js'
+import type { Role } from './binding.js'
+import { V2Sender, type V2TransportOptions } from './transport.js'
 import { encodeXml, xmlLimit, type Fields } from './xml.js'
 
 export function prepare(
@@ -31,12 +33,15 @@ export function prepare(
   config: Required<V2Credentials>,
   workSecret?: string,
   operation = 'v2.' + name,
+  entity?: EntityOperation,
 ) {
   const route = v2Routes[name]
   const { profile } = route
   // 直连按次上报可选签名算法。批量及服务商上报沿用各自的固定配置。
   const policy =
-    name === 'payitil.report' && !fields.trades && !fields.sub_mch_id ? 'select' : route.algorithm
+    name === 'payitil.report' && !fields.trades && !fields.sub_mch_id
+      ? 'select'
+      : (entity?.policy?.algorithm ?? route.algorithm)
   const algorithm = policy === 'select' ? config.signType : policy
   if (name === 'tools.shortUrl') validateNativeUrl(fields.long_url!, config)
   if (profile !== 'merchantOnly')
@@ -91,7 +96,8 @@ async function sendOnce(
   deadline: Deadline,
 ) {
   try {
-    return await deadline.wait(send(request.body, deadline.signal, request.query), discard)
+    const { url, response } = send(request.body, deadline.signal, request.query)
+    return { url, response: await deadline.wait(response, discard) }
   } catch (error) {
     deadline.check()
     throw connectionFailure(deadline.operation, error)
@@ -120,15 +126,16 @@ export class V2Executor {
   readonly #defaults
 
   constructor(
-    options: V2ClientOptions,
+    options: V2TransportOptions & Pick<V2ClientOptions, 'timeout' | 'onRequest'>,
     config: Required<V2Credentials>,
     packets: MiniRedPacketGrants,
+    signing: Pick<V2ClientOptions, 'signType' | 'workSecret'>,
   ) {
     this.#packets = packets
     this.#config = config
     this.#h5Config =
-      options.signType === undefined ? { ...config, signType: 'HMAC-SHA256' } : config
-    this.#workSecret = options.workSecret
+      signing.signType === undefined ? { ...config, signType: 'HMAC-SHA256' } : config
+    this.#workSecret = signing.workSecret
     if (
       this.#workSecret !== undefined &&
       (typeof this.#workSecret !== 'string' || !this.#workSecret.trim())
@@ -142,12 +149,23 @@ export class V2Executor {
     return new APIPromise(this.#run(name, params, options))
   }
 
+  entityRequest(
+    role: Role,
+    name: MerchantOperation,
+    params: unknown,
+    options: V2RequestOptions = {},
+  ) {
+    const { route, entity } = resolveOperation(role, name)
+    return new APIPromise(this.#run(route, params, options, entity))
+  }
+
   async #run<N extends V2Operation>(
     name: N,
-    params: V2Params<N>,
+    params: unknown,
     options: V2RequestOptions,
+    entity?: EntityOperation,
   ): Promise<WithResponse<V2Result<N>>> {
-    const operation = 'v2.' + name
+    const operation = 'v2.' + (entity?.name ?? name)
     const { timeout, signal } = requestOptions(operation, options, this.#defaults)
     const deadline = new Deadline(operation, timeout, signal)
     try {
@@ -155,16 +173,18 @@ export class V2Executor {
       const fields =
         name === 'mmpaysptrans.payBank'
           ? this.#bankKeys.prepare(params)
-          : validateParams(name, params, this.#config.mchId)
-      const send = this.#sender.select(name)
+          : validateParams(name, params, this.#config.mchId, operation, entity)
+      const send = this.#sender.select(name, entity)
       const request = prepare(
         name,
         fields,
         name === 'papay.h5EntrustWeb' ? this.#h5Config : this.#config,
         this.#workSecret,
+        operation,
+        entity,
       )
       deadline.check()
-      return await this.#attempt(name, request, send, deadline)
+      return await this.#attempt(name, request, send, deadline, entity)
     } catch (error) {
       deadline.check()
       if (error instanceof WeChatPayError) throw error
@@ -179,14 +199,22 @@ export class V2Executor {
     request: ReturnType<typeof prepare>,
     send: ReturnType<V2Sender['select']>,
     deadline: Deadline,
+    entity?: EntityOperation,
   ): Promise<WithResponse<V2Result<N>>> {
     const { operation } = deadline
     const start = performance.now()
     let status: number | undefined
     try {
-      const response = await sendOnce(send, request, deadline)
+      const { response, url } = await sendOnce(send, request, deadline)
+      if (!(response instanceof Response)) throw new ResponseValidationError(operation)
       status = response.status
-      if (response.redirected || status !== 200) {
+      // H5 的签名原串可含单引号，标准 Request 将其序列化为 %27。只规范化预期地址。
+      const actual = response.url
+      if (
+        response.redirected ||
+        status !== 200 ||
+        (actual && actual !== url && (request.query === undefined || actual !== new URL(url).href))
+      ) {
         discard(response)
         throw new HTTPError(operation, status)
       }
@@ -195,7 +223,16 @@ export class V2Executor {
       deadline.check()
       const digest = name === 'pay.downloadFundFlow' ? response.headers.get('digest') : null
       const data = await deadline.wait(
-        decodeV2(name, raw, request.fields, this.#config.apiV2Key, request.algorithm, digest),
+        decodeV2(
+          name,
+          raw,
+          request.fields,
+          this.#config.apiV2Key,
+          request.algorithm,
+          digest,
+          operation,
+          entity,
+        ),
       )
       deadline.check()
       // 只登记通过响应校验的原对象，不能跨客户端复用或替换。

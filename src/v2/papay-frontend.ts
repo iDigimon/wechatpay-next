@@ -67,12 +67,15 @@ export function checkedPapayResponse(
   config: Required<V2Credentials>,
   algorithm: V2SignType,
   field: 'result' | 'order',
+  sub?: Fields,
 ) {
   const fields: Fields = {}
   try {
     checkInput(result)
     if (!isRecord(result)) throw new Error()
-    for (const [key, value] of Object.entries(result)) {
+    // 调用方可能将身份字段改为不可枚举，复核时也必须纳入签名与商户匹配。
+    for (const key of Object.getOwnPropertyNames(result)) {
+      const value = result[key]
       if (typeof value !== 'string' || !value.isWellFormed()) throw new Error()
       fields[key] = value
     }
@@ -83,8 +86,8 @@ export function checkedPapayResponse(
   if (
     fields.appid !== config.appId ||
     fields.mch_id !== config.mchId ||
-    fields.sub_mch_id !== undefined ||
-    fields.sub_appid !== undefined ||
+    fields.sub_mch_id !== sub?.sub_mch_id ||
+    fields.sub_appid !== sub?.sub_appid ||
     fields.return_code !== 'SUCCESS' ||
     fields.result_code !== 'SUCCESS' ||
     !fields.nonce_str?.trim() ||
@@ -94,8 +97,13 @@ export function checkedPapayResponse(
   return fields
 }
 
-function checkedTicket(operation: string, result: PreEntrust, config: Required<V2Credentials>) {
-  const fields = checkedPapayResponse(operation, result, config, config.signType, 'result')
+function checkedTicket(
+  operation: string,
+  result: PreEntrust,
+  config: Required<V2Credentials>,
+  sub?: Fields,
+) {
+  const fields = checkedPapayResponse(operation, result, config, config.signType, 'result', sub)
   if (!fields.pre_entrustweb_id?.trim() || fields.pre_entrustweb_id.length > 128)
     throw new RequestValidationError(operation, 'result')
   return fields
@@ -104,21 +112,6 @@ function checkedTicket(operation: string, result: PreEntrust, config: Required<V
 export function papayFrontend(config: Required<V2Credentials>): V2PapayFrontend {
   const { apiV2Key, appId, mchId } = config
   const identity = { appid: appId, mch_id: mchId }
-
-  async function legacyApp<P extends keyof Legacy>(
-    result: PreEntrust,
-    platform: P,
-  ): Promise<Legacy[P]>
-  async function legacyApp(result: PreEntrust, platform: keyof Legacy) {
-    const operation = 'v2.frontend.papay.legacyApp'
-    if (platform !== 'ios' && platform !== 'android')
-      throw new RequestValidationError(operation, 'platform')
-    const ticket = checkedTicket(operation, result, config)
-    const query = { pre_entrustweb_id: ticket.pre_entrustweb_id! }
-    return platform === 'ios'
-      ? { businessType: 12 as const, queryInfoDic: query }
-      : { businessType: 12 as const, queryInfo: query }
-  }
 
   return {
     async jsapi(params) {
@@ -158,17 +151,68 @@ export function papayFrontend(config: Required<V2Credentials>): V2PapayFrontend 
         },
       }
     },
-    async app(result) {
-      const operation = 'v2.frontend.papay.app'
-      const { miniprogram_username: userName, miniprogram_path: path } = checkedTicket(
-        operation,
-        result,
-        config,
-      )
-      if (!userName?.trim() || userName.length > 32 || !path?.trim() || path.length > 256)
-        throw new RequestValidationError(operation, 'miniprogram_username|miniprogram_path')
-      return { userName, path, miniprogramType: 0 }
+    app: (result) => launchApp(config, result),
+    legacyApp: (result, platform) => launchLegacy(config, result, platform),
+  }
+}
+
+async function launchLegacy<P extends keyof Legacy>(
+  config: Required<V2Credentials>,
+  result: PreEntrust,
+  platform: P,
+  sub?: Fields,
+): Promise<Legacy[P]>
+async function launchLegacy(
+  config: Required<V2Credentials>,
+  result: PreEntrust,
+  platform: keyof Legacy,
+  sub?: Fields,
+) {
+  const operation = 'v2.frontend.papay.legacyApp'
+  if (platform !== 'ios' && platform !== 'android')
+    throw new RequestValidationError(operation, 'platform')
+  const ticket = checkedTicket(operation, result, config, sub)
+  const query = { pre_entrustweb_id: ticket.pre_entrustweb_id! }
+  return platform === 'ios'
+    ? { businessType: 12 as const, queryInfoDic: query }
+    : { businessType: 12 as const, queryInfo: query }
+}
+
+async function launchApp(
+  config: Required<V2Credentials>,
+  result: PreEntrust,
+  sub?: Fields,
+): Promise<V2PapayAppLaunch> {
+  const operation = 'v2.frontend.papay.app'
+  const { miniprogram_username: userName, miniprogram_path: path } = checkedTicket(
+    operation,
+    result,
+    config,
+    sub,
+  )
+  if (!userName?.trim() || userName.length > 32 || !path?.trim() || path.length > 256)
+    throw new RequestValidationError(operation, 'miniprogram_username|miniprogram_path')
+  return { userName, path, miniprogramType: 0 }
+}
+
+type SubIdentity = { sub_mch_id: string; sub_appid?: string }
+export interface PartnerPapayFrontend {
+  app(result: PreEntrust, expected: SubIdentity): Promise<V2PapayAppLaunch>
+  legacyApp<P extends keyof Legacy>(
+    result: PreEntrust,
+    platform: P,
+    expected: SubIdentity,
+  ): Promise<Legacy[P]>
+}
+export function partnerPapayFrontend(config: Required<V2Credentials>): PartnerPapayFrontend {
+  const identity = (input: SubIdentity) =>
+    validateFields('v2.frontend.papay', { sub_mch_id: 'merchant', 'sub_appid?': 'app' }, input)
+  return {
+    async app(result, expected) {
+      return launchApp(config, result, identity(expected))
     },
-    legacyApp,
+    async legacyApp(result, platform, expected) {
+      return launchLegacy(config, result, platform, identity(expected))
+    },
   }
 }

@@ -1,4 +1,4 @@
-import type { Merchant } from '../auth/merchant.js'
+import type { FieldDecryptor } from '../auth/merchant.js'
 import { RequestValidationError, ResponseValidationError } from '../core/errors.js'
 import type {
   EcommerceApplication,
@@ -295,7 +295,11 @@ export function matchesEcommerceApplication(
 }
 
 /** 先验签并核对原单，再解密付款户名和卡号。收款账户为明文。 */
-export function acceptEcommerceApplication(data: unknown, merchant: Merchant, operation: string) {
+export function acceptEcommerceApplication(
+  data: unknown,
+  merchant: FieldDecryptor,
+  operation: string,
+) {
   const account = (data as EcommerceApplication).account_validation
   if (!account) return
   const name = merchant.decryptText(operation, account.account_name)

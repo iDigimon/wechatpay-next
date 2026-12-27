@@ -363,13 +363,23 @@ export class ParkingFeeResponder {
       !notificationURL(config.parkingInfoScvUrl)
     )
       throw new ConfigurationError('parkingFee', 'parkingInfoScvUrl')
-    const { merchantPrivateKey, merchantSerialNo, parkingInfoScvUrl, ...trust } = config
+    const {
+      merchantPrivateKey,
+      merchantSerialNo,
+      parkingInfoScvUrl,
+      mchId,
+      appId,
+      apiV3Key,
+      platformKeys,
+    } = config
     this.#path = new URL(parkingInfoScvUrl).pathname
-    this.#receiver = new Notifications(trust)
-    this.#merchant = new Merchant(
-      { mchId: trust.mchId, merchantPrivateKey, merchantSerialNo },
-      'partner',
-    )
+    this.#receiver = new Notifications({
+      mchId,
+      apiV3Key,
+      platformKeys,
+      ...(appId === undefined ? {} : { appId }),
+    })
+    this.#merchant = new Merchant({ mchId, merchantPrivateKey, merchantSerialNo }, 'partner')
     this.respond = this.respond.bind(this)
   }
   /**

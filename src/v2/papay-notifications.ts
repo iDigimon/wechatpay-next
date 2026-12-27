@@ -1,3 +1,4 @@
+import { validAppId } from '../auth/shared.js'
 import { CallbackError } from '../core/errors.js'
 import { compactDate } from './fields.js'
 import { indexedRows } from './indexed.js'
@@ -12,7 +13,7 @@ type PapayEvent = Record<string, string | undefined> & {
   sign: string
 }
 
-/** 直连签约、解约通知。以验签后的 openid 和协议号核对签约主体。 */
+/** 签约、解约通知。以验签后的 openid 和协议号核对签约主体。 */
 export type V2PapayContractNotification = PapayEvent & {
   result_code: 'SUCCESS'
   contract_code: string
@@ -30,7 +31,7 @@ export type V2PapayContractNotification = PapayEvent & {
       }
   )
 
-/** 直连扣款结果。先判断 result_code，失败通知不能作为扣款成功凭证。 */
+/** 扣款结果。先判断 result_code，失败通知不能作为扣款成功凭证。 */
 export type V2PapayPaymentNotification = PapayEvent & {
   change_type?: never
   appid: string
@@ -146,6 +147,8 @@ export function parsePapayNotification(
   data: Fields,
   appId: string,
   mchId: string,
+  subMchId?: string,
+  subAppId?: string,
 ) {
   // 签约通知本身不要求 appid 和 nonce_str。出现 appid 时仍须核对。
   if (
@@ -153,8 +156,9 @@ export function parsePapayNotification(
     data.mch_id !== mchId ||
     !text(data.contract_id, 32) ||
     data.req_info !== undefined ||
-    data.sub_appid !== undefined ||
-    data.sub_mch_id !== undefined ||
+    data.sub_mch_id !== subMchId ||
+    (data.sub_appid !== undefined && (!subMchId || !validAppId(data.sub_appid))) ||
+    (subAppId !== undefined && data.sub_appid !== subAppId) ||
     ((scenario === 'papay_payment' || data.appid !== undefined) && data.appid !== appId) ||
     !(scenario === 'papay_contract' ? validChange(data) : validCharge(data))
   )

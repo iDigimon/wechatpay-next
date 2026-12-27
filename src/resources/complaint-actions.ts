@@ -1,4 +1,4 @@
-import type { Merchant } from '../auth/merchant.js'
+import type { MerchantIdentity } from '../auth/merchant.js'
 import { RequestValidationError } from '../core/errors.js'
 import type { ComplaintMessage, ComplaintMessageAction } from '../generated/models.js'
 import { matchesIdentity } from './identity.js'
@@ -41,7 +41,7 @@ function validateMessageLinks(operation: string, message: ComplaintMessage) {
 export function validateComplaintAction(
   operation: string,
   values: Record<string, unknown>,
-  merchant: Merchant,
+  merchant: MerchantIdentity,
 ) {
   // 退款审批只按投诉单号定位，请求体没有被诉商户号。
   const owner = values.complainted_mchid
@@ -62,7 +62,7 @@ export function validateComplaintAction(
 export function matchesComplaintAction(
   value: Record<string, unknown>,
   params: Record<string, unknown>,
-  merchant: Merchant,
+  merchant: MerchantIdentity,
 ) {
   const sub = merchant.role === 'partner' ? (params.complainted_mchid as string) : undefined
   return (

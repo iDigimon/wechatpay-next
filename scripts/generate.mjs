@@ -7,6 +7,9 @@ import { checkX402 } from './x402-contract.mjs'
 import { checkV2Contracts } from './v2-contracts.mjs'
 import { checkV3Resources } from './v3-contracts.mjs'
 import { renderApiDocs } from './api-docs.mjs'
+import { renderV2Entities } from './v2-entities.mjs'
+import { renderRequestMap } from './v3-methods.mjs'
+import { buildEntities, renderEntities } from './v3-entities.mjs'
 import { renderResources, partnerLabels, publicName, checkResourcePath } from './resources.mjs'
 import { callbackTypes } from './callback-types.mjs'
 
@@ -427,7 +430,15 @@ for (const [i, variant] of ecommerceVariants.entries()) {
 }
 checkV3Resources(ops, callbacks, definitions, resourceCases)
 const models = renderModels(definitions, docs)
-const { requestMap, api } = renderResources(ops, definitions)
+const requestMap = renderRequestMap(ops)
+const downloads = JSON.parse(read('spec/v3-downloads.json'))
+const entities = buildEntities(
+  ops,
+  JSON.parse(read('spec/v3-entities.json')),
+  downloads,
+  JSON.parse(read('tests/fixtures/v3-entities.json')),
+  JSON.parse(read('tests/fixtures/v3-downloads.json')),
+)
 const heading = '// 根据 spec 自动生成。请运行 pnpm api:generate 更新。\n'
 const files = {
   'x402.ts': `export const x402Route = ${stringify(x402)} as const`,
@@ -440,7 +451,9 @@ const files = {
  import type * as Types from './models.js'
  export interface RequestMap {${requestMap}}
  export const operations:readonly Operation[]=${stringify(ops)}`,
-  'api.ts': api,
+  'v2-entities.ts': renderV2Entities(v2),
+  ...renderResources(ops, definitions, downloads, JSON.parse(read('spec/v3-resources.json'))),
+  ...renderEntities(entities, definitions),
   'events.ts': callbackTypes(callbacks),
 }
 for (const dir of ['src', 'src/generated']) {
@@ -466,7 +479,17 @@ for (const [name, body] of Object.entries(files)) {
 }
 outputs.set(
   'API.md',
-  renderApiDocs({ x402, ops, channels, callbacks, v2, transferLaunches, retired }),
+  renderApiDocs({
+    x402,
+    ops,
+    entities,
+    channels,
+    callbacks,
+    v2,
+    v2Entities: JSON.parse(read('spec/v2-entities.json')),
+    transferLaunches,
+    retired,
+  }),
 )
 if (check) {
   for (const [path, content] of outputs)
@@ -475,6 +498,12 @@ if (check) {
       path + ' 过期，请运行 pnpm api:generate',
     )
 } else replaceOutputs(outputs)
+console.log(
+  entities.classes.size,
+  '个 V3 业务类，',
+  new Set(ops.map((op) => op.name)).size,
+  '个出站方法',
+)
 console.log('1 条 SKILLHUB 开发者路由')
 console.log(v2.length, '条 V2 路由')
 console.log(

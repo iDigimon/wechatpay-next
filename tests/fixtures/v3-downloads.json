@@ -1,0 +1,10 @@
+{
+  "merchant.bill": "pay.BillAPI.bill",
+  "partner.bill": "pay.PartnerBillAPI.bill",
+  "partner.ecommerce.bill": "pay/ecommerce.PartnerBillAPI.ecommerceBill",
+  "merchant.marketing.favor.stocks": "marketing/favor.StockAPI.favorFlow",
+  "partner.marketing.favor.stocks": "marketing/favor.PartnerStockAPI.favorFlow",
+  "merchant.fundApp.mchTransfer.elecSign": "transfer.ReceiptAPI.receipt",
+  "merchant.transfer.billReceipt": "transfer/batch.ReceiptAPI.batchReceipt",
+  "partner.newTaxControlFapiao.fapiaoApplications.fapiaoFiles": "invoice.PartnerFileAPI.invoice"
+}

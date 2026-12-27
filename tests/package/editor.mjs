@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { join } from 'node:path'
 import ts from 'typescript'
+import { editorEntities, entityMembers } from './entities.mjs'
 import { v3Members, v3Paths } from './v3-paths.mjs'
 
 /**
@@ -204,6 +205,7 @@ declare const trial: SDK.V2SandboxClient
 void trial.xdc.apiV2Sandbox.pay.microPay
 void trial.xdc.apiV2Sandbox.secapi.pay.reverse
 ${Array.from(v3Paths, (path) => `void ${path}`).join('\n')}
+${editorEntities}
 `
   const options = {
     target: ts.ScriptTarget.ES2022,
@@ -263,6 +265,10 @@ ${Array.from(v3Paths, (path) => `void ${path}`).join('\n')}
     completions('developer.preorder(xInput, { ', ['timeout', 'signal'], ['maxRetries'])
     completions('result402=>result402.', ['payment_code'], ['expires_at'])
     hover('developer.', /预下单/)
+    for (const [local, methods] of entityMembers) {
+      const members = service.getCompletionsAtPosition(file, position('void ' + local + '.'), {})
+      assert.deepEqual(new Set(members?.entries.map((item) => item.name)), new Set(methods), local)
+    }
     // 每层都应只补全该身份的路径。可调用资源还会带上 JS 函数的内置属性。
     for (const [path, expected] of v3Members) {
       const entries =
@@ -474,8 +480,8 @@ ${Array.from(v3Paths, (path) => `void ${path}`).join('\n')}
     completions('app.fundApp.mchTransfer.elecSign.get({ ', ['out_bill_no', 'transfer_bill_no'])
     completions('bill=>bill.', ['mch_id', 'transfer_bill_no', 'state', 'transfer_amount'])
     completions('receipt=>receipt.', ['state', 'hash_type', 'hash_value', 'download_url'])
-    completions('app.frontend.', ['payment', 'transfer'])
-    completions('partner.frontend.', ['payment'], ['transfer'])
+    completions('app.frontend.', ['payment', 'medicalPayment', 'transfer'])
+    completions('partner.frontend.', ['payment', 'medicalPayment'], ['transfer'])
     completions(
       "app.frontend.transfer({ channel:'jsapi', ",
       ['package_info'],

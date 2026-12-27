@@ -1,8 +1,10 @@
 import { isIP } from 'node:net'
 import { validAppId, validMerchant } from '../auth/shared.js'
 import { RequestValidationError } from '../core/errors.js'
+import { parseJSON } from '../core/json.js'
 import { paymentDateTime, validPrepayId } from '../resources/formats.js'
 import { checkInput, isRecord, notificationURL } from '../resources/input.js'
+import { validateItemDetail } from './item-discount.js'
 import { validPapaySerial } from './papay-formats.js'
 import type { Fields } from './xml.js'
 
@@ -15,23 +17,32 @@ export function compactDate(value: string, time: boolean) {
   return paymentDateTime(day + 'T' + clock + 'Z')
 }
 
+// Node 的 isIP 接受带本地网卡名的 IPv6 地址，微信支付只接受独立的 IP。
+function ip(value: string) {
+  return !value.includes('%') && isIP(value) !== 0
+}
+
+function endpoint(value: string) {
+  return notificationURL(value) && new URL(value).port !== '0'
+}
+
 const textRules = {
   contractPlan: (value) => /^[0-9]{1,128}$/.test(value),
   planId: (value) => /^[0-9]{1,28}$/.test(value),
   contractCode: (value) => /^[a-zA-Z0-9]{1,128}$/.test(value),
   displayAccount: (value) => value.length <= 128 && !/[\u{10000}-\u{10ffff}]/u.test(value),
   papayOrder: (value) => /^[A-Za-z0-9_|*-]{1,32}$/.test(value),
-  clientIp: (value) => value.length <= 32 && isIP(value) !== 0,
+  clientIp: (value) => value.length <= 32 && ip(value),
   merchant: validMerchant,
   app: validAppId,
   date: (value) => compactDate(value, false),
   time: (value) => compactDate(value, true),
-  ip: (value) => isIP(value) !== 0,
-  reportIp: (value) => value.length <= 16 && isIP(value) !== 0,
-  papayIp: (value) => value.length <= 16 && isIP(value) !== 0,
-  packetIp: (value) => value.length <= 15 && isIP(value) !== 0,
-  reportUrl: (value) => value.length <= 127 && notificationURL(value),
-  url: (value) => value.length <= 256 && notificationURL(value),
+  ip,
+  reportIp: (value) => value.length <= 16 && ip(value),
+  papayIp: (value) => value.length <= 16 && ip(value),
+  packetIp: (value) => value.length <= 15 && ip(value),
+  reportUrl: (value) => value.length <= 127 && endpoint(value),
+  url: (value) => value.length <= 256 && endpoint(value),
   order: (value) => /^[A-Za-z0-9_|*@-]{1,32}$/.test(value),
   purchaseOrder: (value) => /^[A-Za-z0-9_|*-]{6,32}$/.test(value),
   refund: (value) => /^[A-Za-z0-9_|*@-]{1,64}$/.test(value),
@@ -55,6 +66,7 @@ type Values = {
   one: 1
   json: string | Record<string, unknown>
   scene: string | V2PaymentScene
+  orderDetail: string | Record<string, unknown>
   micropayDetail: string | Record<string, unknown>
   h5: string | V2H5Scene
   trades: readonly V2ReportTrade[]
@@ -125,7 +137,14 @@ function validateH5(operation: string, field: string, scene: Record<string, unkn
   validateFields(operation, h5Info[type], info, path)
 }
 
-const jsonLimits = { json: 6144, micropayDetail: 6000, scene: 256, h5: 256, trades: 1024 }
+const jsonLimits = {
+  json: 6144,
+  orderDetail: 6144,
+  micropayDetail: 6000,
+  scene: 256,
+  h5: 256,
+  trades: 1024,
+}
 
 // 按实际发送的 UTF-8 文本计长并校验内容，保留调用方 JSON 文本的空白与键顺序。
 function jsonText(
@@ -133,6 +152,7 @@ function jsonText(
   field: string,
   rule: keyof typeof jsonLimits | JsonField,
   value: unknown,
+  versioned: boolean,
   mchId?: string,
 ) {
   if (typeof rule === 'object' && typeof value === 'string')
@@ -146,15 +166,18 @@ function jsonText(
             throw new RequestValidationError(operation, field)
           return item
         })
-  const limit = typeof rule === 'object' ? rule.maxBytes : jsonLimits[rule]
+  const goods = rule === 'orderDetail' || rule === 'micropayDetail'
+  const limit =
+    typeof rule === 'object' ? rule.maxBytes : goods && versioned ? 6000 : jsonLimits[rule]
   if (!text || !text.isWellFormed() || Buffer.byteLength(text) > limit)
     throw new RequestValidationError(operation, field)
-  const parsed: unknown = JSON.parse(text)
+  const parsed: unknown = goods ? parseJSON(text).value : JSON.parse(text)
   checkInput(parsed)
   if (typeof rule === 'object') {
     const validator: JsonField = rule
     validator.validate(operation, field, parsed, mchId)
-  } else if (rule === 'trades') validateTrades(operation, field, parsed)
+  } else if (goods) validateItemDetail(operation, parsed, versioned)
+  else if (rule === 'trades') validateTrades(operation, field, parsed)
   else {
     if (!isRecord(parsed)) throw new RequestValidationError(operation, field)
     if (rule === 'h5') validateH5(operation, field, parsed)
@@ -206,13 +229,14 @@ export function validateFields(
       field = parent ? parent + '.' + key : key
       if (
         rule === 'json' ||
+        rule === 'orderDetail' ||
         rule === 'micropayDetail' ||
         rule === 'scene' ||
         rule === 'h5' ||
         rule === 'trades' ||
         (typeof rule === 'object' && 'validate' in rule)
       ) {
-        fields[key] = jsonText(operation, field, rule, value, mchId)
+        fields[key] = jsonText(operation, field, rule, value, input.version !== undefined, mchId)
       } else {
         if (!validScalar(value, rule)) throw new RequestValidationError(operation, field)
         fields[key] = String(value)

@@ -1,4 +1,4 @@
-import type { Merchant } from '../auth/merchant.js'
+import type { MerchantIdentity } from '../auth/merchant.js'
 import { RequestValidationError } from '../core/errors.js'
 import type { ParkingReminderApplication, ParkingReminderInfoLot } from '../generated/models.js'
 import { matchesIdentity } from './identity.js'
@@ -145,7 +145,12 @@ export function validParkingReminder(model: string, data: Fields) {
       (!a.parking_lot || validLot(a.parking_lot)),
   )
 }
-export function matchesParkingReminder(model: string, data: Fields, p: Fields, merchant: Merchant) {
+export function matchesParkingReminder(
+  model: string,
+  data: Fields,
+  p: Fields,
+  merchant: MerchantIdentity,
+) {
   if (
     !matchesIdentity(
       'partner',

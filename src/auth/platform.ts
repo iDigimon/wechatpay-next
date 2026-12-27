@@ -1,9 +1,9 @@
 import {
   constants,
   createPublicKey,
+  createVerify,
   KeyObject,
   publicEncrypt,
-  verify,
   X509Certificate,
 } from 'node:crypto'
 import { decodeBase64 } from './shared.js'
@@ -16,6 +16,10 @@ export type PlatformKey =
 export interface TrustConfig {
   /** 可信微信支付公钥和平台证书，可并存用于轮换。 */
   platformKeys: readonly PlatformKey[]
+}
+export interface OutboundTrustConfig extends TrustConfig {
+  /** 同时配置多把公钥或证书时显式指定出站材料。 */
+  activePlatformId?: string
 }
 interface Entry {
   key: KeyObject
@@ -30,6 +34,12 @@ function effective(entry: Entry, now: number) {
 
 export type SignatureHeaders =
   Headers | Readonly<Record<string, string | readonly string[] | undefined>>
+
+/** 可免签的响应只要携带任一 Wechatpay-* 字段，就必须完成验签。 */
+export function hasWechatpayHeaders(headers: Headers) {
+  for (const name of headers.keys()) if (name.startsWith('wechatpay-')) return true
+  return false
+}
 
 export function signatureHeaders(input: SignatureHeaders): Headers {
   if (input instanceof Headers) return input
@@ -56,16 +66,14 @@ export class TrustStore {
             throw new Error()
           entry = { key: raw instanceof KeyObject ? raw : createPublicKey(raw) }
         } else if (material.kind === 'certificate') {
-          const cert =
-            material.certificate instanceof X509Certificate
-              ? material.certificate
-              : new X509Certificate(material.certificate)
+          // 不保留调用方的证书对象，后续有效期检查使用构造时解析的快照。
+          const raw = material.certificate
+          const cert = new X509Certificate(raw instanceof X509Certificate ? raw.raw : raw)
           id = cert.serialNumber
           entry = { key: cert.publicKey, certificate: cert }
         } else throw new Error()
         if (
           this.#keys.has(id) ||
-          !effective(entry, now) ||
           entry.key.type !== 'public' ||
           entry.key.asymmetricKeyType !== 'rsa' ||
           (entry.key.asymmetricKeyDetails?.modulusLength ?? 0) < 2048
@@ -76,6 +84,13 @@ export class TrustStore {
     } catch {
       throw new ConfigurationError('platformKeys', 'platformKeys', 'invalid_key')
     }
+    this.validateCertificates(now)
+  }
+  /** 绑定新会话时，轮换中的备用证书与出站证书都必须有效。 */
+  validateCertificates(now: number) {
+    for (const entry of this.#keys.values())
+      if (!effective(entry, now))
+        throw new ConfigurationError('platformKeys', 'platformKeys', 'invalid_key')
   }
   active(id: string | undefined, now: number) {
     const selected = id === undefined && this.#keys.size === 1 ? this.#keys.keys().next().value : id
@@ -96,7 +111,8 @@ export class TrustStore {
       throw new RequestValidationError(operation, field)
     }
   }
-  verify(operation: string, input: SignatureHeaders, raw: Uint8Array, now: number) {
+  /** 大文件按传输原文增量验签，读取完毕后再检查证书和签名时间。 */
+  verification(operation: string, input: SignatureHeaders) {
     try {
       const headers = signatureHeaders(input)
       const serial = headers.get('wechatpay-serial') ?? ''
@@ -107,23 +123,40 @@ export class TrustStore {
       const entry = this.#keys.get(serial)
       if (
         !entry ||
-        !effective(entry, now) ||
         !/^[0-9]{1,12}$/.test(timestamp) ||
-        Math.abs(now - Number(timestamp)) > 300 ||
         !/^[!-~]{1,128}$/.test(nonce) ||
         nonce.includes(',') ||
         (algorithm !== null && algorithm !== 'WECHATPAY2-SHA256-RSA2048') ||
         signature.length > 2048
       )
         throw new Error()
-      const bytes = Buffer.concat([
-        Buffer.from(timestamp + '\n' + nonce + '\n'),
-        raw,
-        Buffer.from('\n'),
-      ])
-      if (!verify('RSA-SHA256', bytes, entry.key, decodeBase64(signature))) throw new Error()
+      const bytes = decodeBase64(signature)
+      const verifier = createVerify('RSA-SHA256')
+      verifier.update(timestamp + '\n' + nonce + '\n')
+      return {
+        update(raw: Uint8Array) {
+          verifier.update(raw)
+        },
+        finish(now: number) {
+          try {
+            if (
+              !effective(entry, now) ||
+              Math.abs(now - Number(timestamp)) > 300 ||
+              !verifier.update('\n').verify(entry.key, bytes)
+            )
+              throw new Error()
+          } catch {
+            throw new SignatureError(operation)
+          }
+        },
+      }
     } catch {
       throw new SignatureError(operation)
     }
+  }
+  verify(operation: string, input: SignatureHeaders, raw: Uint8Array, now: number) {
+    const verifier = this.verification(operation, input)
+    verifier.update(raw)
+    verifier.finish(now)
   }
 }

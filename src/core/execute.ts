@@ -1,9 +1,10 @@
 import { setTimeout as sleep } from 'node:timers/promises'
 import pkg from 'wechatpay-next/package.json' with { type: 'json' }
-import { Merchant, type MerchantConfig } from '../auth/merchant.js'
+import type { Merchant, MerchantConfig, MerchantIdentity } from '../auth/merchant.js'
 import { systemSources, type Sources } from '../auth/shared.js'
-import { TrustStore, type TrustConfig } from '../auth/platform.js'
+import { TrustStore, type OutboundTrustConfig } from '../auth/platform.js'
 import { operations, type RequestMap } from '../generated/routes.js'
+import { rememberMedicalOrder } from '../frontend/medical.js'
 import { validateComplaintQuery } from '../resources/complaint-query.js'
 import { validateComplaintAction } from '../resources/complaint-actions.js'
 import { encodeMedia } from '../resources/partner-media.js'
@@ -13,6 +14,7 @@ import { validateLegacyCancellation } from '../resources/legacy-cancellation.js'
 import { validateOpeningApplication } from '../resources/opening-application.js'
 import { openingLookupFields } from '../resources/opening-confirmation.js'
 import { validatePayGift } from '../resources/pay-gift.js'
+import { validateProductOrder } from '../resources/product-user.js'
 import { validateBusiFavor } from '../resources/busi-favor.js'
 import { prepareCombine } from '../resources/combine.js'
 import { protectFields } from '../resources/security.js'
@@ -44,28 +46,23 @@ import {
 
 const userAgent = `${pkg.name}/${pkg.version}`
 
-export interface ClientOptions extends MerchantConfig, TrustConfig, Omit<RequestOptions, 'signal'> {
-  /** 同时配置多把公钥或证书时显式指定出站材料。 */
-  activePlatformId?: string
+export interface SessionOptions extends Omit<RequestOptions, 'signal'> {
   /** 仅注入可信的传输实现。 */
   transport?: Transport
   /** 每次 HTTP 尝试完成时收到一次不含请求和正文的事件。 */
   onRequest?: RequestObserver
 }
-const clientFields = {
-  appId: true,
-  mchId: true,
-  merchantPrivateKey: true,
-  merchantSerialNo: true,
-  platformKeys: true,
-  activePlatformId: true,
-  timeout: true,
-  maxRetries: true,
-  transport: true,
-  onRequest: true,
-} satisfies Record<keyof ClientOptions, true>
+/** 根入口保留 1.x 的扁平配置。 */
+export interface ClientOptions extends MerchantConfig, OutboundTrustConfig, SessionOptions {}
+type ExecutorOptions = SessionOptions &
+  (OutboundTrustConfig | { trust: TrustStore; activePlatformId: string })
 
-function prepare(name: keyof RequestMap, input: unknown, merchant: Merchant, deadline: Deadline) {
+function prepare(
+  name: keyof RequestMap,
+  input: unknown,
+  merchant: MerchantIdentity,
+  deadline: Deadline,
+) {
   const routes = operations.filter((o) => o.name === name)
   const first = routes[0]
   if (
@@ -107,14 +104,10 @@ function prepare(name: keyof RequestMap, input: unknown, merchant: Merchant, dea
   )
     validateComplaintAction(op.id, params, merchant)
   prepareCombine(op.id, params, merchant)
-  // 这些接口的二级商户或特约商户与签名主体不同。
-  if (
-    params.sub_mchid === merchant.mchId &&
-    /^v3\.partner\.(?:ecommerce\.(?:balances|withdrawals|bills|overseas)|businessCircle|smartGuide|marketing\.goldPlan|invoice|medical|openingConfirmations|payScore|mobilePlus|parking)\./.test(
-      op.id,
-    )
-  )
+  // 二级商户或特约商户与当前签名主体必须不同。
+  if (params.sub_mchid === merchant.mchId)
     throw new RequestValidationError(op.id, 'sub_mchid', 'invalid_combination')
+  if (op.params === 'ProductUserUseParams') validateProductOrder(op.id, params, merchant.mchId)
   if (op.params === 'InvoiceConfigureParams' && params.sub_mch_code === merchant.mchId)
     throw new RequestValidationError(op.id, 'sub_mch_code', 'invalid_combination')
   if (
@@ -196,18 +189,10 @@ export class Executor {
   readonly #transport: Transport
   readonly #active: string
   readonly #sources: Sources
-  constructor(config: ClientOptions, merchant: Merchant, sources: Sources = systemSources) {
-    if (
-      Object.keys(config).some(
-        (key) =>
-          !(merchant.role === 'partner' && key === 'partnerType') &&
-          !Object.hasOwn(clientFields, key),
-      )
-    )
-      throw new ConfigurationError('client', 'options', 'unknown_field')
+  constructor(config: ExecutorOptions, merchant: Merchant, sources: Sources = systemSources) {
     this.#merchant = merchant
     this.#sources = sources
-    this.#trust = new TrustStore(config, sources.now())
+    this.#trust = 'trust' in config ? config.trust : new TrustStore(config, sources.now())
     this.#active = this.#trust.active(config.activePlatformId, sources.now())
     const { maxRetries = 0 } = config
     if (!Number.isSafeInteger(maxRetries) || maxRetries < 0)
@@ -217,7 +202,8 @@ export class Executor {
     if (typeof this.#transport?.send !== 'function')
       throw new ConfigurationError('client', 'transport', 'invalid_transport')
     this.invoiceDownloader = new InvoiceDownloader(
-      merchant,
+      merchant.identity,
+      this.#trust,
       this.#transport,
       sources,
       this.#defaults,
@@ -225,6 +211,7 @@ export class Executor {
     )
     this.billDownloader = new BillDownloader(
       merchant,
+      this.#trust,
       this.#transport,
       sources,
       this.#defaults,
@@ -248,7 +235,7 @@ export class Executor {
     const { timeout, signal, maxRetries } = requestOptions(name, options, this.#defaults)
     const deadline = new Deadline(name, timeout, signal)
     try {
-      const request = prepare(name, input, this.#merchant, deadline)
+      const request = prepare(name, input, this.#merchant.identity, deadline)
       for (let attempt = 1; ; attempt++) {
         try {
           const result = await this.#attempt(request, deadline, attempt)
@@ -301,7 +288,8 @@ export class Executor {
     const target = path + (query.size ? '?' + query.toString() : '')
     // 加密和请求头使用同一平台材料。保留原始参数以便验签后核对响应。
     const upload = op.upload && fields ? encodeMedia(op.id, op.upload, fields) : undefined
-    if (fields && !upload) protectFields(op, fields, this.#merchant, this.#trust, serial, now)
+    if (fields && !upload)
+      protectFields(op, fields, this.#merchant.identity, this.#trust, serial, now)
     const body = upload?.body ?? (fields ? Buffer.from(JSON.stringify(fields)) : undefined)
     const headers: Record<string, string> = {
       Accept: op.verify === 'imageStream' ? '*/*' : 'application/json',
@@ -338,8 +326,11 @@ export class Executor {
         this.#sources.now,
         this.#merchant,
         params,
+        target,
       )
       deadline.check()
+      if (op.id === 'v3.medical.orders.create' || op.id === 'v3.partner.medical.orders.create')
+        rememberMedicalOrder(this.#merchant.identity, params, result.data)
       if (op.result === 'InvoiceFiles')
         this.invoiceDownloader.remember(
           result.data,

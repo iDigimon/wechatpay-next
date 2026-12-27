@@ -13,6 +13,7 @@ import { pipeline } from 'node:stream/promises'
 import { isDeepStrictEqual } from 'node:util'
 import { createGunzip } from 'node:zlib'
 import type { Merchant } from '../auth/merchant.js'
+import type { TrustStore } from '../auth/platform.js'
 import type { Sources } from '../auth/shared.js'
 import { APIPromise, type ResponseInfo, type WithResponse } from '../core/api-promise.js'
 import { Deadline } from '../core/deadline.js'
@@ -38,6 +39,7 @@ import { discard, readChunks } from '../transport/body.js'
 import { connectionFailure } from '../transport/failure.js'
 import type { Transport } from '../transport/requests.js'
 import { billOrigin } from './bill.js'
+import { downloadVerification } from './download-response.js'
 import { checkInput, hasOnlyDataFields } from './input.js'
 
 export interface BillDownloadOptions extends Pick<RequestOptions, 'timeout' | 'signal'> {
@@ -59,6 +61,7 @@ type Grant = {
 }
 type Budget = { download: number; output: number }
 type DownloadDefaults = { timeout: number; onRequest?: RequestObserver | undefined }
+type DownloadVerification = ReturnType<typeof downloadVerification>
 
 function optionsFor(
   operation: string,
@@ -107,12 +110,13 @@ async function* fileBytes(
   d: Deadline,
   budget: Budget,
   decipher: DecipherGCM | undefined,
+  signature: DownloadVerification,
   pipelineSignal?: AbortSignal,
 ) {
   const length = response.headers.get('content-length')
   if (
     !response.body ||
-    (length !== null && (!/^\d+$/.test(length) || Number(length) > budget.download))
+    (length !== null && (!/^\d{1,16}$/.test(length) || Number(length) > budget.download))
   )
     throw new ResponseValidationError(d.operation)
   let bytes = 0
@@ -121,6 +125,7 @@ async function* fileBytes(
     budget.download -= chunk.byteLength
     if (budget.download < 0) throw new ResponseValidationError(d.operation)
     bytes += chunk.byteLength
+    signature?.update(chunk)
     if (!decipher) {
       yield Buffer.from(chunk)
       continue
@@ -134,6 +139,7 @@ async function* fileBytes(
   if (pipelineSignal?.aborted) return
   if (!bytes || (length !== null && Number(length) !== bytes))
     throw new ResponseValidationError(d.operation)
+  signature?.finish()
   if (decipher) {
     decipher.setAuthTag(tail)
     decipher.final()
@@ -148,6 +154,7 @@ async function verifyFile(
   gzip: boolean,
   decipher: DecipherGCM | undefined,
   target: FileHandle | Buffer[],
+  signature: DownloadVerification,
 ) {
   const hash = createHash(file.hash_type.toLowerCase())
   let size = 0
@@ -166,7 +173,7 @@ async function verifyFile(
     }
   }
   const source = ({ signal }: { signal?: AbortSignal } = {}) =>
-    fileBytes(response, d, budget, decipher, signal)
+    fileBytes(response, d, budget, decipher, signature, signal)
   if (gzip) await pipeline(source, createGunzip(), write, { signal: d.signal })
   else await write(source())
   if (!size || hash.digest('hex') !== file.hash_value.toLowerCase())
@@ -200,6 +207,7 @@ export class BillDownloader {
   readonly #grants = new WeakMap<object, Grant>()
   readonly #operation: string
   readonly #merchant: Merchant
+  readonly #trust: TrustStore
   readonly #transport: Transport
   readonly #sources: Sources
   readonly #defaults: DownloadDefaults
@@ -207,18 +215,20 @@ export class BillDownloader {
 
   constructor(
     merchant: Merchant,
+    trust: TrustStore,
     transport: Transport,
     sources: Sources,
     defaults: DownloadDefaults,
     userAgent: string,
   ) {
     this.#merchant = merchant
+    this.#trust = trust
     this.#transport = transport
     this.#sources = sources
     this.#defaults = defaults
     this.#userAgent = userAgent
     this.#operation =
-      merchant.role === 'partner' ? 'v3.partner.bills.download' : 'v3.bills.download'
+      merchant.identity.role === 'partner' ? 'v3.partner.bills.download' : 'v3.bills.download'
   }
 
   /** 仅由执行器在验签、模型校验与身份核对成功后登记。 */
@@ -351,7 +361,7 @@ export class BillDownloader {
   ): Promise<WithResponse<Buffer | number>> {
     const op =
       kind === 'favorFlow'
-        ? this.#merchant.role === 'partner'
+        ? this.#merchant.identity.role === 'partner'
           ? 'v3.partner.marketing.favor.flows.download'
           : 'v3.marketing.favor.flows.download'
         : kind === 'receipt'
@@ -478,10 +488,26 @@ export class BillDownloader {
       const id = rawId && /^[\w.-]{1,128}$/.test(rawId) ? rawId : undefined
       if (response.redirected || response.status !== 200)
         throw new HTTPError(op, response.status, id)
+      const signature = downloadVerification(
+        op,
+        response,
+        file.download_url,
+        this.#trust,
+        this.#sources.now,
+      )
       const decipher = grant.cipher
         ? decipherFor(this.#merchant, op, grant.cipher, file as BillPart)
         : undefined
-      const size = await verifyFile(response, d, budget, file, grant.gzip, decipher, sink)
+      const size = await verifyFile(
+        response,
+        d,
+        budget,
+        file,
+        grant.gzip,
+        decipher,
+        sink,
+        signature,
+      )
       return {
         size,
         response: { status: response.status, headers: new Headers(id ? { 'request-id': id } : {}) },

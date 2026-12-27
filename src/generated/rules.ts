@@ -7038,7 +7038,10 @@ export const rules: Rules = {
     open: true,
   },
   PartnerTransactionPayer: {
-    fields: { 'sp_openid?': { kind: 'text' }, 'sub_openid?': { kind: 'text' } },
+    fields: {
+      'sp_openid?': { kind: 'text', limit: 128 },
+      'sub_openid?': { kind: 'text', limit: 128 },
+    },
     open: true,
   },
   PartnerTransaction: {

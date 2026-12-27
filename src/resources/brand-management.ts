@@ -1,4 +1,4 @@
-import type { Merchant } from '../auth/merchant.js'
+import type { MerchantIdentity } from '../auth/merchant.js'
 import type {
   BrandApplication,
   BrandApplicationAdmin,
@@ -82,7 +82,7 @@ function validateCertificate(
 function validateApplication(
   operation: string,
   params: BrandApplicationCreateParams,
-  merchant: Merchant,
+  merchant: MerchantIdentity,
 ) {
   const { admin_info: admin, subject_info: subject, sub_mchid, trademark } = params
   const { check, combination, name } = checks(operation, '')
@@ -235,7 +235,7 @@ function validateStore(operation: string, params: Partial<BrandStoreUpdateParams
 export function validateBrandManagement(
   operation: string,
   params: Record<string, unknown>,
-  merchant: Merchant,
+  merchant: MerchantIdentity,
 ) {
   const { check, combination } = checks(operation, '')
   const {
@@ -355,7 +355,7 @@ export function matchesBrandManagement(
   model: string,
   data: Record<string, unknown>,
   params: Record<string, unknown>,
-  merchant: Merchant,
+  merchant: MerchantIdentity,
 ) {
   // 交易连接的 AppID 按品牌下单应用核对，服务商身份另用 sp_mchid 校验。
   const link = ['BrandCardLinkCreated', 'BrandCardLinkUnbound', 'BrandCardLink'].includes(model)

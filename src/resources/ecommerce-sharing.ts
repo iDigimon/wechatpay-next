@@ -1,4 +1,4 @@
-import type { Merchant } from '../auth/merchant.js'
+import type { MerchantIdentity } from '../auth/merchant.js'
 import { validMerchant } from '../auth/shared.js'
 import { ConfigurationError, RequestValidationError } from '../core/errors.js'
 import type {
@@ -45,7 +45,7 @@ export function validateEcommerceSharing(operation: string, values: Record<strin
 export function prepareEcommerceSharing(
   operation: string,
   fields: Record<string, unknown>,
-  merchant: Merchant,
+  merchant: MerchantIdentity,
 ) {
   const items = fields.receivers as EcommerceSharingAllocation[] | undefined
   if (

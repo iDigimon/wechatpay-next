@@ -1,7 +1,8 @@
 import { constants } from 'node:buffer'
 import { createHash } from 'node:crypto'
 import { isDeepStrictEqual } from 'node:util'
-import type { Merchant } from '../auth/merchant.js'
+import type { MerchantIdentity } from '../auth/merchant.js'
+import type { TrustStore } from '../auth/platform.js'
 import type { Sources } from '../auth/shared.js'
 import { Deadline } from '../core/deadline.js'
 import {
@@ -18,6 +19,7 @@ import type { InvoiceFiles } from '../generated/models.js'
 import { discard, readBody } from '../transport/body.js'
 import { connectionFailure } from '../transport/failure.js'
 import type { Transport } from '../transport/requests.js'
+import { downloadVerification } from './download-response.js'
 import { matchesIdentity } from './identity.js'
 import { checkInput, hasOnlyDataFields } from './input.js'
 
@@ -98,7 +100,7 @@ export function validInvoiceFiles(data: Record<string, unknown>) {
 export function matchesInvoiceFiles(
   data: Record<string, unknown>,
   params: Record<string, unknown>,
-  merchant: Merchant,
+  merchant: MerchantIdentity,
 ) {
   const list = (data as InvoiceFiles).fapiao_download_info_list ?? []
   return (
@@ -156,20 +158,23 @@ function sm3() {
 
 export class InvoiceDownloader {
   readonly #grants = new WeakMap<InvoiceFiles, Grant>()
-  readonly #merchant: Merchant
+  readonly #merchant: MerchantIdentity
+  readonly #trust: TrustStore
   readonly #transport: Transport
   readonly #sources: Sources
   readonly #defaults: Defaults
   readonly #userAgent: string
 
   constructor(
-    merchant: Merchant,
+    merchant: MerchantIdentity,
+    trust: TrustStore,
     transport: Transport,
     sources: Sources,
     defaults: Defaults,
     userAgent: string,
   ) {
     this.#merchant = merchant
+    this.#trust = trust
     this.#transport = transport
     this.#sources = sources
     this.#defaults = defaults
@@ -235,25 +240,28 @@ export class InvoiceDownloader {
         signal: d.signal,
       })
       response = await d.wait(request, discard)
-      // 下载响应免签，错误 JSON、文件名和响应头均不向调用方透传。
+      // 文件可以不带平台签名，错误 JSON、文件名和响应头均不向调用方透传。
       if (response.redirected || response.status !== 200)
         throw new HTTPError(operation, response.status)
+      const signature = downloadVerification(
+        operation,
+        response,
+        origin + target,
+        this.#trust,
+        this.#sources.now,
+      )
       const headers = response.headers
       const digest = headers.get('sm3-digest')
       if (
         !/^application\/octet-stream(?:\s*;[^,]*)?$/i.test(headers.get('content-type') ?? '') ||
-        (headers.get('content-encoding') ?? 'identity').toLowerCase() !== 'identity' ||
         !digest ||
         !/^[a-f0-9]{64}$/i.test(digest)
       )
         throw new ResponseValidationError(operation)
       const bytes = await readBody(operation, response, d, limit)
-      const length = headers.get('content-length')
-      if (
-        !bytes.length ||
-        (length !== null && Number(length) !== bytes.length) ||
-        hash.update(bytes).digest('hex') !== digest.toLowerCase()
-      )
+      signature?.update(bytes)
+      signature?.finish()
+      if (!bytes.length || hash.update(bytes).digest('hex') !== digest.toLowerCase())
         throw new ResponseValidationError(operation)
       d.check()
       return bytes

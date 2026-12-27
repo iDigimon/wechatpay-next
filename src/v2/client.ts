@@ -118,7 +118,7 @@ export class PayV2Client {
     if (Object.keys(options).some((key) => !Object.hasOwn(clientFields, key)))
       throw new ConfigurationError('v2', 'options', 'unknown_field')
     const packets = new MiniRedPacketGrants()
-    this.#executor = new V2Executor(options, config, packets)
+    this.#executor = new V2Executor(options, config, packets, options)
     this.notifications = new V2Notifications(config)
     this.frontend = new V2Frontend(config, packets)
   }

@@ -1,8 +1,14 @@
-import type { Merchant } from '../auth/merchant.js'
+import type { Merchant, MerchantIdentity } from '../auth/merchant.js'
 import { systemSources, validAppId, validMerchant, type Sources } from '../auth/shared.js'
-import { ConfigurationError, RequestValidationError } from '../core/errors.js'
+import { ConfigurationError, PermissionError, RequestValidationError } from '../core/errors.js'
 import { validPrepayId } from '../resources/formats.js'
 import { hasOnlyDataFields } from '../resources/input.js'
+import type { MedicalOrder, PartnerMedicalOrder } from '../generated/models.js'
+import {
+  medicalPaymentLaunch,
+  type MedicalPaymentLaunchResult,
+} from '../resources/medical-frontend.js'
+import { medicalGrant } from './medical.js'
 
 export type PaymentChannel = 'jsapi' | 'miniapp' | 'app'
 export type AppPlatform = 'ios' | 'android' | 'harmony'
@@ -61,13 +67,18 @@ export type PaymentResult<
 > = C extends 'jsapi' ? JsapiPayment : C extends 'app' ? AppPayment<A> : MiniappPayment
 
 export class Frontend<P extends PartnerPaymentParams = PaymentParams> {
-  readonly #merchant
+  readonly #merchant: MerchantIdentity
+  readonly #sign
   readonly #sources
-  constructor(merchant: Merchant, sources: Sources = systemSources) {
-    this.#merchant = merchant
+  readonly #legacyMedical: boolean
+  constructor(merchant: Merchant, sources: Sources = systemSources, legacyMedical = false) {
+    this.#merchant = merchant.identity
+    this.#sign = merchant.sign.bind(merchant)
     this.#sources = sources
+    this.#legacyMedical = legacyMedical
     this.payment = this.payment.bind(this)
     this.chooseWXPay = this.chooseWXPay.bind(this)
+    this.medicalPayment = this.medicalPayment.bind(this)
   }
   /**
    * 生成公众号 JS-SDK 的 wx.chooseWXPay 参数。前端需使用同一应用完成 wx.config，
@@ -115,7 +126,59 @@ export class Frontend<P extends PartnerPaymentParams = PaymentParams> {
     return channel === 'jsapi' ? { appId, ...common } : common
   }
 
-  #signed(params: PartnerPaymentParams, operation: string) {
+  /**
+   * 传入本客户端下单返回的原始待支付医保订单。按下单时的用户身份选择应用，
+   * 有自费部分时自动签名。整单支付结果仍需通过查单或通知确认。
+   */
+  async medicalPayment<C extends 'jsapi' | 'miniapp'>(
+    order: [P] extends [PaymentParams] ? MedicalOrder : PartnerMedicalOrder,
+    options: { channel: C },
+  ): Promise<MedicalPaymentLaunchResult<C>>
+  async medicalPayment(
+    order: MedicalOrder | PartnerMedicalOrder,
+    options: { channel: 'jsapi' | 'miniapp' },
+  ): Promise<MedicalPaymentLaunchResult> {
+    const operation =
+      this.#merchant.role === 'partner'
+        ? 'partner.frontend.medicalPayment'
+        : 'frontend.medicalPayment'
+    if (
+      !hasOnlyDataFields(options, ['channel']) ||
+      (options.channel !== 'jsapi' && options.channel !== 'miniapp')
+    )
+      throw new RequestValidationError(operation, 'channel')
+    const { channel } = options
+    const { snapshot, subAppId, prepayId } = medicalGrant(this.#merchant, order, operation)
+    const { mix_trade_no, mix_pay_type } = snapshot
+    const appid = subAppId ?? snapshot.appid
+    if (mix_pay_type === 'INSURANCE_ONLY')
+      return channel === 'jsapi'
+        ? medicalPaymentLaunch({ channel, appid, mix_trade_no, mix_pay_type })
+        : medicalPaymentLaunch({ channel, mix_trade_no, mix_pay_type })
+    const { timeStamp, nonceStr, pkg, signature } = this.#signed(
+      { channel, prepay_id: prepayId!, ...(subAppId ? { sub_appid: subAppId } : {}) },
+      operation,
+      true,
+    )
+    const payment: MiniappPayment = {
+      timeStamp,
+      nonceStr,
+      package: pkg,
+      signType: 'RSA',
+      paySign: signature,
+    }
+    return channel === 'jsapi'
+      ? medicalPaymentLaunch({
+          channel,
+          appid,
+          mix_trade_no,
+          mix_pay_type,
+          payment: { appId: appid, ...payment },
+        })
+      : medicalPaymentLaunch({ channel, mix_trade_no, mix_pay_type, payment })
+  }
+
+  #signed(params: PartnerPaymentParams, operation: string, verifiedMedical = false) {
     const partner = this.#merchant.role === 'partner'
     let appId = this.#merchant.appId
     let partnerId = this.#merchant.mchId
@@ -125,6 +188,15 @@ export class Frontend<P extends PartnerPaymentParams = PaymentParams> {
     if (!hasOnlyDataFields(params, fields))
       throw new RequestValidationError(operation, 'params', 'unknown_field')
     const { channel, prepay_id, platform } = params
+    const legacy =
+      this.#legacyMedical && operation === 'partner.frontend.payment' && channel !== 'app'
+    if (
+      partner &&
+      !verifiedMedical &&
+      !legacy &&
+      !['service_provider', 'platform'].includes(this.#merchant.partnerType)
+    )
+      throw new PermissionError(operation)
     if (channel !== 'app' && channel !== 'jsapi' && channel !== 'miniapp')
       throw new RequestValidationError(operation, 'channel')
     if (!validPrepayId(prepay_id)) throw new RequestValidationError(operation, 'prepay_id')
@@ -136,6 +208,8 @@ export class Frontend<P extends PartnerPaymentParams = PaymentParams> {
       if (hasSubMerchant || hasSubApp) {
         if (!validMerchant(params.sub_mchid))
           throw new RequestValidationError(operation, 'sub_mchid')
+        if (params.sub_mchid === this.#merchant.mchId)
+          throw new RequestValidationError(operation, 'sub_mchid', 'invalid_combination')
         if (!hasSubApp) throw new RequestValidationError(operation, 'sub_appid')
         partnerId = params.sub_mchid
       }
@@ -149,7 +223,7 @@ export class Frontend<P extends PartnerPaymentParams = PaymentParams> {
     const timeStamp = String(this.#sources.now()),
       nonceStr = this.#sources.nonce(),
       pkg = channel === 'app' ? prepay_id : 'prepay_id=' + prepay_id
-    const signature = this.#merchant.sign(
+    const signature = this.#sign(
       operation,
       Buffer.from(`${appId}\n${timeStamp}\n${nonceStr}\n${pkg}\n`),
     )

@@ -1,4 +1,4 @@
-import type { Merchant } from '../auth/merchant.js'
+import type { MerchantIdentity } from '../auth/merchant.js'
 import { RequestValidationError } from '../core/errors.js'
 import type {
   PayScoreOrderCollectionInfo,
@@ -203,7 +203,12 @@ export function validPayScore(model: string, data: Fields) {
   return true
 }
 
-export function matchesPayScore(model: string, value: Fields, params: Fields, merchant: Merchant) {
+export function matchesPayScore(
+  model: string,
+  value: Fields,
+  params: Fields,
+  merchant: MerchantIdentity,
+) {
   // 支付分服务商的回包使用 mchid、appid 表示服务商主体，不使用 sp_mchid、sp_appid。
   const { sub_mchid, sub_appid, ...account } = value
   if (!matchesIdentity('merchant', account, merchant.mchId, undefined, merchant.appId)) return false

@@ -3,7 +3,7 @@ import https from 'node:https'
 import { ConfigurationError } from '../core/errors.js'
 import type { Operation } from '../core/operation.js'
 
-const origin = 'https://api.mch.weixin.qq.com'
+export const origin = 'https://api.mch.weixin.qq.com'
 export interface TransportRequest {
   /** 仅发票文件下载使用独立域名，禁止附加普通 API 凭据。 */
   readonly origin?: 'https://pay.wechatpay.cn'

@@ -64,7 +64,7 @@ test('有任何平台签名头必须完整验签，明细申请非 200 和非法
       },
     },
   }).marketing.favor.stocks
-  for (const header of ['Serial', 'Nonce', 'Timestamp', 'Signature', 'Signature-Type']) {
+  for (const header of ['Serial', 'Nonce', 'Timestamp', 'Signature', 'Signature-Type', 'Other']) {
     response = Response.json(info, { headers: { ['Wechatpay-' + header]: 'x' } })
     await assert.rejects(refundFlow(stock), SignatureError)
   }

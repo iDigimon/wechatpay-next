@@ -35,8 +35,20 @@ export function validDownloadURL(download_url: string, paths: readonly string[])
     return false
   const url = new URL(download_url)
   if (url.href !== download_url || !paths.includes(url.pathname)) return false
-  const tokens = url.searchParams.getAll('token')
-  return tokens.length === 1 && Boolean(tokens[0]?.trim())
+  try {
+    // URLSearchParams 会把无效的 UTF-8 静默替换为 U+FFFD。先检查原始查询串再核对 token。
+    decodeURIComponent(url.search)
+    const [token, extra] = url.searchParams.getAll('token')
+    return (
+      extra === undefined &&
+      !!token &&
+      token.length <= 3000 &&
+      token.trim() === token &&
+      !/\p{Cc}/u.test(token)
+    )
+  } catch {
+    return false
+  }
 }
 
 function validFile({ hash_value, download_url }: Bill) {

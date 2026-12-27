@@ -48,7 +48,10 @@ export async function readBody(
   limit = 2 * 1024 * 1024,
 ) {
   const length = response.headers.get('content-length')
-  if (length !== null && (!/^\d+$/.test(length) || Number(length) > limit)) {
+  if (
+    (response.headers.get('content-encoding') ?? 'identity').toLowerCase() !== 'identity' ||
+    (length !== null && (!/^\d{1,16}$/.test(length) || Number(length) > limit))
+  ) {
     discard(response)
     throw new ResponseValidationError(id)
   }
@@ -59,5 +62,6 @@ export async function readBody(
     if (size > limit) throw new ResponseValidationError(id)
     parts.push(chunk)
   }
+  if (length !== null && Number(length) !== size) throw new ResponseValidationError(id)
   return Buffer.concat(parts, size)
 }

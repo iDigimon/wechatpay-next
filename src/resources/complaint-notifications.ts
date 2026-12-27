@@ -1,11 +1,11 @@
-import type { Merchant } from '../auth/merchant.js'
+import type { MerchantIdentity } from '../auth/merchant.js'
 import { matchesIdentity } from './identity.js'
 
 /** 两种身份的通知地址都属于签名方。创建或更新时还须核对实际登记的地址。 */
 export function matchesComplaintAddress(
   value: Record<string, unknown>,
   params: Record<string, unknown>,
-  merchant: Merchant,
+  merchant: MerchantIdentity,
 ) {
   return (
     value.mchid === merchant.mchId &&
@@ -17,7 +17,7 @@ export function matchesComplaintAddress(
 
 /** 通知只保证提供投诉单号和动作。若出现身份扩展，则拒收明显的错投。 */
 export function matchesComplaintNotification(
-  role: Merchant['role'],
+  role: MerchantIdentity['role'],
   event: string,
   data: Record<string, unknown>,
   mchId: string,

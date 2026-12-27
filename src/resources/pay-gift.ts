@@ -1,4 +1,4 @@
-import type { Merchant } from '../auth/merchant.js'
+import type { MerchantIdentity } from '../auth/merchant.js'
 import { RequestValidationError } from '../core/errors.js'
 import type {
   PayGiftBase,
@@ -78,7 +78,7 @@ function validRule(rule: PayGiftRule | PayGiftRuleInfo) {
   )
 }
 
-export function validatePayGift(operation: string, values: Fields, merchant: Merchant) {
+export function validatePayGift(operation: string, values: Fields, merchant: MerchantIdentity) {
   function check(field: string, valid: boolean) {
     if (!valid) throw new RequestValidationError(operation, field, 'invalid_combination')
   }
@@ -147,7 +147,12 @@ export function validPayGift(model: string, data: Fields) {
   return true
 }
 
-export function matchesPayGift(model: string, value: Fields, params: Fields, merchant: Merchant) {
+export function matchesPayGift(
+  model: string,
+  value: Fields,
+  params: Fields,
+  merchant: MerchantIdentity,
+) {
   if (!marketingIdentity(value, merchant)) return false
   if (
     params.activity_id !== undefined &&

@@ -1,4 +1,10 @@
 import type X402Client from 'wechatpay-next/x402'
+import type * as X402 from 'wechatpay-next/x402'
+import type * as V2 from 'wechatpay-next/v2'
+import type * as V3 from 'wechatpay-next/v3'
+import type * as Pay from 'wechatpay-next/v3/api/pay'
+import type * as CommonPay from 'wechatpay-next/v3/api/pay' with { 'resolution-mode': 'require' }
+import type * as CommonV3 from 'wechatpay-next/v3' with { 'resolution-mode': 'require' }
 import type * as CommonX402 from 'wechatpay-next/x402' with { 'resolution-mode': 'require' }
 import type WeChatPay from 'wechatpay-next'
 import type PayV2Client from 'wechatpay-next/v2'
@@ -10,8 +16,30 @@ import type * as CommonCallbacks from 'wechatpay-next/callbacks' with {
 }
 import type * as CommonV2 from 'wechatpay-next/v2' with { 'resolution-mode': 'require' }
 
+// 声明打包不得将仅公开实例类型的内部类误报为可导入的构造函数。
+type NoConstructor<K extends never> = K
+type _FrontendConstructors = NoConstructor<
+  Extract<
+    'MerchantFrontend',
+    keyof typeof SDK | keyof typeof Common | keyof typeof V3 | keyof typeof CommonV3
+  >
+>
+
 // 同一安装包中经 require 和 import 创建的实例必须可以双向传递。
 type ESM = [
+  V3.Client,
+  V3.PartnerClient,
+  V3.V3Credentials,
+  Pay.OrderAPI,
+  Pay.PartnerOrderAPI,
+  V2.Credentials,
+  V2.Client,
+  V2.PartnerClient,
+  V2.SandboxClient,
+  V2.OrderAPI,
+  X402.Credentials,
+  X402.Client,
+  X402.OrderAPI,
   X402Client,
   WeChatPay,
   SDK.PartnerClient,
@@ -32,6 +60,19 @@ type ESM = [
   SDK.PapayNotifyParams,
 ]
 type CJS = [
+  CommonV3.Client,
+  CommonV3.PartnerClient,
+  CommonV3.V3Credentials,
+  CommonPay.OrderAPI,
+  CommonPay.PartnerOrderAPI,
+  CommonV2.Credentials,
+  CommonV2.Client,
+  CommonV2.PartnerClient,
+  CommonV2.SandboxClient,
+  CommonV2.OrderAPI,
+  CommonX402.Credentials,
+  CommonX402.Client,
+  CommonX402.OrderAPI,
   CommonX402.X402Client,
   Common.WeChatPay,
   Common.PartnerClient,

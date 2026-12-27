@@ -112,16 +112,15 @@ function tradeSummary(header: string[]) {
 function fundSummary(header: string[]) {
   const direction = header.indexOf('收支类型')
   const amount = header.indexOf('收支金额（元）')
-  if (
-    direction < 0 ||
-    amount < 0 ||
-    !header.includes('资金流水单号') ||
-    !header.includes('微信支付业务单号')
-  )
+  const flow = header.indexOf('资金流水单号')
+  const balance = header.indexOf('账户结余（元）')
+  if (direction < 0 || amount < 0 || flow < 0 || !header.includes('微信支付业务单号'))
     throw new Error()
   const totals = { 资金流水总笔数: 0, 收入笔数: 0, 收入金额: 0n, 支出笔数: 0, 支出金额: 0n }
   return {
     add(row: string[]) {
+      if (!row[flow]?.trim()) throw new Error()
+      if (balance >= 0) cents(row[balance], true)
       totals.资金流水总笔数++
       if (row[direction] === '收入') {
         totals.收入笔数++

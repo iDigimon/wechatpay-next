@@ -1,0 +1,364 @@
+{
+  "pay.unifiedOrder": {
+    "api": "OrderAPI.create",
+    "partner": {
+      "doc": "4011936644",
+      "checked": "2026-12-27",
+      "subMerchant": "required",
+      "subApp": true
+    }
+  },
+  "pay.orderQuery": {
+    "api": "OrderAPI.query",
+    "partner": {
+      "doc": "4012202507",
+      "checked": "2026-12-27",
+      "subMerchant": "required",
+      "subApp": true
+    }
+  },
+  "pay.closeOrder": {
+    "api": "OrderAPI.close",
+    "partner": {
+      "doc": "4011936646",
+      "checked": "2026-12-27",
+      "subMerchant": "required",
+      "subApp": true
+    }
+  },
+  "pay.microPay": {
+    "api": "OrderAPI.microPay",
+    "partner": {
+      "doc": "4011941293",
+      "checked": "2026-12-27",
+      "subMerchant": "required",
+      "subApp": true
+    }
+  },
+  "secapi.pay.reverse": {
+    "api": "OrderAPI.reverse",
+    "partner": {
+      "doc": "4012218602",
+      "checked": "2026-12-27",
+      "subMerchant": "required",
+      "subApp": true
+    }
+  },
+  "secapi.pay.refund": {
+    "api": "RefundAPI.create",
+    "partner": {
+      "doc": "4011941447",
+      "checked": "2026-12-27",
+      "subMerchant": "required",
+      "subApp": true
+    }
+  },
+  "pay.refundQuery": {
+    "api": "RefundAPI.query",
+    "partner": {
+      "doc": "4011941513",
+      "checked": "2026-12-27",
+      "subMerchant": "required",
+      "subApp": true
+    }
+  },
+  "pay.downloadBill": {
+    "api": "BillAPI.downloadTrade",
+    "partner": {
+      "doc": "4011941628",
+      "checked": "2026-12-27",
+      "subMerchant": "optional",
+      "subApp": true
+    }
+  },
+  "pay.downloadFundFlow": {
+    "api": "BillAPI.downloadFundFlow",
+    "partner": {
+      "doc": "4012181559",
+      "checked": "2026-12-27",
+      "subMerchant": "none",
+      "subApp": false
+    }
+  },
+  "tools.authCodeToOpenId": {
+    "api": "ToolAPI.authCodeToOpenId",
+    "partner": {
+      "doc": "4011941724",
+      "checked": "2026-12-27",
+      "subMerchant": "required",
+      "subApp": true
+    }
+  },
+  "payitil.report": {
+    "api": "ToolAPI.report",
+    "partner": {
+      "doc": "4011941680",
+      "checked": "2026-12-27",
+      "subMerchant": "required",
+      "subApp": true,
+      "relatedDocs": ["4011936651"]
+    }
+  },
+  "mmpaymkttransfers.sendRedPack": {
+    "api": "RedPacketAPI.send",
+    "partner": {
+      "doc": "4011983137",
+      "checked": "2026-12-27",
+      "subMerchant": "required",
+      "subApp": false
+    }
+  },
+  "mmpaymkttransfers.getHbInfo": {
+    "api": "RedPacketAPI.query",
+    "partner": {
+      "doc": "4011983160",
+      "checked": "2026-12-27",
+      "subMerchant": "none",
+      "subApp": false
+    }
+  },
+  "mmpaymkttransfers.sendWorkWxRedPack": {
+    "api": "WorkRedPacketAPI.send"
+  },
+  "mmpaymkttransfers.queryWorkWxRedPack": {
+    "api": "WorkRedPacketAPI.query"
+  },
+  "mmpaymkttransfers.promotion.payWwSpTrans2Pocket": {
+    "api": "WorkPaymentAPI.create"
+  },
+  "mmpaymkttransfers.promotion.queryWwSpTrans2Pocket": {
+    "api": "WorkPaymentAPI.query"
+  },
+  "cgiBin.mch.customs.customDeclareOrder": {
+    "api": "DeclarationAPI.create"
+  },
+  "cgiBin.mch.customs.customDeclareQuery": {
+    "api": "DeclarationAPI.query"
+  },
+  "cgiBin.mch.newCustoms.customDeclareRedeclare": {
+    "api": "DeclarationAPI.redeclare"
+  },
+  "face.getWxPayFaceAuthInfo": {
+    "api": "ToolAPI.faceAuthInfo",
+    "partner": {
+      "doc": "face",
+      "checked": "2026-12-27",
+      "subMerchant": "required",
+      "subApp": true
+    }
+  },
+  "tools.shortUrl": {
+    "api": "ToolAPI.shortUrl",
+    "partner": {
+      "doc": "4011989264",
+      "checked": "2026-12-27",
+      "subMerchant": "required",
+      "subApp": true,
+      "algorithm": "MD5"
+    }
+  },
+  "secapi.pay.profitSharing": {
+    "api": "ProfitSharingOrderAPI.create",
+    "partner": {
+      "doc": "4011984565",
+      "checked": "2026-12-27",
+      "subMerchant": "required",
+      "subApp": true,
+      "brand": true,
+      "sharingFormat": "partner"
+    }
+  },
+  "secapi.pay.multiProfitSharing": {
+    "api": "ProfitSharingOrderAPI.createMultiple",
+    "partner": {
+      "doc": "4011984646",
+      "checked": "2026-12-27",
+      "subMerchant": "required",
+      "subApp": true,
+      "brand": true,
+      "sharingFormat": "partner"
+    }
+  },
+  "pay.profitSharingQuery": {
+    "api": "ProfitSharingOrderAPI.query",
+    "partner": {
+      "doc": "4011984717",
+      "checked": "2026-12-27",
+      "subMerchant": "required",
+      "subApp": false
+    }
+  },
+  "pay.profitSharingAddReceiver": {
+    "api": "ProfitSharingReceiverAPI.add",
+    "partner": {
+      "doc": "4011984782",
+      "checked": "2026-12-27",
+      "subMerchant": "choice",
+      "subApp": true,
+      "identifiers": [["sub_mch_id"], ["brand_mch_id"]]
+    }
+  },
+  "pay.profitSharingRemoveReceiver": {
+    "api": "ProfitSharingReceiverAPI.remove",
+    "partner": {
+      "doc": "4011984847",
+      "checked": "2026-12-27",
+      "subMerchant": "choice",
+      "subApp": true,
+      "identifiers": [["sub_mch_id"], ["brand_mch_id"]]
+    }
+  },
+  "secapi.pay.profitSharingFinish": {
+    "api": "ProfitSharingOrderAPI.finish",
+    "partner": {
+      "doc": "4011984879",
+      "checked": "2026-12-27",
+      "subMerchant": "required",
+      "subApp": false,
+      "brand": true
+    }
+  },
+  "pay.profitSharingOrderAmountQuery": {
+    "api": "ProfitSharingOrderAPI.queryAmount",
+    "partner": {
+      "doc": "4011985079",
+      "checked": "2026-12-27",
+      "subMerchant": "none",
+      "subApp": false
+    }
+  },
+  "secapi.pay.profitSharingReturn": {
+    "api": "ProfitSharingReturnOrderAPI.create",
+    "partner": {
+      "doc": "4011985177",
+      "checked": "2026-12-27",
+      "subMerchant": "required",
+      "subApp": true
+    }
+  },
+  "pay.profitSharingReturnQuery": {
+    "api": "ProfitSharingReturnOrderAPI.query",
+    "partner": {
+      "doc": "4011985243",
+      "checked": "2026-12-27",
+      "subMerchant": "required",
+      "subApp": false
+    }
+  },
+  "papay.preEntrustWeb": {
+    "api": "PapayContractAPI.preEntrustWeb",
+    "partner": {
+      "doc": "4011988366",
+      "checked": "2026-12-27",
+      "subMerchant": "required",
+      "subApp": true,
+      "path": "/papay/partner/preentrustweb"
+    }
+  },
+  "papay.h5EntrustWeb": {
+    "api": "PapayContractAPI.h5EntrustWeb",
+    "partner": {
+      "doc": "4011988368",
+      "checked": "2026-12-27",
+      "subMerchant": "required",
+      "subApp": true,
+      "path": "/papay/partner/h5entrustweb"
+    }
+  },
+  "pay.contractOrder": {
+    "api": "PapayPaymentAPI.contractOrder"
+  },
+  "pay.papPayApply": {
+    "api": "PapayPaymentAPI.apply",
+    "partner": {
+      "doc": "4011988372",
+      "checked": "2026-12-27",
+      "subMerchant": "required",
+      "subApp": true,
+      "path": "/pay/partner/pappayapply"
+    }
+  },
+  "papay.orderQuery": {
+    "api": "PapayOrderAPI.query",
+    "route": "pay.orderQuery",
+    "title": "查询代扣订单",
+    "doc": "4011987538",
+    "checked": "2026-12-27",
+    "partner": {
+      "doc": "4011988377",
+      "checked": "2026-12-27",
+      "subMerchant": "required",
+      "subApp": true,
+      "algorithm": "MD5"
+    }
+  },
+  "papay.refund": {
+    "api": "PapayRefundAPI.create",
+    "route": "secapi.pay.refund",
+    "title": "申请代扣退款",
+    "doc": "4011987741",
+    "checked": "2026-12-27",
+    "partner": {
+      "doc": "4011988381",
+      "checked": "2026-12-27",
+      "subMerchant": "required",
+      "subApp": true
+    }
+  },
+  "papay.refundQuery": {
+    "api": "PapayRefundAPI.query",
+    "route": "pay.refundQuery",
+    "title": "查询代扣退款",
+    "doc": "4011987766",
+    "checked": "2026-12-27",
+    "partner": {
+      "doc": "4011988382",
+      "checked": "2026-12-27",
+      "subMerchant": "required",
+      "subApp": true
+    }
+  },
+  "papay.deleteContract": {
+    "api": "PapayContractAPI.delete",
+    "partner": {
+      "doc": "4011988374",
+      "checked": "2026-12-27",
+      "subMerchant": "required",
+      "subApp": true
+    }
+  },
+  "papay.queryContract": {
+    "api": "PapayContractAPI.query",
+    "partner": {
+      "doc": "4011988379",
+      "checked": "2026-12-27",
+      "subMerchant": "required",
+      "subApp": true,
+      "path": "/papay/partner/querycontract"
+    }
+  },
+  "mmpaymkttransfers.sendMiniProgramHb": {
+    "api": "RedPacketAPI.sendMiniProgram"
+  },
+  "risk.getPublicKey": {
+    "api": "BankAPI.getPublicKey"
+  },
+  "mmpaysptrans.payBank": {
+    "api": "BankAPI.create"
+  },
+  "mmpaysptrans.queryBank": {
+    "api": "BankAPI.query"
+  },
+  "xdc.apiV2GetSignKey.sign.getSignKey": {
+    "api": "SignKeyAPI.initialize"
+  },
+  "xdc.apiV2Sandbox.pay.microPay": {
+    "api": "SandboxOrderAPI.microPay"
+  },
+  "xdc.apiV2Sandbox.pay.orderQuery": {
+    "api": "SandboxOrderAPI.query"
+  },
+  "xdc.apiV2Sandbox.secapi.pay.reverse": {
+    "api": "SandboxOrderAPI.reverse"
+  }
+}

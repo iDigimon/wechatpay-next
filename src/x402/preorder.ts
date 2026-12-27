@@ -53,9 +53,9 @@ function originalValue({ type, value }: X402PayItem['pay_data']) {
   if (!validPrepayId(value) || /[\\#]/.test(value)) return false
   if (type === 'prepay_id') return !value.includes('://')
   if (type === 'code_url') return validNativeCodeUrl(value)
-  if (!/^https:\/\/[^/?#]+\//.test(value) || !URL.canParse(value)) return false
+  if (!/^https:\/\/[^/?#@]+\//.test(value) || !URL.canParse(value)) return false
   const url = new URL(value)
-  return !url.username && !url.password
+  return !url.username && !url.password && url.port !== '0'
 }
 
 function payItems(items: readonly X402PayItem[]) {

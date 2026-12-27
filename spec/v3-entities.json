@@ -1,0 +1,498 @@
+{
+  "brand.ApplicationAPI": {
+    "brand.applyments.create": "create",
+    "brand.applyments.get": "query",
+    "brand.applyments.cancelApplyment": "cancel",
+    "brandBasic.partner.brands.productAuthorities.get": "queryAuthorities"
+  },
+  "brand.CardAPI": {
+    "brand.card.cardConfigs.create": "create",
+    "brand.card.cardConfigs.get": "query",
+    "brand.card.cardConfigs.publish": "publish",
+    "brand.card.cardConfigs.cancelApplyment": "cancel",
+    "brand.card.cardConfigs.previewUrl": "previewUrl",
+    "brand.card.cardLinks.create": "createLink",
+    "brand.card.cardLinks.list": "listLinks",
+    "brand.card.cardLinks.get": "queryLink",
+    "brand.card.cardLinks.cancelApplyment": "cancelLink",
+    "brand.card.cardLinks.unbindCardLink": "unbindLink"
+  },
+  "brand.MembershipAPI": {
+    "brand.partner.cardMember.cards.create": "createCard",
+    "brand.partner.cardMember.cards.list": "listCards",
+    "brand.partner.cardMember.cards.get": "queryCard",
+    "brand.partner.cardMember.cards.update": "updateCard",
+    "brand.partner.cardMember.cards.invalidate": "invalidateCard",
+    "brand.partner.cardMember.userCards.get": "queryUserCard",
+    "brand.partner.cardMember.userCards.list": "listUserCards",
+    "brand.partner.cardMember.userCards.update": "updateUserCard",
+    "brand.partner.cardMember.userCards.invalidate": "invalidateUserCard",
+    "brand.partner.cardMember.preAuthTokens.create": "createPreAuthToken",
+    "brand.partner.cardMember.userCards.importByOpenid": "importByOpenid",
+    "brand.partner.cardMember.userCards.confirm": "confirm",
+    "brand.partner.cardMember.userFeeds.create": "syncActivity",
+    "brand.partner.cardMember.memberDiscountActivities.create": "createDiscount",
+    "brand.partner.cardMember.userPoints.exchangeCoupon.confirm": "confirmExchange",
+    "brand.partner.cardMember.userPoints.sync": "syncPoints"
+  },
+  "brand.ProfitSharingAPI": {
+    "brand.profitSharing.orders.create": "create",
+    "brand.profitSharing.orders.get": "query",
+    "brand.profitSharing.orders.amounts": "queryRemainingAmount",
+    "brand.profitSharing.finishOrder": "unfreeze",
+    "brand.profitSharing.receivers.add": "addReceiver",
+    "brand.profitSharing.receivers.delete": "deleteReceiver",
+    "brand.profitSharing.returnOrders.create": "createReturn",
+    "brand.profitSharing.returnOrders.get": "queryReturn",
+    "brand.profitSharing.brandConfigs": "queryConfig"
+  },
+  "brand.StoreAPI": {
+    "brand.partner.store.brandStores.create": "create",
+    "brand.partner.store.brandStores.list": "list",
+    "brand.partner.store.brandStores.get": "query",
+    "brand.partner.store.brandStores.update": "update",
+    "brand.partner.store.brandStores.delete": "delete",
+    "brand.partner.store.brandStores.close": "close",
+    "brand.partner.store.brandStores.resume": "resume"
+  },
+  "cross-border.FundAPI": {
+    "fundsToOversea.orders.create": "create",
+    "fundsToOversea.orders.get": "query",
+    "fundsToOversea.billDownloadUrl": "applyBill",
+    "fundsToOversea.transactions.availableAbroadAmounts": "queryAvailableAmount"
+  },
+  "invoice.ApplicationAPI": {
+    "newTaxControlFapiao.fapiaoApplications.issueGeneral": "issueGeneral",
+    "newTaxControlFapiao.fapiaoApplications.realEstateLeasing": "issueRealEstateLeasing",
+    "newTaxControlFapiao.fapiaoApplications.issueRefinedOil": "issueRefinedOil",
+    "newTaxControlFapiao.fapiaoApplications.issuePassengerTransport": "issuePassengerTransport",
+    "newTaxControlFapiao.fapiaoApplications.reverse": "reverse",
+    "newTaxControlFapiao.fapiaoApplications.get": "query",
+    "newTaxControlFapiao.fapiaoApplications.insertCards": "insertCards"
+  },
+  "invoice.FileAPI": {
+    "newTaxControlFapiao.fapiaoApplications.fapiaoFiles.get": "query",
+    "newTaxControlFapiao.fapiaoApplications.uploadFapiaoFile": "upload"
+  },
+  "invoice.MerchantAPI": {
+    "newTaxControlFapiao.fapiaoMerchant.getSpInviteUrl": "createInviteUrl",
+    "newTaxControlFapiao.fapiaoMerchant.listSpInviteMchInfo": "listInvites",
+    "newTaxControlFapiao.merchant.checkStatus": "queryStatus",
+    "newTaxControlFapiao.cardTemplate.create": "createTemplate",
+    "newTaxControlFapiao.merchant.developmentConfig": "setDevelopmentConfig"
+  },
+  "invoice.TitleAPI": {
+    "newTaxControlFapiao.userTitle.titleUrl": "createUrl",
+    "newTaxControlFapiao.userTitle.get": "query"
+  },
+  "marketing/busi-favor.CouponAPI": {
+    "marketing.busiFavor.users.coupons.list": "list",
+    "marketing.busiFavor.users.coupons.appids.get": "query"
+  },
+  "marketing/busi-favor.StockAPI": {
+    "marketing.busiFavor.stocks.create": "create"
+  },
+  "marketing.BusinessCircleAPI": {
+    "businessCircle.points.notify": "notifyPoints",
+    "businessCircle.userAuthorizations": "queryAuthorization",
+    "businessCircle.users.points.commitStatus": "queryPointsStatus",
+    "businessCircle.parkings": "syncParking"
+  },
+  "marketing.DeliveryPlanAPI": {
+    "marketing.partner.deliveryPlan.deliveryPlans.create": "create",
+    "marketing.partner.deliveryPlan.deliveryPlans.deliveryPlans": "list",
+    "marketing.partner.deliveryPlan.deliveryPlans.update": "update",
+    "marketing.partner.deliveryPlan.deliveryPlans.terminate": "terminate",
+    "marketing.partner.deliveryPlan.notifyUrl": "setNotifyUrl"
+  },
+  "marketing/favor.CouponAPI": {
+    "marketing.favor.users.coupons.list": "list",
+    "marketing.favor.users.coupons.send": "send",
+    "marketing.favor.users.coupons.get": "query"
+  },
+  "marketing/favor.MediaAPI": {
+    "marketing.favor.media.imageUpload": "uploadImage"
+  },
+  "marketing/favor.NotificationAPI": {
+    "marketing.favor.callbacks.get": "query",
+    "marketing.favor.callbacks.set": "set"
+  },
+  "marketing/favor.StockAPI": {
+    "marketing.favor.couponStocks": "create",
+    "marketing.favor.stocks.start": "start",
+    "marketing.favor.stocks.pause": "pause",
+    "marketing.favor.stocks.restart": "restart",
+    "marketing.favor.stocks.list": "list",
+    "marketing.favor.stocks.get": "query",
+    "marketing.favor.stocks.merchants": "listMerchants",
+    "marketing.favor.stocks.items": "listItems",
+    "marketing.favor.stocks.useFlow": "applyUseFlow",
+    "marketing.favor.stocks.refundFlow": "applyRefundFlow"
+  },
+  "marketing.GoldPlanAPI": {
+    "goldPlan.merchants.changeGoldPlanStatus": "setStatus",
+    "goldPlan.merchants.changeCustomPageStatus": "setCustomPageStatus",
+    "goldPlan.merchants.setAdvertisingIndustryFilter": "setAdvertisingIndustryFilter",
+    "goldPlan.merchants.openAdvertisingShow": "enableAds",
+    "goldPlan.merchants.closeAdvertisingShow": "disableAds"
+  },
+  "marketing.GuideAPI": {
+    "smartGuide.guides.list": "list",
+    "smartGuide.guides.create": "create",
+    "smartGuide.guides.update": "update",
+    "smartGuide.guides.assign": "assign"
+  },
+  "marketing.MembershipAPI": {
+    "marketing.memberCardOpen.cards.codes.rights": "updateRights"
+  },
+  "marketing.PartnershipAPI": {
+    "marketing.partnerships.build": "create",
+    "marketing.partnerships.list": "list"
+  },
+  "marketing/pay-gift.ActivityAPI": {
+    "marketing.payGiftActivity.uniqueThresholdActivity": "create",
+    "marketing.payGiftActivity.activities.get": "query",
+    "marketing.payGiftActivity.activities.list": "list",
+    "marketing.payGiftActivity.activities.terminate": "terminate"
+  },
+  "marketing/pay-gift.GoodsAPI": {
+    "marketing.payGiftActivity.activities.goods.list": "list"
+  },
+  "marketing/pay-gift.MerchantAPI": {
+    "marketing.payGiftActivity.activities.merchants.list": "list",
+    "marketing.payGiftActivity.activities.merchants.add": "add",
+    "marketing.payGiftActivity.activities.merchants.delete": "delete"
+  },
+  "marketing/product-coupon.CouponAPI": {
+    "marketing.partner.productCoupon.productCoupons.create": "create",
+    "marketing.partner.productCoupon.productCoupons.get": "query",
+    "marketing.partner.productCoupon.productCoupons.update": "update",
+    "marketing.partner.productCoupon.productCoupons.deactivate": "deactivate"
+  },
+  "marketing/product-coupon.ImageAPI": {
+    "marketing.partner.productCoupon.media.uploadImage": "upload",
+    "marketing.partner.productCoupon.imageGenerationTasks.create": "createTask",
+    "marketing.partner.productCoupon.imageGenerationTasks.get": "queryTask"
+  },
+  "marketing/product-coupon.NotificationAPI": {
+    "marketing.partner.productCoupon.notifyConfigs.get": "query",
+    "marketing.partner.productCoupon.notifyConfigs.set": "set"
+  },
+  "marketing/product-coupon.StockAPI": {
+    "marketing.partner.productCoupon.productCoupons.stocks.create": "create",
+    "marketing.partner.productCoupon.productCoupons.stocks.get": "query",
+    "marketing.partner.productCoupon.productCoupons.stocks.list": "list",
+    "marketing.partner.productCoupon.productCoupons.stocks.update": "update",
+    "marketing.partner.productCoupon.productCoupons.stocks.updateBudget": "updateBudget",
+    "marketing.partner.productCoupon.productCoupons.stocks.deactivate": "deactivate",
+    "marketing.partner.productCoupon.productCoupons.stocks.associateStores": "associateStores",
+    "marketing.partner.productCoupon.productCoupons.stocks.associatedStores": "listStores",
+    "marketing.partner.productCoupon.productCoupons.stocks.disassociateStores": "disassociateStores",
+    "marketing.partner.productCoupon.productCoupons.stocks.uploadCouponCodes": "uploadCouponCodes"
+  },
+  "marketing/product-coupon.StockBundleAPI": {
+    "marketing.partner.productCoupon.productCoupons.stockBundles.create": "create",
+    "marketing.partner.productCoupon.productCoupons.stockBundles.update": "update",
+    "marketing.partner.productCoupon.productCoupons.stockBundles.updateBudget": "updateBudget",
+    "marketing.partner.productCoupon.productCoupons.stockBundles.associateStores": "associateStores",
+    "marketing.partner.productCoupon.productCoupons.stockBundles.disassociateStores": "disassociateStores"
+  },
+  "marketing/product-coupon.UserBundleAPI": {
+    "marketing.partner.productCoupon.users.preSendCouponBundle": "preSend",
+    "marketing.partner.productCoupon.users.couponBundles.send": "send",
+    "marketing.partner.productCoupon.users.couponBundles.deactivate": "deactivate"
+  },
+  "marketing/product-coupon.UserCouponAPI": {
+    "marketing.partner.productCoupon.users.preSendCoupon": "preSend",
+    "marketing.partner.productCoupon.users.coupons.send": "send",
+    "marketing.partner.productCoupon.users.coupons.confirm": "confirm",
+    "marketing.partner.productCoupon.users.coupons.use": "use",
+    "marketing.partner.productCoupon.users.coupons.get": "query",
+    "marketing.partner.productCoupon.users.coupons.list": "list",
+    "marketing.partner.productCoupon.users.coupons.deactivate": "deactivate",
+    "marketing.partner.productCoupon.users.coupons.return": "return"
+  },
+  "medical.OrderAPI": {
+    "medIns.orders.create": "create",
+    "medIns.orders.get": "query"
+  },
+  "medical.RefundAPI": {
+    "medIns.refunds.notify": "notify"
+  },
+  "merchant.AccountIntentAPI": {
+    "apply4subject.applyment.create": "create",
+    "apply4subject.applyment.get": "query",
+    "apply4subject.applyment.cancel": "cancel",
+    "apply4subject.applyment.merchants.state": "queryAuthorization"
+  },
+  "merchant.ApplicationAPI": {
+    "applyment4sub.applyment.create": "create",
+    "applyment4sub.applyment.get": "query"
+  },
+  "merchant.BankAPI": {
+    "capital.capitalLhh.banks.branches": "listBranches",
+    "capital.capitalLhh.banks.personalBanking": "listPersonal",
+    "capital.capitalLhh.banks.corporateBanking": "listCorporate"
+  },
+  "merchant.MediaAPI": {
+    "merchant.media.upload": "upload",
+    "merchant.media.videoUpload": "uploadVideo"
+  },
+  "merchant.RiskAPI": {
+    "compliance.inactiveMerchantIdentityVerification.merchants.create": "startVerification",
+    "compliance.inactiveMerchantIdentityVerification.merchants.verifications.get": "queryVerification",
+    "mchOperationManage.merchantLimitations.get": "queryLimitations",
+    "merchantRiskManage.violationNotifications.get": "queryViolationNotification",
+    "merchantRiskManage.violationNotifications.delete": "deleteViolationNotification"
+  },
+  "merchant/service.ComplaintAPI": {
+    "merchantService.complaintsV2.list": "list",
+    "merchantService.complaintsV2.get": "query",
+    "merchantService.complaintsV2.complete": "complete",
+    "merchantService.complaintsV2.negotiationHistorys": "listHistory",
+    "merchantService.complaintsV2.response": "reply",
+    "merchantService.complaintsV2.responseImmediateService": "replyImmediately",
+    "merchantService.complaintsV2.updateRefundProgress": "updateRefundProgress"
+  },
+  "merchant/service.ImageAPI": {
+    "merchantService.images.upload": "upload",
+    "merchantService.images.download": "download"
+  },
+  "merchant/service.NotificationAPI": {
+    "merchantService.complaintNotifications.create": "create",
+    "merchantService.complaintNotifications.get": "query",
+    "merchantService.complaintNotifications.update": "update",
+    "merchantService.complaintNotifications.delete": "delete"
+  },
+  "merchant.SettlementAPI": {
+    "apply4sub.subMerchants.modifySettlement": "update",
+    "apply4sub.subMerchants.settlement.get": "query",
+    "apply4sub.subMerchants.application.get": "queryApplication"
+  },
+  "merchant.SubjectChangeAPI": {
+    "mchAlterApply.mchSubjectAlterApplyment.create": "create",
+    "mchAlterApply.mchSubjectAlterApplyment.get": "query",
+    "mchAlterApply.mchSubjectAlterApplyment.revoke": "revoke"
+  },
+  "parking.ApplicationAPI": {
+    "parking.reminders.application.create": "create",
+    "parking.reminders.application.query": "query",
+    "parking.reminders.application.withdraw": "withdraw",
+    "parking.reminders.applications.list": "list"
+  },
+  "parking.ReminderAPI": {
+    "parking.reminders.entry": "entry",
+    "parking.reminders.exit": "exit",
+    "parking.reminders.payment": "payment",
+    "parking.reminders.extPayment": "extPayment",
+    "parking.reminders.parkingLot": "queryParkingLot",
+    "parking.reminders.parkingFee": "queryFee"
+  },
+  "pay.BillAPI": {
+    "bill.tradeBill": "applyTrade",
+    "bill.fundFlowBill": "applyFundFlow",
+    "bill.subMerchantFundFlowBill": "applySubMerchantFundFlow"
+  },
+  "pay.CombineOrderAPI": {
+    "combineTransactions": "query",
+    "combineTransactions.jsapi": "jsapi",
+    "combineTransactions.native": "native",
+    "combineTransactions.app": "app",
+    "combineTransactions.h5": "h5",
+    "combineTransactions.close": "close"
+  },
+  "pay/ecommerce.BillAPI": {
+    "bill.tradeBill.ecommerce": "applyTrade",
+    "bill.fundFlowBill.ecommerce": "applyPlatformFundFlow",
+    "ecommerce.bill.fundFlowBill": "applySubMerchantFundFlow",
+    "profitSharing.bills.ecommerce": "applyProfitSharing"
+  },
+  "pay/ecommerce.CancellationAPI": {
+    "ecommerce.account.applyCancelWithdraw.validateCancel": "validate",
+    "ecommerce.account.applyCancelWithdraw.create": "create",
+    "ecommerce.account.applyCancelWithdraw.get": "query"
+  },
+  "pay/ecommerce.CombineOrderAPI": {
+    "combineTransactions.ecommerce": "query",
+    "combineTransactions.ecommerce.jsapi": "jsapi",
+    "combineTransactions.ecommerce.native": "native",
+    "combineTransactions.ecommerce.app": "app",
+    "combineTransactions.ecommerce.h5": "h5",
+    "combineTransactions.ecommerce.close": "close"
+  },
+  "pay/ecommerce.FundAPI": {
+    "merchant.fund.balance.get": "queryPlatformBalance",
+    "merchant.fund.dayEndBalance": "queryPlatformDayEndBalance",
+    "ecommerce.fund.balance.get": "querySubMerchantBalance",
+    "ecommerce.fund.endDayBalance": "querySubMerchantDayEndBalance"
+  },
+  "pay/ecommerce/legacy.CancellationAPI": {
+    "ecommerce.account.cancelApplications.create": "create",
+    "ecommerce.account.cancelApplications.get": "query",
+    "ecommerce.account.cancelApplications.media": "upload"
+  },
+  "pay/ecommerce/legacy.WithdrawalAPI": {
+    "mchOperate.risk.withdrawlApply.create": "create",
+    "mchOperate.risk.withdrawlApply.get": "query"
+  },
+  "pay/ecommerce.MerchantAPI": {
+    "ecommerce.applyments.create": "apply",
+    "ecommerce.applyments.get": "queryApplication",
+    "ecommerce.applyments.revoke": "revokeApplication",
+    "ecommerce.subjectSubMerchants": "listBySubject"
+  },
+  "pay/ecommerce.OrderAPI": {
+    "pay.partner.transactions.ecommerce": "query",
+    "pay.partner.transactions.ecommerce.jsapi": "jsapi",
+    "pay.partner.transactions.ecommerce.native": "native",
+    "pay.partner.transactions.ecommerce.app": "app",
+    "pay.partner.transactions.ecommerce.h5": "h5",
+    "pay.partner.transactions.ecommerce.close": "close"
+  },
+  "pay/ecommerce.ProfitSharingAPI": {
+    "ecommerce.profitSharing.orders.create": "create",
+    "ecommerce.profitSharing.orders.get": "query",
+    "ecommerce.profitSharing.orders.amounts": "queryRemainingAmount",
+    "ecommerce.profitSharing.finishOrder": "unfreeze",
+    "ecommerce.profitSharing.receivers.add": "addReceiver",
+    "ecommerce.profitSharing.receivers.delete": "deleteReceiver",
+    "ecommerce.profitSharing.returnOrders.create": "createReturn",
+    "ecommerce.profitSharing.returnOrders.get": "queryReturn"
+  },
+  "pay/ecommerce.RefundAPI": {
+    "ecommerce.refunds.apply": "create",
+    "ecommerce.refunds.get": "query",
+    "ecommerce.refunds.applyAbnormalRefund": "applyAbnormal",
+    "ecommerce.refunds.returnAdvance.create": "returnAdvance",
+    "ecommerce.refunds.returnAdvance.get": "queryReturnAdvance"
+  },
+  "pay/ecommerce.SubsidyAPI": {
+    "ecommerce.subsidies.create": "create",
+    "ecommerce.subsidies.return": "return",
+    "ecommerce.subsidies.cancel": "cancel"
+  },
+  "pay/ecommerce.WithdrawalAPI": {
+    "merchant.fund.withdraw.create": "createPlatform",
+    "merchant.fund.withdraw.get": "queryPlatform",
+    "merchant.fund.withdraw.billType": "applyExceptionFile",
+    "ecommerce.fund.withdraw.create": "createSubMerchant",
+    "ecommerce.fund.withdraw.get": "querySubMerchant",
+    "platSolution.ecommerce.withdraw.dayEndBalanceWithdraw.create": "createDayEnd",
+    "platSolution.ecommerce.withdraw.dayEndBalanceWithdraw.get": "queryDayEnd"
+  },
+  "pay/mobile-plus.ContractAPI": {
+    "mobilePlus.contract.presign": "presign",
+    "mobilePlus.contract.queryContractByContractNo": "queryByContractNo",
+    "mobilePlus.contract.queryContractByOutContractNo": "queryByOutContractNo",
+    "mobilePlus.contract.terminateContract": "terminate"
+  },
+  "pay/mobile-plus.OrderAPI": {
+    "mobilePlus.orders.create": "create",
+    "mobilePlus.orders.get": "query"
+  },
+  "pay/mobile-plus.RefundAPI": {
+    "refund.domestic.refunds.mobilePlus.create": "create",
+    "refund.domestic.refunds.mobilePlus.get": "query"
+  },
+  "pay.OrderAPI": {
+    "pay.transactions": "query",
+    "pay.transactions.jsapi": "jsapi",
+    "pay.transactions.native": "native",
+    "pay.transactions.app": "app",
+    "pay.transactions.h5": "h5",
+    "pay.transactions.close": "close",
+    "pay.partner.transactions": "query",
+    "pay.partner.transactions.jsapi": "jsapi",
+    "pay.partner.transactions.native": "native",
+    "pay.partner.transactions.app": "app",
+    "pay.partner.transactions.h5": "h5",
+    "pay.partner.transactions.close": "close"
+  },
+  "pay/papay.ContractAPI": {
+    "papay.contracts.notify": "notify"
+  },
+  "pay.RefundAPI": {
+    "refund.domestic.refunds.create": "create",
+    "refund.domestic.refunds.get": "query",
+    "refund.domestic.refunds.applyAbnormalRefund": "applyAbnormal"
+  },
+  "pay/score.OrderAPI": {
+    "payScore.serviceOrder.create": "create",
+    "payScore.serviceOrder.get": "query",
+    "payScore.serviceOrder.complete": "complete",
+    "payScore.serviceOrder.cancel": "cancel",
+    "payScore.serviceOrder.modify": "modify",
+    "payScore.serviceOrder.sync": "sync",
+    "payScore.partner.serviceOrder.create": "create",
+    "payScore.partner.serviceOrder.get": "query",
+    "payScore.partner.serviceOrder.complete": "complete",
+    "payScore.partner.serviceOrder.cancel": "cancel",
+    "payScore.partner.serviceOrder.modify": "modify",
+    "payScore.partner.serviceOrder.sync": "sync"
+  },
+  "pay/score/parking.OrderAPI": {
+    "vehicle.transactions.parking": "create",
+    "vehicle.transactions.get": "query"
+  },
+  "pay/score/parking.RefundAPI": {
+    "refund.domestic.refunds.parking.create": "create",
+    "refund.domestic.refunds.parking.get": "query"
+  },
+  "pay/score/parking.ServiceAPI": {
+    "vehicle.parking.parkings.create": "enter",
+    "vehicle.parking.services.find": "query"
+  },
+  "pay/score.RefundAPI": {
+    "refund.domestic.refunds.payScore.create": "create",
+    "refund.domestic.refunds.payScore.get": "query"
+  },
+  "profit-sharing.BillAPI": {
+    "profitSharing.bills": "apply"
+  },
+  "profit-sharing.OrderAPI": {
+    "profitSharing.orders.create": "create",
+    "profitSharing.orders.get": "query",
+    "profitSharing.orders.unfreeze": "unfreeze",
+    "profitSharing.transactions.amounts": "queryRemainingAmount",
+    "profitSharing.merchantConfigs": "queryMerchantConfig"
+  },
+  "profit-sharing.ReceiverAPI": {
+    "profitSharing.receivers.add": "add",
+    "profitSharing.receivers.delete": "delete"
+  },
+  "profit-sharing.ReturnOrderAPI": {
+    "profitSharing.returnOrders.create": "create",
+    "profitSharing.returnOrders.get": "query"
+  },
+  "security.PlatformAPI": {
+    "security.echo": "echo",
+    "certificates.list": "listCertificates"
+  },
+  "transfer.AuthorizationAPI": {
+    "fundApp.mchTransfer.userConfirmAuthorization.create": "create",
+    "fundApp.mchTransfer.userConfirmAuthorization.get": "query",
+    "fundApp.mchTransfer.userConfirmAuthorization.close": "close"
+  },
+  "transfer/batch.BatchAPI": {
+    "transfer.batches.create": "create",
+    "transfer.batches.get": "query",
+    "transfer.batches.details.get": "queryDetail"
+  },
+  "transfer/batch.ReceiptAPI": {
+    "transfer.billReceipt.apply": "apply",
+    "transfer.billReceipt.get": "query",
+    "transferDetail.electronicReceipts.apply": "applyDetail",
+    "transferDetail.electronicReceipts.get": "queryDetail"
+  },
+  "transfer.OrderAPI": {
+    "fundApp.mchTransfer.transferBills.create": "create",
+    "fundApp.mchTransfer.transferBills.cancel": "cancel",
+    "fundApp.mchTransfer.transferBills.get": "query",
+    "fundApp.mchTransfer.transferBills.preTransferWithAuthorization": "preTransferWithAuthorization",
+    "fundApp.mchTransfer.transferBills.transfer": "transfer"
+  },
+  "transfer.ReceiptAPI": {
+    "fundApp.mchTransfer.elecSign.apply": "apply",
+    "fundApp.mchTransfer.elecSign.get": "query"
+  }
+}

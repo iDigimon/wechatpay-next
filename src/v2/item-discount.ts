@@ -63,16 +63,32 @@ function product(value: unknown): value is Record<string, unknown> {
   )
 }
 
-/** 只有显式指定 version 的单品优惠订单采用此约束，普通订单仍允许其他 JSON 明细。 */
-export function validateItemDetail(operation: string, raw: string | undefined) {
+// 未指定单品优惠版本时保留扩展字段和分组格式，只校验已提供的金额和数量。
+function ordinaryGoods(group: unknown, grouped: boolean) {
+  if (!isRecord(group) || (group.cost_price !== undefined && !amount(group.cost_price)))
+    return false
+  const items = group.goods_detail
+  if (items === undefined) return !grouped
+  return (
+    Array.isArray(items) &&
+    (!grouped || items.length > 0) &&
+    items.every(
+      (item) =>
+        isRecord(item) &&
+        (item.price === undefined || amount(item.price)) &&
+        (item.quantity === undefined || (amount(item.quantity) && item.quantity > 0)),
+    )
+  )
+}
+
+/** version=1.0 的单品优惠只允许单个明细对象，且每件商品都要有标识、数量和单价。 */
+export function validateItemDetail(operation: string, data: unknown, versioned: boolean) {
   const invalid = () => new RequestValidationError(operation, 'detail')
-  if (!raw || Buffer.byteLength(raw) > 6000) throw invalid()
-  // 先由公共 JSON 层执行解析、深度和数据字段检查，再核对整数词元。
-  let data
-  try {
-    data = parseJSON(raw).value
-  } catch {
-    throw invalid()
+  if (!versioned) {
+    const grouped = Array.isArray(data)
+    const groups = grouped ? data : [data]
+    if (!groups.length || !groups.every((group) => ordinaryGoods(group, grouped))) throw invalid()
+    return
   }
   if (
     !isRecord(data) ||
@@ -168,7 +184,9 @@ export function validPaymentDiscounts(data: Fields, expected: number) {
     return false
   // 各列均可选，付款码的仿真样例还允许不返回 count。只有明确给出数量和所有明细时才要求金额相等。
   let sum = 0,
-    fees = 0
+    fees = 0,
+    classified = 0,
+    nonCash = 0
   for (const [field, value] of Object.entries(data)) {
     const match = /^coupon_(fee|id|type)_(\d+)$/.exec(field)
     if (!match) continue
@@ -184,7 +202,17 @@ export function validPaymentDiscounts(data: Fields, expected: number) {
     if (match[1] === 'fee') {
       sum += Number(value)
       fees++
+      const type = data['coupon_type_' + index]
+      if (type !== undefined) classified++
+      if (type === 'NO_CASH') nonCash += Number(value)
     }
   }
-  return fees === Number(count) ? sum === expected : sum <= expected
+  if (fees !== Number(count)) return sum <= expected
+  // 只有每张券都返回了类型和金额时，才知道应从订单金额中扣除多少非现金券。
+  return (
+    sum === expected &&
+    (data.settlement_total_fee === undefined ||
+      classified < fees ||
+      Number(data.settlement_total_fee) === Number(data.total_fee) - nonCash)
+  )
 }

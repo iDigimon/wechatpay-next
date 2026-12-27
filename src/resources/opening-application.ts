@@ -1,4 +1,4 @@
-import type { Merchant } from '../auth/merchant.js'
+import type { MerchantIdentity } from '../auth/merchant.js'
 import { RequestValidationError } from '../core/errors.js'
 import type {
   OpeningApplicationCreateParams,
@@ -255,7 +255,7 @@ function validateBeneficiary(operation: string, owner: OpeningBeneficiary, index
 export function validateOpeningApplication(
   operation: string,
   params: Record<string, unknown>,
-  merchant: Merchant,
+  merchant: MerchantIdentity,
 ) {
   const { check, combination } = checks(operation, '')
   const {

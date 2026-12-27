@@ -1,5 +1,5 @@
 import { matchesIdentity } from './identity.js'
-import type { Merchant } from '../auth/merchant.js'
+import type { MerchantIdentity } from '../auth/merchant.js'
 import { RequestValidationError } from '../core/errors.js'
 import type { LegacyBatchItem, LegacyBatchQuery } from '../generated/models.js'
 import { validBatchReceipt } from './transfer-receipt.js'
@@ -101,7 +101,7 @@ export function matchesLegacyBatch(
   model: string,
   data: Record<string, unknown>,
   params: Record<string, unknown>,
-  merchant: Merchant,
+  merchant: MerchantIdentity,
 ) {
   const summary = model === 'LegacyBatchQuery'
   const identity = summary ? (data.transfer_batch as Record<string, unknown>) : data

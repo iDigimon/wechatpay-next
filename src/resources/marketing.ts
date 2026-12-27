@@ -1,4 +1,4 @@
-import type { Merchant } from '../auth/merchant.js'
+import type { MerchantIdentity } from '../auth/merchant.js'
 import { RequestValidationError } from '../core/errors.js'
 import type {
   MarketingPartnerInfo,
@@ -98,7 +98,7 @@ export function matchesPartnership(
 /** 营销资源只接受本次签名商户。商家券的归属方和 OpenID 所在应用另按原单核对。 */
 export function marketingIdentity(
   data: Record<string, unknown>,
-  merchant: Merchant,
+  merchant: MerchantIdentity,
   appid?: unknown,
 ) {
   return (

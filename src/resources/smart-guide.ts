@@ -1,4 +1,4 @@
-import type { Merchant } from '../auth/merchant.js'
+import type { FieldDecryptor, MerchantIdentity } from '../auth/merchant.js'
 import { RequestValidationError, ResponseValidationError } from '../core/errors.js'
 import type { SmartGuidePage } from '../generated/models.js'
 import { matchesIdentity } from './identity.js'
@@ -65,7 +65,7 @@ export function matchesSmartGuide(
   model: string,
   data: Record<string, unknown>,
   params: Record<string, unknown>,
-  merchant: Merchant,
+  merchant: MerchantIdentity,
 ) {
   function owns(row: Record<string, unknown>) {
     return (
@@ -102,7 +102,7 @@ export function acceptSmartGuide(
   operation: string,
   data: unknown,
   params: Record<string, unknown>,
-  merchant: Merchant,
+  merchant: FieldDecryptor,
 ) {
   for (const guide of (data as SmartGuidePage).data ?? []) {
     if (guide.name !== undefined) {

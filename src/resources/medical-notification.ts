@@ -107,6 +107,7 @@ export function matchesMedicalNotification(
   const { sub_mchid, sub_appid, ...identity } = data
   return (
     (sub_mchid === undefined) === (sub_appid === undefined) &&
+    sub_mchid !== mchId &&
     (subMchId === undefined || subMchId === sub_mchid) &&
     data.mchid === undefined &&
     data.mch_id === undefined &&

@@ -56,6 +56,246 @@
         "types": "./dist/x402.d.cts",
         "default": "./dist/x402.cjs"
       }
+    },
+    "./v3": {
+      "import": {
+        "types": "./dist/v3.d.ts",
+        "default": "./dist/v3.js"
+      },
+      "require": {
+        "types": "./dist/v3.d.cts",
+        "default": "./dist/v3.cjs"
+      }
+    },
+    "./v3/api/pay": {
+      "import": {
+        "types": "./dist/v3-api-pay.d.ts",
+        "default": "./dist/v3-api-pay.js"
+      },
+      "require": {
+        "types": "./dist/v3-api-pay.d.cts",
+        "default": "./dist/v3-api-pay.cjs"
+      }
+    },
+    "./v3/api/pay/ecommerce": {
+      "import": {
+        "types": "./dist/v3-api-pay-ecommerce.d.ts",
+        "default": "./dist/v3-api-pay-ecommerce.js"
+      },
+      "require": {
+        "types": "./dist/v3-api-pay-ecommerce.d.cts",
+        "default": "./dist/v3-api-pay-ecommerce.cjs"
+      }
+    },
+    "./v3/api/pay/score": {
+      "import": {
+        "types": "./dist/v3-api-pay-score.d.ts",
+        "default": "./dist/v3-api-pay-score.js"
+      },
+      "require": {
+        "types": "./dist/v3-api-pay-score.d.cts",
+        "default": "./dist/v3-api-pay-score.cjs"
+      }
+    },
+    "./v3/api/pay/score/parking": {
+      "import": {
+        "types": "./dist/v3-api-pay-score-parking.d.ts",
+        "default": "./dist/v3-api-pay-score-parking.js"
+      },
+      "require": {
+        "types": "./dist/v3-api-pay-score-parking.d.cts",
+        "default": "./dist/v3-api-pay-score-parking.cjs"
+      }
+    },
+    "./v3/api/pay/mobile-plus": {
+      "import": {
+        "types": "./dist/v3-api-pay-mobile-plus.d.ts",
+        "default": "./dist/v3-api-pay-mobile-plus.js"
+      },
+      "require": {
+        "types": "./dist/v3-api-pay-mobile-plus.d.cts",
+        "default": "./dist/v3-api-pay-mobile-plus.cjs"
+      }
+    },
+    "./v3/api/pay/ecommerce/legacy": {
+      "import": {
+        "types": "./dist/v3-api-pay-ecommerce-legacy.d.ts",
+        "default": "./dist/v3-api-pay-ecommerce-legacy.js"
+      },
+      "require": {
+        "types": "./dist/v3-api-pay-ecommerce-legacy.d.cts",
+        "default": "./dist/v3-api-pay-ecommerce-legacy.cjs"
+      }
+    },
+    "./v3/api/pay/papay": {
+      "import": {
+        "types": "./dist/v3-api-pay-papay.d.ts",
+        "default": "./dist/v3-api-pay-papay.js"
+      },
+      "require": {
+        "types": "./dist/v3-api-pay-papay.d.cts",
+        "default": "./dist/v3-api-pay-papay.cjs"
+      }
+    },
+    "./v3/api/profit-sharing": {
+      "import": {
+        "types": "./dist/v3-api-profit-sharing.d.ts",
+        "default": "./dist/v3-api-profit-sharing.js"
+      },
+      "require": {
+        "types": "./dist/v3-api-profit-sharing.d.cts",
+        "default": "./dist/v3-api-profit-sharing.cjs"
+      }
+    },
+    "./v3/api/brand": {
+      "import": {
+        "types": "./dist/v3-api-brand.d.ts",
+        "default": "./dist/v3-api-brand.js"
+      },
+      "require": {
+        "types": "./dist/v3-api-brand.d.cts",
+        "default": "./dist/v3-api-brand.cjs"
+      }
+    },
+    "./v3/api/cross-border": {
+      "import": {
+        "types": "./dist/v3-api-cross-border.d.ts",
+        "default": "./dist/v3-api-cross-border.js"
+      },
+      "require": {
+        "types": "./dist/v3-api-cross-border.d.cts",
+        "default": "./dist/v3-api-cross-border.cjs"
+      }
+    },
+    "./v3/api/invoice": {
+      "import": {
+        "types": "./dist/v3-api-invoice.d.ts",
+        "default": "./dist/v3-api-invoice.js"
+      },
+      "require": {
+        "types": "./dist/v3-api-invoice.d.cts",
+        "default": "./dist/v3-api-invoice.cjs"
+      }
+    },
+    "./v3/api/marketing": {
+      "import": {
+        "types": "./dist/v3-api-marketing.d.ts",
+        "default": "./dist/v3-api-marketing.js"
+      },
+      "require": {
+        "types": "./dist/v3-api-marketing.d.cts",
+        "default": "./dist/v3-api-marketing.cjs"
+      }
+    },
+    "./v3/api/marketing/favor": {
+      "import": {
+        "types": "./dist/v3-api-marketing-favor.d.ts",
+        "default": "./dist/v3-api-marketing-favor.js"
+      },
+      "require": {
+        "types": "./dist/v3-api-marketing-favor.d.cts",
+        "default": "./dist/v3-api-marketing-favor.cjs"
+      }
+    },
+    "./v3/api/marketing/busi-favor": {
+      "import": {
+        "types": "./dist/v3-api-marketing-busi-favor.d.ts",
+        "default": "./dist/v3-api-marketing-busi-favor.js"
+      },
+      "require": {
+        "types": "./dist/v3-api-marketing-busi-favor.d.cts",
+        "default": "./dist/v3-api-marketing-busi-favor.cjs"
+      }
+    },
+    "./v3/api/marketing/pay-gift": {
+      "import": {
+        "types": "./dist/v3-api-marketing-pay-gift.d.ts",
+        "default": "./dist/v3-api-marketing-pay-gift.js"
+      },
+      "require": {
+        "types": "./dist/v3-api-marketing-pay-gift.d.cts",
+        "default": "./dist/v3-api-marketing-pay-gift.cjs"
+      }
+    },
+    "./v3/api/marketing/product-coupon": {
+      "import": {
+        "types": "./dist/v3-api-marketing-product-coupon.d.ts",
+        "default": "./dist/v3-api-marketing-product-coupon.js"
+      },
+      "require": {
+        "types": "./dist/v3-api-marketing-product-coupon.d.cts",
+        "default": "./dist/v3-api-marketing-product-coupon.cjs"
+      }
+    },
+    "./v3/api/medical": {
+      "import": {
+        "types": "./dist/v3-api-medical.d.ts",
+        "default": "./dist/v3-api-medical.js"
+      },
+      "require": {
+        "types": "./dist/v3-api-medical.d.cts",
+        "default": "./dist/v3-api-medical.cjs"
+      }
+    },
+    "./v3/api/merchant": {
+      "import": {
+        "types": "./dist/v3-api-merchant.d.ts",
+        "default": "./dist/v3-api-merchant.js"
+      },
+      "require": {
+        "types": "./dist/v3-api-merchant.d.cts",
+        "default": "./dist/v3-api-merchant.cjs"
+      }
+    },
+    "./v3/api/merchant/service": {
+      "import": {
+        "types": "./dist/v3-api-merchant-service.d.ts",
+        "default": "./dist/v3-api-merchant-service.js"
+      },
+      "require": {
+        "types": "./dist/v3-api-merchant-service.d.cts",
+        "default": "./dist/v3-api-merchant-service.cjs"
+      }
+    },
+    "./v3/api/parking": {
+      "import": {
+        "types": "./dist/v3-api-parking.d.ts",
+        "default": "./dist/v3-api-parking.js"
+      },
+      "require": {
+        "types": "./dist/v3-api-parking.d.cts",
+        "default": "./dist/v3-api-parking.cjs"
+      }
+    },
+    "./v3/api/security": {
+      "import": {
+        "types": "./dist/v3-api-security.d.ts",
+        "default": "./dist/v3-api-security.js"
+      },
+      "require": {
+        "types": "./dist/v3-api-security.d.cts",
+        "default": "./dist/v3-api-security.cjs"
+      }
+    },
+    "./v3/api/transfer": {
+      "import": {
+        "types": "./dist/v3-api-transfer.d.ts",
+        "default": "./dist/v3-api-transfer.js"
+      },
+      "require": {
+        "types": "./dist/v3-api-transfer.d.cts",
+        "default": "./dist/v3-api-transfer.cjs"
+      }
+    },
+    "./v3/api/transfer/batch": {
+      "import": {
+        "types": "./dist/v3-api-transfer-batch.d.ts",
+        "default": "./dist/v3-api-transfer-batch.js"
+      },
+      "require": {
+        "types": "./dist/v3-api-transfer-batch.d.cts",
+        "default": "./dist/v3-api-transfer-batch.cjs"
+      }
     }
   },
   "sideEffects": false,
@@ -159,6 +399,9 @@
     "examples/v2-launch.ts",
     "examples/v2-sandbox.ts",
     "examples/x402.ts",
+    "examples/v3-entities.ts",
+    "examples/v2-entities.ts",
+    "examples/x402-entities.ts",
     "API.md",
     "CHANGELOG.md"
   ],
@@ -167,8 +410,8 @@
     "typecheck": "tsc --noEmit",
     "lint": "eslint src scripts tests examples && prettier --check .",
     "format": "prettier --write .",
-    "test": "tsx --test --import ./tests/guard.mjs tests/*/*.test.ts",
-    "test:coverage": "tsx --test --enable-source-maps --experimental-test-coverage --test-coverage-include=\"src/**/*.ts\" --test-coverage-exclude=\"src/generated/**\" --test-reporter=spec --test-reporter-destination=stdout --test-reporter=lcov --test-reporter-destination=coverage.lcov --import ./tests/guard.mjs tests/*/*.test.ts",
+    "test": "tsx --test --test-concurrency=5 --import ./tests/guard.mjs tests/*/*.test.ts",
+    "test:coverage": "tsx --test --test-concurrency=5 --enable-source-maps --experimental-test-coverage --test-coverage-include=\"src/**/*.ts\" --test-coverage-exclude=\"src/generated/**\" --test-reporter=spec --test-reporter-destination=stdout --test-reporter=lcov --test-reporter-destination=coverage.lcov --import ./tests/guard.mjs tests/*/*.test.ts",
     "test:types": "tsc --noEmit -p tests/types",
     "test:pack": "node scripts/verify-package.mjs",
     "api:generate": "node scripts/generate.mjs",

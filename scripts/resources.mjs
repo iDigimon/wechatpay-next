@@ -1,4 +1,6 @@
 import assert from 'node:assert/strict'
+import { methodImports, renderMethod, renderDownloads, bindings } from './v3-methods.mjs'
+export { partnerLabels } from './v3-methods.mjs'
 
 export const publicName = (operation) => operation.name.replace(/^partner\./, '')
 
@@ -73,87 +75,50 @@ function resourceTrees(operations) {
   return trees
 }
 
-export const partnerLabels = {
-  service_provider: '普通服务商',
-  platform: '平台商户',
-  channel: '渠道商',
-  bank: '银行',
-  payment_institution: '支付机构',
-  clearing: '清算机构',
-}
-const retryPolicy = (route) => (route.retry ? '可显式开启瞬时故障重试' : '不自动重试')
-
-function renderMethod(method, routes, definitions) {
-  const first = routes[0]
-  assert(routes.every((route) => route.params === first.params))
-  const response = [
-    ...new Set(
-      routes.map((route) =>
-        ['void', 'Buffer'].includes(route.result) ? route.result : 'Types.' + route.result,
-      ),
-    ),
-  ].join('|')
-  const requestType = `${JSON.stringify(first.name)}: {params:Types.${first.params}, result:${response}}`
-  const members = []
-  if (routes.length > 1) {
-    for (const route of routes) {
-      const selector = route.selector ?? route.path.match(/\{(\w+)\}/)?.[1]
-      assert(definitions[first.params].oneOf?.includes(selector), route.id)
-      members.push(`/** ${route.title}。${retryPolicy(route)}。
-         * @see ${route.url}
-         */
-        ${method}(params: Extract<Types.${first.params}, {${selector}:${definitions[first.params].fields[selector + '?']?.kind === 'int64Id' ? 'string | number' : 'string'}}>, options?:RequestOptions): APIPromise<Types.${route.result}>`)
-    }
-  }
-  const signature = `${method}(params: Types.${first.params}, options?:RequestOptions)`
-  const title = routes.map((route) => route.title).join('或')
-  const migration = first.id.startsWith('v3.transferBatches.')
-    ? '仅限保有旧版权限的普通商户。新转账请使用 fundApp.mchTransfer.transferBills。'
-    : first.id.includes('marketing.payGifts.')
-      ? '支付有礼旧入口逐步停止新增。新投放请评估投放计划。'
-      : first.id.startsWith('v3.partner.ecommerce.legacyCancellations.')
-        ? '注销旧流程将逐步下线。新接入优先使用 ecommerce.account.applyCancelWithdraw。'
-        : first.id.startsWith('v3.partner.legacyViolationCallbacks.')
-          ? '旧通知地址已无法新建或修改。先核对合作伙伴订阅及未覆盖的旧事件。'
-          : ''
-  const role =
-    first.role === 'merchant'
-      ? '普通商户'
-      : (first.partnerTypes?.map((t) => partnerLabels[t]).join('、') ?? '服务商')
-  members.push(`/** ${title}。${role}，${retryPolicy(first)}。${first.status === 202 ? '\n   * HTTP 202 仅表示请求已受理。等待结果通知或使用 newTaxControlFapiao.fapiaoApplications.get 按原申请单核实。' : ''}${first.verify === 'imageStream' ? '\n   * 以原始媒体标识下载图片，返回二进制 Buffer。下载流最多 10 MiB，图片响应可不含签名。' : ''}
-   ${migration ? '* @deprecated ' + migration + '\n   ' : ''}* @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
-   ${routes
-     .flatMap((route) => [route.url, ...(route.relatedDocs ?? [])])
-     .map((url) => '* @see ' + url)
-     .join('\n')}
-   */`)
-  if (routes.length > 1) members.push(`${signature}: APIPromise<${response}>`)
-  members.push(`${signature}{
-   return this.#executor.request('${first.name}',params,options)
-   }`)
-  return { requestType, members }
+// 旧客户端和业务类使用相同的会话，不在兼容层重新构造执行器。
+function renderClient(tree, role, comments) {
+  const merchant = role === 'merchant'
+  const owner = merchant ? 'Client' : 'PartnerClient'
+  const resources = merchant ? 'Resources' : 'PartnerResources'
+  const name = merchant ? 'MerchantResourcesClient' : 'PartnerResourcesClient'
+  assert.deepEqual(new Set(tree.children.keys()), new Set(Object.keys(comments)), role)
+  const getters = Array.from(tree.children.keys(), (key) => {
+    const doc = comments[key]
+    assert(typeof doc === 'string' && doc.length && !doc.includes('*/'), key)
+    return `/** ${doc} */
+     get ${key}(){ return this.#resources.${key} }`
+  })
+  return `export abstract class ${name} extends ${owner} {
+   readonly #resources = new ${resources}(bindClient(this,'${role}'))
+   ${getters.join('\n')}
+ }`
 }
 
-export function renderResources(operations, definitions) {
+export function renderResources(operations, definitions, downloads, comments) {
   const trees = resourceTrees(operations)
-  const requestMap = []
-  const api = [
-    `import type * as Types from './models.js'
-import type {APIPromise} from '../core/api-promise.js'
-import type {Executor} from '../core/execute.js'
-import type { InvoiceDownloadOptions, InvoiceDownloadParams } from '../resources/invoice-download.js'
-import type {BillDownloadOptions} from '../resources/bill-download.js'
-import type {RequestOptions} from '../core/operation.js'`,
-  ]
+  const api = []
+  const types = []
+  for (const download of downloads) {
+    let node = trees[download.role]
+    for (const part of download.path.split('.')) {
+      node = node.children.get(part)
+      assert(node, download.path)
+    }
+    assert(
+      node.children.size &&
+        !node.download &&
+        !node.children.has('download') &&
+        !node.children.has('downloadToFile'),
+      download.path,
+    )
+    node.download = download
+  }
   function renderClass(tree, name) {
-    const bindings = []
+    const keys = []
     const body = []
     function method(key, routes) {
-      const { requestType, members } = renderMethod(key, routes, definitions)
-      requestMap.push(requestType)
-      // 在构造时绑定方法，解构调用仍保留原始重载及客户端身份。
-      bindings.push(`this.${key}=this.${key}.bind(this)`)
-      body.push(...members)
+      keys.push(key)
+      body.push(...renderMethod(key, routes, definitions))
     }
     if (tree.routes.length) method('invoke', tree.routes)
     for (const [key, value] of tree.children) {
@@ -162,6 +127,7 @@ import type {RequestOptions} from '../core/operation.js'`,
       } else {
         const child = name.replace(/Resources$/, '') + key[0].toUpperCase() + key.slice(1)
         renderClass(value, child)
+        types.push(child + 'Resource')
         if (value.routes.length) {
           // 资源本身可调用时保留全部重载，并只附加契约声明的子路径。
           const keys = [...value.children.keys()]
@@ -183,81 +149,30 @@ import type {RequestOptions} from '../core/operation.js'`,
         api.push(`export interface ${child}Resource extends ${child} {}`)
       }
     }
-    if (name === 'PartnerNewTaxControlFapiaoFapiaoApplicationsFapiaoFiles') {
-      bindings.push('this.download=this.download.bind(this)')
-      body.push(`/** 仅接受同一客户端最近验签的查询结果。下载时不使用普通 API 请求头，返回已核对 SM3 的文件。 */
-      download(files:Types.InvoiceFiles,params:InvoiceDownloadParams,options?:InvoiceDownloadOptions):Promise<Buffer>{
-        return this.#executor.invoiceDownloader.download(files,params,options)
-      }`)
-    }
-    // 签名验证后的申请结果决定下载路径；两个入口共享同一资源的账单权限。
-    if (['Bill', 'PartnerBill', 'PartnerEcommerceBill'].includes(name)) {
-      const scope = name === 'PartnerEcommerceBill' ? ", 'ecommerceBill'" : ''
-      const bill = name === 'Bill' ? 'Types.Bill' : 'Types.Bill | Types.SubMerchantBill'
-      bindings.push(
-        'this.download=this.download.bind(this)',
-        'this.downloadToFile=this.downloadToFile.bind(this)',
-      )
-      body.push(`/** 下载同一客户端申请的账单，按序解密、解压并校验摘要后返回原文。 */
-        download(bill:${bill}, options?: BillDownloadOptions): APIPromise<Buffer> {
-          return this.#executor.billDownloader.download(bill, options${scope})
-        }
-        /** 流式下载到本地，全部校验通过后创建目标文件并返回字节数。已有文件不会被覆盖。 */
-        downloadToFile(bill:${bill}, path:string, options?: BillDownloadOptions): APIPromise<number> {
-          return this.#executor.billDownloader.downloadToFile(bill, path, options${scope})
-        }`)
-    }
-    if (name === 'MarketingFavorStocks' || name === 'PartnerMarketingFavorStocks') {
-      bindings.push(
-        'this.download=this.download.bind(this)',
-        'this.downloadToFile=this.downloadToFile.bind(this)',
-      )
-      body.push(`/** 在 30 秒内下载本客户端申请的代金券明细，校验文件摘要后返回原文。 */
-      download(flow:Types.FavorFlow,options?:BillDownloadOptions):APIPromise<Buffer>{
-        return this.#executor.billDownloader.downloadFlow(flow,options)
-      }
-      /** 流式校验明细后创建文件，返回字节数，拒绝覆盖已有文件。 */
-      downloadToFile(flow:Types.FavorFlow,path:string,options?:BillDownloadOptions):APIPromise<number>{
-        return this.#executor.billDownloader.downloadFlowToFile(flow,path,options)
-      }`)
-    }
-    if (name === 'TransferBillReceipt') {
-      bindings.push(
-        'this.download=this.download.bind(this)',
-        'this.downloadToFile=this.downloadToFile.bind(this)',
-      )
-      body.push(`/** 仅接收本客户端验签的已完成批次或明细回单，十分钟内校验原文摘要。 */
-      download(receipt:Types.LegacyBatchReceipt|Types.LegacyDetailReceipt,options?:BillDownloadOptions):APIPromise<Buffer>{
-        return this.#executor.billDownloader.downloadBatchReceipt(receipt,options)
-      }
-      /** 下载旧版回单到新文件，校验后返回字节数。 */
-      downloadToFile(receipt:Types.LegacyBatchReceipt|Types.LegacyDetailReceipt,path:string,options?:BillDownloadOptions):APIPromise<number>{
-        return this.#executor.billDownloader.downloadBatchReceiptToFile(receipt,path,options)
-      }`)
-    }
-    if (name === 'FundAppMchTransferElecSign') {
-      bindings.push(
-        'this.download=this.download.bind(this)',
-        'this.downloadToFile=this.downloadToFile.bind(this)',
-      )
-      body.push(`/** 在十分钟内下载同一客户端查询到的电子回单，核对摘要后返回文件原文。 */
-      download(receipt:Types.TransferReceipt,options?:BillDownloadOptions):APIPromise<Buffer>{
-        return this.#executor.billDownloader.downloadReceipt(receipt,options)
-      }
-      /** 下载电子回单到新文件，校验通过后返回字节数。 */
-      downloadToFile(receipt:Types.TransferReceipt,path:string,options?:BillDownloadOptions):APIPromise<number>{
-        return this.#executor.billDownloader.downloadReceiptToFile(receipt,path,options)
-      }`)
+    if (tree.download) {
+      keys.push('download')
+      if (tree.download.source !== 'invoice') keys.push('downloadToFile')
+      body.push(renderDownloads(tree.download))
     }
     api.push(`export class ${name}{
-      readonly #executor:Executor
-      constructor(executor:Executor){this.#executor=executor
-        ${bindings.join('\n')}
+      readonly #executor:ClientPort
+      constructor(executor:ClientPort){this.#executor=executor
+        ${bindings(keys)}
       }
       ${body.join('\n')}
     }`)
   }
   renderClass(trees.merchant, 'Resources')
   renderClass(trees.partner, 'PartnerResources')
-  return { requestMap: requestMap.join('\n'), api: api.join('\n') }
+  const code = api.join('\n')
+  return {
+    'api.ts': `${methodImports(code)}
+      import type { ClientPort } from '../v3/client.js'
+      ${code}`,
+    'resource-types.ts': `export type {${types.join(',')}} from './api.js'`,
+    'clients.ts': `import { Client, PartnerClient, bindClient } from '../v3/client.js'
+      import { Resources,PartnerResources } from './api.js'
+      ${renderClient(trees.merchant, 'merchant', comments.merchant)}
+      ${renderClient(trees.partner, 'partner', comments.partner)}`,
+  }
 }

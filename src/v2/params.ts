@@ -2,10 +2,11 @@ import { RequestValidationError } from '../core/errors.js'
 import type { V2Operation } from '../generated/v2.js'
 import { type Input, type Shape, type V2H5Scene, validateFields } from './fields.js'
 import { bankTransferRules, type BankTransferParams } from './bank-transfers.js'
-import { validateItemDetail, type V2ItemDetail } from './item-discount.js'
+import type { V2ItemDetail } from './item-discount.js'
 import { miniRedPacketRequest } from './mini-red-packet.js'
 import { entrustFields, isPapayOperation, validatePapayText } from './papay-fields.js'
 import { sharingAccount, sharingAllocations, sharingReceiver } from './sharing-input.js'
+import { checkEntity, entityShape, type EntityOperation } from './operations.js'
 import type { Fields } from './xml.js'
 
 export type { V2H5Scene, V2ReportTrade } from './fields.js'
@@ -21,7 +22,7 @@ const purchase = {
   spbill_create_ip: 'ip',
   'fee_type?': ['CNY'],
   'device_info?': 32,
-  'detail?': 'json',
+  'detail?': 'orderDetail',
   'attach?': 127,
   'time_start?': 'time',
   'time_expire?': 'time',
@@ -449,32 +450,39 @@ export function validateParams(
   input: unknown,
   mchId?: string,
   operation = 'v2.' + name,
+  entity?: EntityOperation,
 ) {
   const rules: OperationRules = params[name]
   const fields = validateFields(
     operation,
     (data) => {
       // 省略子商户号可以下载全量账单。调用者显式传入缺值时不能扩大商户范围。
-      for (const key of ['sub_mch_id', 'sub_appid']) {
+      for (const key of ['sub_mch_id', 'sub_appid', 'brand_mch_id', 'sub_openid']) {
         if (Object.hasOwn(data, key) && data[key] === undefined)
           throw new RequestValidationError(operation, key)
       }
-      if (name === 'pay.unifiedOrder' && data.trade_type === 'MWEB') return h5Prepay
+      let shape: Shape = rules.fields
+      if (name === 'pay.unifiedOrder' && data.trade_type === 'MWEB') shape = h5Prepay
       if (name === 'payitil.report' && !Object.hasOwn(data, 'trades'))
-        return Object.hasOwn(data, 'sub_mch_id') || Object.hasOwn(data, 'sub_appid')
-          ? partnerReport
-          : directReport
-      return rules.fields
+        shape =
+          entity?.role === 'partner' ||
+          Object.hasOwn(data, 'sub_mch_id') ||
+          Object.hasOwn(data, 'sub_appid')
+            ? partnerReport
+            : directReport
+      return entity ? entityShape(entity, shape, data) : shape
     },
     input,
     '',
     mchId,
   )
-  if (isPapayOperation(name)) validatePapayText(operation, fields)
+  if (entity) checkEntity(entity, fields, operation)
+  if (isPapayOperation(name) || entity?.name.startsWith('papay.'))
+    validatePapayText(operation, fields)
   if ((name === 'pay.unifiedOrder' || name === 'pay.microPay') && fields.version) {
     // H5 的统一下单专页仍标记单品优惠暂未上线。
     if (fields.trade_type === 'MWEB') invalid(operation, 'version')
-    validateItemDetail(operation, fields.detail)
+    if (!fields.detail) invalid(operation, 'detail')
   }
   if (fields.sub_appid && !fields.sub_mch_id) invalid(operation, 'sub_mch_id')
   if (fields.time_start && fields.time_expire && fields.time_start >= fields.time_expire)

@@ -5,6 +5,9 @@ import { setImmediate as nextTurn } from 'node:timers/promises'
 import { inspect } from 'node:util'
 import { systemSources } from '../../src/auth/shared.js'
 import X402Client, {
+  Client,
+  Credentials,
+  OrderAPI,
   AbortError,
   APIPromise,
   ConfigurationError,
@@ -233,6 +236,8 @@ test('拒绝缺失、混用或变形的字段，不触发访问器、签名或�
         ['h5_url', 'http://wx.tenpay.com/pay'],
         ['h5_url', 'https://a:b@wx.tenpay.com/pay'],
         ['h5_url', 'https://u@wx.tenpay.com/pay'],
+        ['h5_url', 'https://@wx.tenpay.com/pay'],
+        ['h5_url', 'https://wx.tenpay.com:0/pay'],
         ['h5_url', 'https://a:xxx/pay'],
         ['h5_url', 'https://wx.tenpay.com/\\'],
         ['h5_url', 'https://wx.tenpay.com/p#id'],
@@ -383,6 +388,36 @@ test('只认可预下单成功结构，拒绝商户应答、身份混入、非�
     (await client(async () => direct).preorder(current())).payment_code,
     success.payment_code,
   )
+})
+
+test('两种订单入口均拒绝重复凭证字段、非原始编码和不完整的响应', async () => {
+  for (const modern of [true, false]) {
+    let response: Response
+    const transport = {
+      async send() {
+        return response
+      },
+    }
+    const api = modern
+      ? new OrderAPI(new Client({ credentials: new Credentials(credentials), transport }))
+      : new X402Client({ ...credentials, transport })
+    for (response of [
+      new Response('{"payment_code":"A","payment_code":"B"}'),
+      new Response('{"payment_code":"A","payment_\\u0063ode":"B"}'),
+      Response.json(success, { headers: { 'Content-Encoding': 'gzip' } }),
+      Response.json(success, { headers: { 'Content-Length': '1' } }),
+      Response.json(success, { headers: { 'Content-Length': '999' } }),
+    ]) {
+      await assert.rejects(api.preorder(current()), ResponseValidationError)
+    }
+    response = new Response('{"code":"A","code":"B","message":"x"}', { status: 400 })
+    await assert.rejects(api.preorder(current()), HTTPError)
+    const raw = JSON.stringify(success)
+    response = new Response(raw, {
+      headers: { 'Content-Length': String(Buffer.byteLength(raw)), 'Content-Encoding': 'Identity' },
+    })
+    assert.equal((await api.preorder(current())).payment_code, success.payment_code)
+  }
 })
 
 test('4xx 逻辑错误和 5xx 系统错误只保留状态与合规错误码，不向外透传原文', async () => {
@@ -539,4 +574,76 @@ test('超时覆盖发送与读流，支持主动取消，预先取消时不发�
   assert.equal(calls, 2)
   const slow = client(async () => new Response(new ReadableStream()))
   await assert.rejects(slow.preorder(current(), { timeout: 150 }), TimeoutError)
+})
+
+test('x402 凭据快照和订单 API 共享同一客户端的交付资格，兼容原客户端', async (t) => {
+  t.mock.method(systemSources, 'now', () => timestamp)
+  t.mock.method(systemSources, 'nonce', () => nonce)
+  const input = { ...credentials, developerPrivateKey: Buffer.from(developerPrivateKey) }
+  const snapshot = new Credentials(input)
+  input.developerId = 'changed'
+  input.developerPrivateKey.fill(0)
+  const send = t.mock.fn(async (request: X402TransportRequest) => {
+    assert.equal(request.headers.Authorization, fixture.authorization)
+    assert.equal(request.body.toString(), fixture.body)
+    return Response.json(success)
+  })
+  const options = { credentials: snapshot, transport: { send } }
+  const session = new Client(options)
+  const { preorder } = new OrderAPI(session)
+  const { paymentRequired } = new OrderAPI(session)
+  const other = new OrderAPI(new Client(options))
+  const legacy = new X402Client(
+    Object.defineProperty({ ...credentials }, 'transport', { value: { send } }),
+  )
+  assert.equal(send.mock.callCount(), 0)
+  const pending = preorder(params)
+  assert(pending instanceof APIPromise)
+  const { data } = await pending.withResponse()
+  assert.equal(data, await pending)
+  assert.equal(send.mock.callCount(), 1)
+  assert.throws(() => other.paymentRequired(data), RequestValidationError)
+  assert.throws(() => legacy.paymentRequired(data), RequestValidationError)
+  assert.equal(paymentRequired(data).headers.get('WeixinPay-Required'), success.payment_code)
+  assert.throws(() => new OrderAPI(session).paymentRequired(data), RequestValidationError)
+  const previous = await legacy.preorder(params)
+  assert.equal(new OrderAPI(legacy).paymentRequired(previous).status, 402)
+  assert.throws(() => legacy.paymentRequired(previous), RequestValidationError)
+  assert.equal(send.mock.callCount(), 2)
+  assert.equal(JSON.stringify(snapshot), '{}')
+  assert.doesNotMatch(
+    inspect({ snapshot, session, other }),
+    /PRIVATE KEY|dev_x402_test|PUBKEY_X402_TEST/,
+  )
+})
+
+test('x402 在构造时拒绝伪造的凭据与客户端、混合配置及访问器', () => {
+  const snapshot = new Credentials(credentials)
+  let reads = 0
+  for (const input of [
+    { ...credentials, timeout: 100 },
+    { ...credentials, mchId: '123' },
+    Object.defineProperty({ ...credentials }, 'developerPrivateKey', {
+      get() {
+        reads++
+      },
+    }),
+  ])
+    assert.throws(() => new Credentials(input), ConfigurationError)
+  for (const input of [
+    { credentials },
+    { credentials: Object.create(Credentials.prototype) },
+    { credentials: snapshot, developerId },
+    { credentials: snapshot, maxRetries: 1 },
+    {
+      get credentials() {
+        reads++
+        return snapshot
+      },
+    },
+  ])
+    assert.throws(() => new Client(input as never), ConfigurationError)
+  assert.equal(reads, 0)
+  for (const invalid of [null, snapshot, {}, Object.create(Client.prototype)])
+    assert.throws(() => new OrderAPI(invalid), ConfigurationError)
 })

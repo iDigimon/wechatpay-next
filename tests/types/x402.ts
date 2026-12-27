@@ -5,6 +5,9 @@ import {
   type APIPromise,
 } from 'wechatpay-next'
 import X402Client, {
+  Client,
+  Credentials,
+  OrderAPI,
   type X402ClientOptions,
   type X402Credentials,
   type X402PreorderParams,
@@ -90,3 +93,22 @@ preorder(params, { maxRetries: 1 })
 // @ts-expect-error 不接受普通支付交易号
 const badItem: X402PayItem = { product_id: 'sku', pay_data: { type: 'transaction_id', value: '1' } }
 void badItem
+
+const credentials = new Credentials(developer)
+const session = new Client({ credentials, transport, timeout: 500 })
+const orders = new OrderAPI(session)
+const entityCall: APIPromise<X402PreorderResult> = orders.preorder(params)
+orders.paymentRequired(await entityCall) satisfies Response
+new OrderAPI(new X402Client(config)).preorder(params) satisfies typeof entityCall
+// @ts-expect-error 凭据不接受传输参数
+new Credentials({ ...developer, transport })
+// @ts-expect-error 只接受已构造的开发者凭据
+new Client({ credentials: developer })
+// @ts-expect-error 客户端不允许重试
+new Client({ credentials, maxRetries: 1 })
+// @ts-expect-error 预下单仅通过订单 API 发起
+session.preorder(params)
+// @ts-expect-error 普通支付客户端不能预下单
+new OrderAPI(direct)
+// @ts-expect-error 不向业务公开任意签名能力
+credentials.authorization(0, '', Buffer.alloc(0))

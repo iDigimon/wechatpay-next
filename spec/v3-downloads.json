@@ -1,0 +1,40 @@
+[
+  { "role": "merchant", "path": "bill", "entity": "pay.BillAPI", "source": "bill" },
+  { "role": "partner", "path": "bill", "entity": "pay.PartnerBillAPI", "source": "bill" },
+  {
+    "role": "partner",
+    "path": "ecommerce.bill",
+    "entity": "pay/ecommerce.PartnerBillAPI",
+    "source": "ecommerceBill"
+  },
+  {
+    "role": "merchant",
+    "path": "marketing.favor.stocks",
+    "entity": "marketing/favor.StockAPI",
+    "source": "favorFlow"
+  },
+  {
+    "role": "partner",
+    "path": "marketing.favor.stocks",
+    "entity": "marketing/favor.PartnerStockAPI",
+    "source": "favorFlow"
+  },
+  {
+    "role": "merchant",
+    "path": "fundApp.mchTransfer.elecSign",
+    "entity": "transfer.ReceiptAPI",
+    "source": "receipt"
+  },
+  {
+    "role": "merchant",
+    "path": "transfer.billReceipt",
+    "entity": "transfer/batch.ReceiptAPI",
+    "source": "batchReceipt"
+  },
+  {
+    "role": "partner",
+    "path": "newTaxControlFapiao.fapiaoApplications.fapiaoFiles",
+    "entity": "invoice.PartnerFileAPI",
+    "source": "invoice"
+  }
+]

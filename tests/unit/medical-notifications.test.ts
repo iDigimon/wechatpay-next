@@ -225,6 +225,13 @@ test('医保混合收款直连需 openid，服务商和从业机构按各自应�
   const child = (patch: object) =>
     sub.parse({ scenario: 'partner_medical_payment', ...makeRequest(partner, patch) })
   assert.equal((await child({})).plaintext.sub_openid, partner.plaintext.sub_openid)
+  await assert.rejects(
+    receiver.parse({
+      scenario: 'partner_medical_payment',
+      ...makeRequest(partner, { sub_mchid: v.mchId }),
+    }),
+    resourceError,
+  )
   assert.equal(
     (await child({ openid: 'oExampleSp', sub_openid: undefined })).plaintext.openid,
     'oExampleSp',

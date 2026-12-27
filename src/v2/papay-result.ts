@@ -56,40 +56,28 @@ export function validPapayRedirect({ redirect_url: url }: Fields) {
   )
 }
 
-export function validContractOrder(data: Fields, sent: Fields) {
-  if (
-    !validPrepayId(data.prepay_id) ||
-    (data.contract_result_code !== 'SUCCESS' && data.contract_result_code !== 'FAIL') ||
-    (data.trade_type === 'NATIVE' &&
-      !validNativeCodeUrl(data.code_url) &&
-      !validShortUrl({ short_url: data.code_url ?? '' })) ||
-    (data.trade_type === 'MWEB' && !validH5Url(data.mweb_url))
+export function validContractOrder(data: Fields) {
+  return (
+    validPrepayId(data.prepay_id) &&
+    (data.contract_result_code === 'SUCCESS' || data.contract_result_code === 'FAIL') &&
+    (data.trade_type !== 'NATIVE' ||
+      validNativeCodeUrl(data.code_url) ||
+      validShortUrl({ short_url: data.code_url ?? '' })) &&
+    (data.trade_type !== 'MWEB' || validH5Url(data.mweb_url))
   )
-    return false
-  return [
-    'contract_mchid',
-    'contract_appid',
-    'plan_id',
-    'contract_code',
-    'request_serial',
-    'contract_display_account',
-  ].every((key) => data[key] === undefined || data[key] === sent[key])
 }
 
-export function matchesContract(data: Fields, sent: Fields) {
+export function matchesContract(data: Fields) {
   return (
     data.contract_id!.length <= 32 &&
     /^[0-9]{1,128}$/.test(data.plan_id!) &&
-    /^[A-Za-z0-9]{1,128}$/.test(data.contract_code!) &&
-    ['contract_id', 'plan_id', 'contract_code'].every(
-      (key) => sent[key] === undefined || sent[key] === data[key],
-    )
+    /^[A-Za-z0-9]{1,128}$/.test(data.contract_code!)
   )
 }
 
-export function validContract(data: Fields, sent: Fields) {
+export function validContract(data: Fields) {
   if (
-    !matchesContract(data, sent) ||
+    !matchesContract(data) ||
     !validPapaySerial(data.request_serial) ||
     data.openid!.length > 128 ||
     data.contract_display_account!.length > 128 ||

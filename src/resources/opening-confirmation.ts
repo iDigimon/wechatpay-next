@@ -1,4 +1,4 @@
-import type { Merchant } from '../auth/merchant.js'
+import type { MerchantIdentity } from '../auth/merchant.js'
 import { RequestValidationError } from '../core/errors.js'
 import { validMerchant } from '../auth/shared.js'
 import { validUint64 } from './formats.js'
@@ -54,7 +54,11 @@ export function validOpeningConfirmation(data: Fields) {
 }
 
 // 专页未承诺回显身份和申请编号。若有扩展字段，须与原申请及请求方一致。
-export function matchesOpeningConfirmation(data: Fields, params: Fields, merchant: Merchant) {
+export function matchesOpeningConfirmation(
+  data: Fields,
+  params: Fields,
+  merchant: MerchantIdentity,
+) {
   if (data.sub_appid !== undefined || data.mch_id !== undefined || data.sub_mch_id !== undefined)
     return false
   if (

@@ -1,6 +1,8 @@
 import { validAppId } from '../auth/shared.js'
 import { WeChatPayError, ResponseValidationError } from '../core/errors.js'
 import { v2Routes, type V2Operation } from '../generated/v2.js'
+import { compactDate } from './fields.js'
+import type { EntityOperation } from './operations.js'
 import { validPaymentDiscounts } from './item-discount.js'
 import { validNativeCodeUrl, validPrepayId } from '../resources/formats.js'
 import { bankTransferResponses, type BankTransferResult } from './bank-transfers.js'
@@ -146,8 +148,6 @@ const responseRules: Partial<Record<V2Operation, ResponseRule>> = {
   'pay.contractOrder': validContractOrder,
   'papay.queryContract': validContract,
   'papay.deleteContract': matchesContract,
-  'pay.papPayApply': (data, sent) =>
-    data.contract_id === undefined || data.contract_id === sent.contract_id,
   'secapi.pay.profitSharing': validSharingOrder,
   'secapi.pay.multiProfitSharing': validSharingOrder,
   'pay.profitSharingQuery': validSharingOrder,
@@ -167,6 +167,7 @@ export function decodeV2<N extends V2Operation>(
   algorithm: V2SignType,
   digest?: string | null,
   operation?: string,
+  entity?: EntityOperation,
 ): Promise<V2Result<N>>
 export async function decodeV2(
   name: V2Operation,
@@ -176,6 +177,7 @@ export async function decodeV2(
   algorithm: V2SignType,
   digest: string | null = null,
   operation = 'v2.' + name,
+  entity?: EntityOperation,
 ) {
   const route = v2Routes[name]
   const invalid = () => new ResponseValidationError(operation)
@@ -196,16 +198,17 @@ export async function decodeV2(
     throw invalid()
   }
   const { fields: data, hblist } = xml
-  // 查约失败只承诺返回错误码，成功回包必须验签。H5 有签名时同样核验。
+  // 查约失败和 H5 等允许无签名回包，但声称使用签名算法时必须同时提供有效签名。
   const unsignedFailure = name === 'papay.queryContract' && data.result_code === 'FAIL'
   if (
     data.sign !== undefined ||
+    data.sign_type !== undefined ||
     (data.return_code === 'SUCCESS' && route.response === 'signed' && !unsignedFailure)
   )
     verify(operation, data, key, algorithm)
   if (data.return_code === 'FAIL') fail(operation, 'return_code', data)
   if (data.return_code !== 'SUCCESS') throw invalid()
-  for (const field of ['appid', 'wxappid', 'mch_id', 'sub_mch_id']) {
+  for (const field of ['appid', 'wxappid', 'mch_id', 'sub_mch_id', 'brand_mch_id', 'msgappid']) {
     if (data[field] !== undefined && data[field] !== sent[field]) throw invalid()
   }
   // 查单和查退款时可以只指定子商户号，返回的应用属于原订单。
@@ -218,6 +221,12 @@ export async function decodeV2(
     )
       throw invalid()
   }
+  if (
+    entity &&
+    data.sub_openid !== undefined &&
+    (!data.sub_appid || !data.sub_openid.trim() || data.sub_openid.length > 128)
+  )
+    throw invalid()
   if (data.result_code === 'FAIL') fail(operation, 'result_code', data)
   // 待分账金额与回退接口仅用 return_code 表达请求结果。回退资金状态另看 result。
   const singleCode = 'singleCode' in route && route.singleCode
@@ -246,9 +255,13 @@ export async function decodeV2(
       throw invalid()
     if (route.profile !== 'customs' && route.profile !== 'papayContract' && !data.nonce_str?.trim())
       throw invalid()
-    if (isPapayOperation(name) && data.nonce_str !== undefined && data.nonce_str.length > 32)
-      throw invalid()
   }
+  if (
+    (isPapayOperation(name) || entity?.name.startsWith('papay.')) &&
+    data.nonce_str !== undefined &&
+    data.nonce_str.length > 32
+  )
+    throw invalid()
   for (const field of [
     'transaction_id',
     'out_trade_no',
@@ -266,10 +279,31 @@ export async function decodeV2(
     'amount',
     'sub_order_no',
     'sub_order_id',
+    'contract_id',
+    'contract_mchid',
+    'contract_appid',
+    'plan_id',
+    'contract_code',
+    'request_serial',
+    'contract_display_account',
   ]) {
     if (sent[field] !== undefined && data[field] !== undefined && sent[field] !== data[field])
       throw invalid()
   }
+  if (entity?.policy?.subMerchant === 'choice' && sent.brand_mch_id !== data.brand_mch_id)
+    throw invalid()
+  if (
+    entity?.name === 'papay.orderQuery' &&
+    data.trade_state === 'SUCCESS' &&
+    (!['JSAPI', 'APP', 'NATIVE', 'MWEB', 'PAP'].includes(data.trade_type ?? '') ||
+      !data.bank_type?.trim() ||
+      !data.trade_state_desc?.trim() ||
+      !compactDate(data.time_end ?? '', true) ||
+      (entity.role === 'partner' && !data.openid?.trim()))
+  )
+    throw invalid()
+  if ((entity?.name === 'papay.refund' || entity?.name === 'papay.refundQuery') && !data.cash_fee)
+    throw invalid()
   const validate = responseRules[name]
   if (validate && !validate(data, sent)) throw invalid()
   if (hblist) {

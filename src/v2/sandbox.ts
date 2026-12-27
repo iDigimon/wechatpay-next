@@ -9,7 +9,8 @@ import {
   RequestValidationError,
   ResponseValidationError,
 } from '../core/errors.js'
-import { requestOptions } from '../core/request-options.js'
+import { snapshot, type Credentials } from './credentials.js'
+import { requestDefaults, requestOptions } from '../core/request-options.js'
 import { hasOnlyDataFields } from '../resources/input.js'
 import { discard, readBody } from '../transport/body.js'
 import type { V2RequestOptions } from './client.js'
@@ -52,6 +53,18 @@ export interface V2SandboxResult<A extends Action> {
 
 const opening = 'v2.sandbox.' + signKey
 const authorization = Symbol()
+// 两种入口共享私有执行方法。不会将会话凭据传给可由应用改写的旧资源树。
+let openSandbox: (
+  config: V2SandboxOptions,
+  options: V2RequestOptions,
+) => Promise<WithResponse<V2SandboxClient>>
+let sandboxRequest: <A extends Action>(
+  client: V2SandboxClient,
+  route: A,
+  params: Input<A>,
+  options: V2RequestOptions,
+  session: SandboxState,
+) => Promise<WithResponse<V2SandboxResult<A>>>
 
 // 仿真请求只走四条独立路径，不能配置目标、透传自定义头或回落到生产地址。
 async function exchange(
@@ -112,7 +125,8 @@ function sandboxKey(bytes: Buffer, config: Required<V2Credentials>) {
     throw new ResponseValidationError(opening)
   }
   // 取钥接口未承诺应答签名。若有签名，必须用签约商户的 APIv2 密钥核验。
-  if (fields.sign !== undefined) verify(opening, fields, config.apiV2Key, 'MD5')
+  if (fields.sign !== undefined || fields.sign_type !== undefined)
+    verify(opening, fields, config.apiV2Key, 'MD5')
   if (fields.return_code === 'FAIL')
     throw new V2APIError(opening, 'return_code', 'FAIL', !!fields.sign)
   const key = fields.sandbox_signkey
@@ -140,6 +154,12 @@ export class V2SandboxClient {
   readonly #config: Required<V2Credentials>
   readonly #transports: ReturnType<typeof v2Transports>
   readonly #negativeTest: V2SandboxNegativeTest | undefined
+
+  static {
+    openSandbox = V2SandboxClient.#open
+    sandboxRequest = (client, route, params, options, session) =>
+      client.#execute(route, params, options, session)
+  }
 
   private constructor(
     token: typeof authorization,
@@ -235,14 +255,22 @@ export class V2SandboxClient {
     route: A,
     params: Input<A>,
     options: V2RequestOptions,
+    session?: SandboxState,
   ): Promise<WithResponse<V2SandboxResult<A>>> {
     const operation = 'v2.sandbox.' + route
-    const { timeout, signal } = requestOptions(operation, options, { timeout: 10000 })
+    const { timeout, signal } = requestOptions(operation, options, session ?? { timeout: 10000 })
     const deadline = new Deadline(operation, timeout, signal)
     try {
       deadline.check()
       const name = operations[route]
-      const fields = validateParams(name, params, this.#config.mchId, operation)
+      // 仿真交易只支持普通支付。新业务类与普通支付查单共用订单号校验，旧资源树保留历史格式。
+      const fields = validateParams(
+        name,
+        params,
+        this.#config.mchId,
+        operation,
+        session ? { role: 'merchant', name } : undefined,
+      )
       if (fields.sub_mch_id !== undefined) throw new RequestValidationError(operation, 'sub_mch_id')
       const transport = routes[route].cert ? this.#transports.certified : this.#transports.ordinary
       if (!transport) throw new ConfigurationError(operation, 'certificate')
@@ -269,6 +297,114 @@ export class V2SandboxClient {
       }
     } finally {
       deadline.close()
+    }
+  }
+}
+
+interface SandboxState {
+  options: V2SandboxOptions
+  timeout: number
+  opening: boolean
+  active?: V2SandboxClient
+}
+
+const sandboxes = new WeakMap<SandboxClient, SandboxState>()
+function stateFor(client: SandboxClient) {
+  const state = sandboxes.get(client)
+  if (!state) throw new ConfigurationError('v2.sandbox', 'client')
+  return state
+}
+
+export type SandboxOptions = V2TransportOptions & {
+  credentials: Credentials
+  negativeTest?: V2SandboxNegativeTest
+  timeout?: number
+}
+
+/** V2 付款码仿真会话。构造时仅校验配置，由 SignKeyAPI 显式初始化。 */
+export class SandboxClient {
+  declare private readonly sandbox: void
+
+  constructor(options: SandboxOptions) {
+    if (
+      !hasOnlyDataFields(options, [
+        'credentials',
+        'negativeTest',
+        'timeout',
+        'transport',
+        'certificate',
+        'certificateTransport',
+      ])
+    )
+      throw new ConfigurationError(opening, 'options', 'unknown_field')
+    const { workSecret: _workSecret, ...signing } = snapshot(options.credentials)
+    const { negativeTest } = options
+    if (
+      negativeTest !== undefined &&
+      (typeof negativeTest !== 'string' || !Object.hasOwn(negativeTests, negativeTest))
+    )
+      throw new ConfigurationError(opening, 'negativeTest')
+    const { ordinary, certified } = v2Transports(options, opening)
+    const { timeout } = requestDefaults('v2', options)
+    sandboxes.set(this, {
+      options: {
+        ...signing,
+        transport: ordinary,
+        ...(certified ? { certificateTransport: certified } : {}),
+        ...(negativeTest ? { negativeTest } : {}),
+      },
+      timeout,
+      opening: false,
+    })
+  }
+}
+
+/** 同一仿真客户端只能成功取钥一次，不向调用方返回密钥。 */
+export class SignKeyAPI {
+  readonly #state: SandboxState
+  constructor(client: SandboxClient) {
+    this.#state = stateFor(client)
+  }
+  readonly initialize = (options: V2RequestOptions = {}): APIPromise<void> =>
+    new APIPromise(this.#initialize(options))
+
+  async #initialize(options: V2RequestOptions): Promise<WithResponse<void>> {
+    const state = this.#state
+    if (state.opening || state.active) throw new ConfigurationError(opening, 'initialized')
+    state.opening = true
+    try {
+      const { timeout, signal } = requestOptions(opening, options, state)
+      const { data, response } = await openSandbox(state.options, {
+        timeout,
+        ...(signal ? { signal } : {}),
+      })
+      state.active = data
+      return { data: undefined, response }
+    } finally {
+      state.opening = false
+    }
+  }
+}
+
+/** 仿真交易仅使用本客户端已领取的仿真密钥，不会回落到生产接口。 */
+export class SandboxOrderAPI {
+  readonly #state: SandboxState
+  constructor(client: SandboxClient) {
+    this.#state = stateFor(client)
+  }
+
+  readonly microPay = this.#bind('xdc.apiV2Sandbox.pay.microPay')
+  readonly query = this.#bind('xdc.apiV2Sandbox.pay.orderQuery')
+  readonly reverse = this.#bind('xdc.apiV2Sandbox.secapi.pay.reverse')
+
+  #bind<A extends Action>(route: A) {
+    return (params: Input<A>, options: V2RequestOptions = {}): APIPromise<V2SandboxResult<A>> => {
+      const { active } = this.#state
+      return new APIPromise(
+        active
+          ? sandboxRequest(active, route, params, options, this.#state)
+          : Promise.reject(new ConfigurationError('v2.sandbox.' + route, 'initialized')),
+      )
     }
   }
 }

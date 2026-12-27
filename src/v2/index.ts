@@ -10,6 +10,7 @@ export {
   type V2RequestOptions,
 } from './client.js'
 export {
+  Notifications,
   V2Notifications,
   type V2NotificationRequest,
   type V2PapayContractNotification,
@@ -32,7 +33,11 @@ export type { V2Certificate, V2Transport, V2TransportRequest } from './transport
 export type { V2RedPacketLaunch } from './mini-red-packet.js'
 export type { V2BankCode } from './bank-transfers.js'
 export type { V2SharingAllocation, V2SharingReceiver, V2SharingAccount } from './sharing-input.js'
-export { parseV2SharingReceivers, type V2SharingDetail } from './sharing-result.js'
+export {
+  parseV2SharingReceivers,
+  type V2SharingDetail,
+  type V2PartnerSharingDetail,
+} from './sharing-result.js'
 export { findV2Refund, type V2RefundRow } from './refunds.js'
 export { validateV2Bill } from './bills.js'
 export { APIPromise, type ResponseInfo, type WithResponse } from '../core/api-promise.js'
@@ -40,6 +45,7 @@ export type { RequestDetails } from '../core/request-options.js'
 export type { V2Params, V2H5Scene, V2ReportTrade } from './params.js'
 export type {
   V2PapayFrontend,
+  PartnerPapayFrontend as V2PartnerPapayFrontend,
   V2PapayJsapiParams,
   V2PapayMiniappParams,
   V2PapayMiniappLaunch,
@@ -55,3 +61,55 @@ export type {
   V2ContractPaymentResult,
 } from './frontend.js'
 export * from '../core/errors.js'
+
+export { Credentials, type CredentialsOptions } from './credentials.js'
+export {
+  Client,
+  PartnerClient,
+  type SessionOptions,
+  type V2PaymentMethod,
+  type MerchantFrontend as V2MerchantFrontend,
+  type PartnerFrontend as V2PartnerFrontend,
+} from './session.js'
+export type {
+  ContractOrderMethod,
+  UnifiedOrderMethod,
+  MerchantOperation,
+  PartnerOperation,
+  MerchantParams,
+  PartnerParams,
+  MerchantResult,
+  PartnerResult,
+} from './operations.js'
+export type { NotificationsFor } from './notifications.js'
+export {
+  OrderAPI,
+  PartnerOrderAPI,
+  RefundAPI,
+  PartnerRefundAPI,
+  BillAPI,
+  PartnerBillAPI,
+  ToolAPI,
+  PartnerToolAPI,
+  RedPacketAPI,
+  PartnerRedPacketAPI,
+  WorkRedPacketAPI,
+  WorkPaymentAPI,
+  DeclarationAPI,
+  ProfitSharingOrderAPI,
+  PartnerProfitSharingOrderAPI,
+  ProfitSharingReceiverAPI,
+  PartnerProfitSharingReceiverAPI,
+  ProfitSharingReturnOrderAPI,
+  PartnerProfitSharingReturnOrderAPI,
+  PapayContractAPI,
+  PartnerPapayContractAPI,
+  PapayPaymentAPI,
+  PartnerPapayPaymentAPI,
+  PapayOrderAPI,
+  PartnerPapayOrderAPI,
+  PapayRefundAPI,
+  PartnerPapayRefundAPI,
+  BankAPI,
+} from '../generated/v2-entities.js'
+export { SandboxClient, SignKeyAPI, SandboxOrderAPI, type SandboxOptions } from './sandbox.js'

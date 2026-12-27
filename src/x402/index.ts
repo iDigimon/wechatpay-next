@@ -1,5 +1,9 @@
+export { OrderAPI } from './order.js'
+export { Credentials } from './credentials.js'
 export {
   X402Client as default,
+  Client,
+  type ClientOptions,
   X402Client,
   type X402ClientOptions,
   type X402RequestDetails,

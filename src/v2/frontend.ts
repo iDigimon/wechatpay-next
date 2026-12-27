@@ -9,6 +9,7 @@ import { contractOrderAlgorithm } from './papay-fields.js'
 import { checkedPapayResponse, papayFrontend, type V2PapayFrontend } from './papay-frontend.js'
 import type { OrdinaryPrepayId } from './papay-result.js'
 import { sign, type V2Credentials, type V2SignType } from './sign.js'
+import type { Role } from './binding.js'
 import type { Fields } from './xml.js'
 
 export type V2PaymentParams = { prepay_id: OrdinaryPrepayId } & (
@@ -93,7 +94,9 @@ export class V2Frontend {
   readonly #packets: MiniRedPacketGrants
   /** 普通商户委托代扣的公众号、小程序和 APP 纯签约调起。 */
   readonly papay: V2PapayFrontend
-  constructor(config: Required<V2Credentials>, packets: MiniRedPacketGrants) {
+  readonly #role: Role | undefined
+  constructor(config: Required<V2Credentials>, packets: MiniRedPacketGrants, role?: Role) {
+    this.#role = role
     this.#packets = packets
     this.redPacket = this.redPacket.bind(this)
     this.#config = config
@@ -131,6 +134,11 @@ export class V2Frontend {
       params,
     )
     const hasSubMerchant = Object.hasOwn(params, 'sub_mch_id')
+    if (
+      (this.#role === 'merchant' && (hasSubMerchant || Object.hasOwn(params, 'sub_appid'))) ||
+      (this.#role === 'partner' && fields.channel === 'app' && !hasSubMerchant)
+    )
+      throw new RequestValidationError(operation, 'params', 'invalid_combination')
     if (Object.hasOwn(params, 'sub_appid') && !fields.sub_appid)
       throw new RequestValidationError(operation, 'sub_appid')
     if (hasSubMerchant && (fields.channel !== 'app' || !fields.sub_mch_id))

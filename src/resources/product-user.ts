@@ -1,4 +1,4 @@
-import type { Merchant } from '../auth/merchant.js'
+import type { MerchantIdentity } from '../auth/merchant.js'
 import { RequestValidationError } from '../core/errors.js'
 import type {
   ProductUserBundle,
@@ -47,6 +47,24 @@ function validOrder(order: ProductUserPaymentInfo | ProductUserScorePaymentInfo,
   )
     return false
   return !order.sub_mchid || (!!order.mchid && order.sub_mchid !== order.mchid)
+}
+
+/** 以本服务商的商户单号核销时，还须明确原下单的子商户。 */
+export function validateProductOrder(operation: string, params: Fields, mchId: string) {
+  const { associated_order_info: payment, associated_pay_score_order_info: score } =
+    params as ProductUserUseParams
+  if (payment?.out_trade_no && payment.mchid === mchId && !payment.sub_mchid)
+    throw new RequestValidationError(
+      operation,
+      'associated_order_info.sub_mchid',
+      'invalid_combination',
+    )
+  if (score?.out_order_no && score.mchid === mchId && !score.sub_mchid)
+    throw new RequestValidationError(
+      operation,
+      'associated_pay_score_order_info.sub_mchid',
+      'invalid_combination',
+    )
 }
 
 export function validateProductUser(operation: string, model: string, params: Fields) {
@@ -216,7 +234,7 @@ export function matchesProductUser(
   model: string,
   data: Fields,
   params: Fields,
-  merchant: Merchant,
+  merchant: MerchantIdentity,
 ) {
   function sameIdentity(row: Fields) {
     const { appid, ...rest } = row

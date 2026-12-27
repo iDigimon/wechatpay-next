@@ -12,41 +12,41 @@ export interface RequestMap {
     result: Types.NativePrepayResponse
   }
   'pay.transactions.jsapi': { params: Types.JsapiPrepayParams; result: Types.JsapiPrepayResponse }
-  'pay.transactions.app': { params: Types.AppPrepayParams; result: Types.AppPrepayResponse }
-  'pay.transactions.h5': { params: Types.H5PrepayParams; result: Types.H5PrepayResponse }
   'refund.domestic.refunds.create': { params: Types.RefundCreateParams; result: Types.Refund }
   'refund.domestic.refunds.get': { params: Types.RefundGetParams; result: Types.Refund }
-  'refund.domestic.refunds.applyAbnormalRefund': {
-    params: Types.AbnormalRefundParams
+  'pay.transactions.app': { params: Types.AppPrepayParams; result: Types.AppPrepayResponse }
+  'pay.transactions.h5': { params: Types.H5PrepayParams; result: Types.H5PrepayResponse }
+  'partner.pay.partner.transactions.app': {
+    params: Types.PartnerAppPrepayParams
+    result: Types.AppPrepayResponse
+  }
+  'partner.pay.partner.transactions.h5': {
+    params: Types.PartnerH5PrepayParams
+    result: Types.H5PrepayResponse
+  }
+  'partner.pay.partner.transactions': {
+    params: Types.PartnerTransactionGetParams
+    result: Types.PartnerTransaction | Types.PartnerTransactionById
+  }
+  'partner.pay.partner.transactions.close': {
+    params: Types.PartnerTransactionCloseParams
+    result: void
+  }
+  'partner.pay.partner.transactions.native': {
+    params: Types.PartnerNativePrepayParams
+    result: Types.NativePrepayResponse
+  }
+  'partner.pay.partner.transactions.jsapi': {
+    params: Types.PartnerJsapiPrepayParams
+    result: Types.JsapiPrepayResponse
+  }
+  'partner.refund.domestic.refunds.create': {
+    params: Types.PartnerRefundCreateParams
     result: Types.Refund
   }
-  'refund.domestic.refunds.payScore.create': {
-    params: Types.PayScoreRefundCreateParams
-    result: Types.PayScoreRefund
-  }
-  'refund.domestic.refunds.payScore.get': {
-    params: Types.RefundGetParams
-    result: Types.PayScoreRefund
-  }
-  'refund.domestic.refunds.mobilePlus.create': {
-    params: Types.RefundCreateParams
-    result: Types.TrafficRefund
-  }
-  'refund.domestic.refunds.mobilePlus.get': {
-    params: Types.RefundGetParams
-    result: Types.TrafficRefund
-  }
-  'refund.domestic.refunds.parking.create': {
-    params: Types.RefundCreateParams
-    result: Types.TrafficRefund
-  }
-  'refund.domestic.refunds.parking.get': {
-    params: Types.RefundGetParams
-    result: Types.TrafficRefund
-  }
-  combineTransactions: {
-    params: Types.CombineTransactionGetParams
-    result: Types.CombineTransaction
+  'partner.refund.domestic.refunds.get': {
+    params: Types.PartnerRefundGetParams
+    result: Types.Refund
   }
   'combineTransactions.jsapi': {
     params: Types.CombineJsapiPrepayParams
@@ -61,11 +61,58 @@ export interface RequestMap {
     result: Types.NativePrepayResponse
   }
   'combineTransactions.h5': { params: Types.CombineH5PrepayParams; result: Types.H5PrepayResponse }
+  combineTransactions: {
+    params: Types.CombineTransactionGetParams
+    result: Types.CombineTransaction
+  }
   'combineTransactions.close': { params: Types.CombineTransactionCloseParams; result: void }
+  'partner.combineTransactions.jsapi': {
+    params: Types.PartnerCombineJsapiPrepayParams
+    result: Types.JsapiPrepayResponse
+  }
+  'partner.combineTransactions.app': {
+    params: Types.PartnerCombineAppPrepayParams
+    result: Types.AppPrepayResponse
+  }
+  'partner.combineTransactions.native': {
+    params: Types.PartnerCombineNativePrepayParams
+    result: Types.NativePrepayResponse
+  }
+  'partner.combineTransactions.h5': {
+    params: Types.PartnerCombineH5PrepayParams
+    result: Types.H5PrepayResponse
+  }
+  'partner.combineTransactions': {
+    params: Types.CombineTransactionGetParams
+    result: Types.PartnerCombineTransaction
+  }
+  'partner.combineTransactions.close': {
+    params: Types.PartnerCombineTransactionCloseParams
+    result: void
+  }
   'bill.tradeBill': { params: Types.TradeBillParams; result: Types.Bill }
   'bill.fundFlowBill': { params: Types.FundFlowBillParams; result: Types.Bill }
+  'partner.bill.tradeBill': { params: Types.PartnerTradeBillParams; result: Types.Bill }
+  'partner.bill.fundFlowBill': { params: Types.FundFlowBillParams; result: Types.Bill }
+  'partner.bill.subMerchantFundFlowBill': {
+    params: Types.SubMerchantFundFlowBillParams
+    result: Types.SubMerchantBill
+  }
   'security.echo': { params: Types.SecurityEchoParams; result: Types.SecurityEcho }
   'certificates.list': { params: Types.CertificateListParams; result: Types.PlatformCertificates }
+  'refund.domestic.refunds.applyAbnormalRefund': {
+    params: Types.AbnormalRefundParams
+    result: Types.Refund
+  }
+  'partner.security.echo': { params: Types.SecurityEchoParams; result: Types.SecurityEcho }
+  'partner.certificates.list': {
+    params: Types.CertificateListParams
+    result: Types.PlatformCertificates
+  }
+  'partner.refund.domestic.refunds.applyAbnormalRefund': {
+    params: Types.PartnerAbnormalRefundParams
+    result: Types.Refund
+  }
   'profitSharing.transactions.amounts': {
     params: Types.ProfitSharingRemainingParams
     result: Types.ProfitSharingRemaining
@@ -83,459 +130,6 @@ export interface RequestMap {
     result: Types.ProfitSharingOrder
   }
   'profitSharing.bills': { params: Types.ProfitSharingBillParams; result: Types.ProfitSharingBill }
-  'profitSharing.receivers.add': {
-    params: Types.ProfitSharingReceiverAddParams
-    result: Types.ProfitSharingReceiverAddResponse
-  }
-  'profitSharing.receivers.delete': {
-    params: Types.ProfitSharingReceiverDeleteParams
-    result: Types.ProfitSharingReceiverDeleteResponse
-  }
-  'profitSharing.returnOrders.create': {
-    params: Types.ProfitSharingReturnCreateParams
-    result: Types.ProfitSharingReturn
-  }
-  'profitSharing.returnOrders.get': {
-    params: Types.ProfitSharingReturnGetParams
-    result: Types.ProfitSharingReturn
-  }
-  'fundApp.mchTransfer.transferBills.get': {
-    params: Types.TransferGetParams
-    result: Types.Transfer
-  }
-  'fundApp.mchTransfer.transferBills.create': {
-    params: Types.TransferCreateParams
-    result: Types.TransferCreateResponse
-  }
-  'fundApp.mchTransfer.transferBills.cancel': {
-    params: Types.TransferCancelParams
-    result: Types.TransferCancelResponse
-  }
-  'fundApp.mchTransfer.transferBills.preTransferWithAuthorization': {
-    params: Types.TransferCreateWithAuthorizationParams
-    result: Types.TransferCreateWithAuthorizationResponse
-  }
-  'fundApp.mchTransfer.transferBills.transfer': {
-    params: Types.TransferCreateAuthorizedParams
-    result: Types.AuthorizedTransfer
-  }
-  'fundApp.mchTransfer.userConfirmAuthorization.create': {
-    params: Types.TransferAuthorizationCreateParams
-    result: Types.TransferAuthorizationCreateResponse
-  }
-  'fundApp.mchTransfer.userConfirmAuthorization.get': {
-    params: Types.TransferAuthorizationGetParams
-    result: Types.TransferAuthorization
-  }
-  'fundApp.mchTransfer.userConfirmAuthorization.close': {
-    params: Types.TransferAuthorizationCloseParams
-    result: Types.ClosedTransferAuthorization
-  }
-  'fundApp.mchTransfer.elecSign.apply': {
-    params: Types.TransferReceiptParams
-    result: Types.TransferReceiptApplication
-  }
-  'fundApp.mchTransfer.elecSign.get': {
-    params: Types.TransferReceiptParams
-    result: Types.TransferReceipt
-  }
-  'merchantService.complaintsV2.list': {
-    params: Types.ComplaintListParams
-    result: Types.ComplaintList
-  }
-  'merchantService.complaintsV2.get': { params: Types.ComplaintGetParams; result: Types.Complaint }
-  'merchantService.complaintsV2.negotiationHistorys': {
-    params: Types.ComplaintHistoryParams
-    result: Types.ComplaintHistory
-  }
-  'merchantService.complaintsV2.response': { params: Types.ComplaintRespondParams; result: void }
-  'merchantService.complaintsV2.complete': { params: Types.ComplaintCompleteParams; result: void }
-  'merchantService.complaintsV2.updateRefundProgress': {
-    params: Types.ComplaintUpdateRefundProgressParams
-    result: void
-  }
-  'merchantService.complaintsV2.responseImmediateService': {
-    params: Types.ComplaintRespondImmediateParams
-    result: Types.ComplaintImmediateResponse
-  }
-  'merchantService.complaintNotifications.create': {
-    params: Types.ComplaintNotificationAddressParams
-    result: Types.ComplaintNotificationAddress
-  }
-  'merchantService.complaintNotifications.get': {
-    params: Types.ComplaintNotificationEmptyParams
-    result: Types.ComplaintNotificationAddress
-  }
-  'merchantService.complaintNotifications.update': {
-    params: Types.ComplaintNotificationAddressParams
-    result: Types.ComplaintNotificationAddress
-  }
-  'merchantService.complaintNotifications.delete': {
-    params: Types.ComplaintNotificationEmptyParams
-    result: void
-  }
-  'merchantService.images.upload': {
-    params: Types.ComplaintImageUploadParams
-    result: Types.ComplaintImageUploaded
-  }
-  'merchantService.images.download': { params: Types.ComplaintImageDownloadParams; result: Buffer }
-  'papay.contracts.notify': { params: Types.PapayNotifyParams; result: void }
-  'marketing.favor.couponStocks': {
-    params: Types.FavorStockCreateParams
-    result: Types.FavorStockCreated
-  }
-  'marketing.favor.stocks.start': {
-    params: Types.FavorStockParams
-    result: Types.FavorStockStarted
-  }
-  'marketing.favor.stocks.pause': { params: Types.FavorStockParams; result: Types.FavorStockPaused }
-  'marketing.favor.stocks.restart': {
-    params: Types.FavorStockParams
-    result: Types.FavorStockRestarted
-  }
-  'marketing.favor.stocks.list': {
-    params: Types.FavorStockListParams
-    result: Types.FavorStockPage
-  }
-  'marketing.favor.stocks.get': { params: Types.FavorStockParams; result: Types.FavorStock }
-  'marketing.favor.stocks.merchants': {
-    params: Types.FavorStockScopeParams
-    result: Types.FavorStockMerchants
-  }
-  'marketing.favor.stocks.items': {
-    params: Types.FavorStockScopeParams
-    result: Types.FavorStockItems
-  }
-  'marketing.favor.stocks.useFlow': { params: Types.FavorFlowParams; result: Types.FavorFlow }
-  'marketing.favor.stocks.refundFlow': { params: Types.FavorFlowParams; result: Types.FavorFlow }
-  'marketing.favor.users.coupons.list': {
-    params: Types.FavorCouponListParams
-    result: Types.FavorCouponPage
-  }
-  'marketing.favor.users.coupons.send': {
-    params: Types.FavorCouponSendParams
-    result: Types.FavorCouponSent
-  }
-  'marketing.favor.users.coupons.get': {
-    params: Types.FavorCouponGetParams
-    result: Types.FavorCoupon
-  }
-  'marketing.favor.callbacks.get': {
-    params: Types.FavorCallbackGetParams
-    result: Types.FavorCallback
-  }
-  'marketing.favor.callbacks.set': {
-    params: Types.FavorCallbackSetParams
-    result: Types.FavorCallbackUpdated
-  }
-  'marketing.favor.media.imageUpload': {
-    params: Types.MarketingImageParams
-    result: Types.MarketingImage
-  }
-  'marketing.partnerships.build': {
-    params: Types.MarketingPartnershipBuildParams
-    result: Types.MarketingPartnership
-  }
-  'marketing.partnerships.list': {
-    params: Types.MarketingPartnershipListParams
-    result: Types.MarketingPartnershipPage
-  }
-  'marketing.busiFavor.stocks.create': {
-    params: Types.BusiFavorStockCreateParams
-    result: Types.BusiFavorStockCreated
-  }
-  'marketing.busiFavor.users.coupons.list': {
-    params: Types.BusiFavorCouponListParams
-    result: Types.BusiFavorCouponPage
-  }
-  'marketing.busiFavor.users.coupons.appids.get': {
-    params: Types.BusiFavorCouponGetParams
-    result: Types.BusiFavorCoupon
-  }
-  'marketing.memberCardOpen.cards.codes.rights': {
-    params: Types.MemberCardRightsParams
-    result: void
-  }
-  'marketing.payGiftActivity.uniqueThresholdActivity': {
-    params: Types.PayGiftCreateParams
-    result: Types.PayGiftCreated
-  }
-  'marketing.payGiftActivity.activities.get': {
-    params: Types.PayGiftGetParams
-    result: Types.PayGiftActivity
-  }
-  'marketing.payGiftActivity.activities.list': {
-    params: Types.PayGiftListParams
-    result: Types.PayGiftPage
-  }
-  'marketing.payGiftActivity.activities.terminate': {
-    params: Types.PayGiftGetParams
-    result: Types.PayGiftTerminated
-  }
-  'marketing.payGiftActivity.activities.merchants.list': {
-    params: Types.PayGiftMembersParams
-    result: Types.PayGiftMerchantPage
-  }
-  'marketing.payGiftActivity.activities.merchants.add': {
-    params: Types.PayGiftAddParams
-    result: Types.PayGiftMerchantsAdded
-  }
-  'marketing.payGiftActivity.activities.merchants.delete': {
-    params: Types.PayGiftRemoveParams
-    result: Types.PayGiftMerchantsRemoved
-  }
-  'marketing.payGiftActivity.activities.goods.list': {
-    params: Types.PayGiftMembersParams
-    result: Types.PayGiftGoodsPage
-  }
-  'businessCircle.points.notify': { params: Types.BusinessCircleNotifyPointsParams; result: void }
-  'businessCircle.userAuthorizations': {
-    params: Types.BusinessCircleGetAuthorizationParams
-    result: Types.BusinessCircleAuthorization
-  }
-  'businessCircle.users.points.commitStatus': {
-    params: Types.BusinessCircleGetPointsStatusParams
-    result: Types.BusinessCirclePointsStatus
-  }
-  'businessCircle.parkings': { params: Types.BusinessCircleSyncParkingParams; result: void }
-  'smartGuide.guides.list': { params: Types.SmartGuideListParams; result: Types.SmartGuidePage }
-  'smartGuide.guides.create': {
-    params: Types.SmartGuideCreateParams
-    result: Types.SmartGuideCreated
-  }
-  'smartGuide.guides.update': { params: Types.SmartGuideUpdateParams; result: void }
-  'smartGuide.guides.assign': { params: Types.SmartGuideAssignParams; result: void }
-  'payScore.serviceOrder.create': {
-    params: Types.PayScoreOrderCreateParams
-    result: Types.PayScoreOrderCreated
-  }
-  'payScore.serviceOrder.get': {
-    params: Types.PayScoreOrderGetParams
-    result: Types.PayScoreOrderDetail
-  }
-  'payScore.serviceOrder.cancel': {
-    params: Types.PayScoreOrderCancelParams
-    result: Types.PayScoreOrderCanceled
-  }
-  'payScore.serviceOrder.complete': {
-    params: Types.PayScoreOrderCompleteParams
-    result: Types.PayScoreOrderCompleted
-  }
-  'payScore.serviceOrder.modify': {
-    params: Types.PayScoreOrderModifyParams
-    result: Types.PayScoreOrderModified
-  }
-  'payScore.serviceOrder.sync': {
-    params: Types.PayScoreOrderSyncParams
-    result: Types.PayScoreOrderSynced
-  }
-  'mobilePlus.contract.presign': {
-    params: Types.MobilePlusPresignParams
-    result: Types.MobilePlusPresignToken
-  }
-  'mobilePlus.contract.queryContractByContractNo': {
-    params: Types.MobilePlusContractGetParams
-    result: Types.MobilePlusContract
-  }
-  'mobilePlus.contract.queryContractByOutContractNo': {
-    params: Types.MobilePlusContractGetByOutContractNoParams
-    result: Types.MobilePlusContract
-  }
-  'mobilePlus.contract.terminateContract': {
-    params: Types.MobilePlusTerminateParams
-    result: Types.MobilePlusTermination
-  }
-  'mobilePlus.orders.create': {
-    params: Types.MobilePlusOrderCreateParams
-    result: Types.MobilePlusOrderAcceptance
-  }
-  'mobilePlus.orders.get': { params: Types.MobilePlusOrderGetParams; result: Types.MobilePlusOrder }
-  'vehicle.parking.parkings.create': {
-    params: Types.ParkingEntryCreateParams
-    result: Types.ParkingEntry
-  }
-  'vehicle.parking.services.find': {
-    params: Types.ParkingServiceFindParams
-    result: Types.ParkingService
-  }
-  'vehicle.transactions.get': { params: Types.ParkingOrderGetParams; result: Types.ParkingOrder }
-  'vehicle.transactions.parking': {
-    params: Types.ParkingOrderCreateParams
-    result: Types.ParkingOrderAcceptance
-  }
-  'medIns.orders.create': { params: Types.MedicalOrderCreateParams; result: Types.MedicalOrder }
-  'medIns.orders.get': { params: Types.MedicalOrderGetParams; result: Types.MedicalOrder }
-  'medIns.refunds.notify': { params: Types.MedicalRefundNotifyParams; result: void }
-  'transfer.batches.create': {
-    params: Types.LegacyBatchCreateParams
-    result: Types.LegacyBatchCreated
-  }
-  'transfer.batches.get': { params: Types.LegacyBatchGetParams; result: Types.LegacyBatchQuery }
-  'transfer.batches.details.get': {
-    params: Types.LegacyBatchDetailParams
-    result: Types.LegacyBatchDetail
-  }
-  'transfer.billReceipt.apply': {
-    params: Types.LegacyBatchReceiptParams
-    result: Types.LegacyBatchReceipt
-  }
-  'transfer.billReceipt.get': {
-    params: Types.LegacyBatchReceiptParams
-    result: Types.LegacyBatchReceipt
-  }
-  'transferDetail.electronicReceipts.apply': {
-    params: Types.LegacyBatchDetailReceiptParams
-    result: Types.LegacyDetailReceipt
-  }
-  'transferDetail.electronicReceipts.get': {
-    params: Types.LegacyBatchDetailReceiptParams
-    result: Types.LegacyDetailReceipt
-  }
-  'partner.pay.partner.transactions': {
-    params: Types.PartnerTransactionGetParams
-    result: Types.PartnerTransaction | Types.PartnerTransactionById
-  }
-  'partner.pay.partner.transactions.app': {
-    params: Types.PartnerAppPrepayParams
-    result: Types.AppPrepayResponse
-  }
-  'partner.pay.partner.transactions.h5': {
-    params: Types.PartnerH5PrepayParams
-    result: Types.H5PrepayResponse
-  }
-  'partner.pay.partner.transactions.close': {
-    params: Types.PartnerTransactionCloseParams
-    result: void
-  }
-  'partner.pay.partner.transactions.native': {
-    params: Types.PartnerNativePrepayParams
-    result: Types.NativePrepayResponse
-  }
-  'partner.pay.partner.transactions.jsapi': {
-    params: Types.PartnerJsapiPrepayParams
-    result: Types.JsapiPrepayResponse
-  }
-  'partner.pay.partner.transactions.ecommerce': {
-    params: Types.PartnerTransactionGetParams
-    result: Types.PartnerTransactionById | Types.PartnerTransaction
-  }
-  'partner.pay.partner.transactions.ecommerce.jsapi': {
-    params: Types.EcommerceJsapiPrepayParams
-    result: Types.JsapiPrepayResponse
-  }
-  'partner.pay.partner.transactions.ecommerce.app': {
-    params: Types.EcommerceAppPrepayParams
-    result: Types.AppPrepayResponse
-  }
-  'partner.pay.partner.transactions.ecommerce.h5': {
-    params: Types.EcommerceH5PrepayParams
-    result: Types.H5PrepayResponse
-  }
-  'partner.pay.partner.transactions.ecommerce.native': {
-    params: Types.EcommerceNativePrepayParams
-    result: Types.NativePrepayResponse
-  }
-  'partner.pay.partner.transactions.ecommerce.close': {
-    params: Types.PartnerTransactionCloseParams
-    result: void
-  }
-  'partner.refund.domestic.refunds.create': {
-    params: Types.PartnerRefundCreateParams
-    result: Types.Refund
-  }
-  'partner.refund.domestic.refunds.get': {
-    params: Types.PartnerRefundGetParams
-    result: Types.Refund
-  }
-  'partner.refund.domestic.refunds.applyAbnormalRefund': {
-    params: Types.PartnerAbnormalRefundParams
-    result: Types.Refund
-  }
-  'partner.refund.domestic.refunds.payScore.create': {
-    params: Types.PartnerPayScoreRefundCreateParams
-    result: Types.PartnerPayScoreRefund
-  }
-  'partner.refund.domestic.refunds.payScore.get': {
-    params: Types.PartnerRefundGetParams
-    result: Types.PartnerPayScoreRefund
-  }
-  'partner.refund.domestic.refunds.mobilePlus.create': {
-    params: Types.PartnerRefundCreateParams
-    result: Types.TrafficRefund
-  }
-  'partner.refund.domestic.refunds.mobilePlus.get': {
-    params: Types.PartnerRefundGetParams
-    result: Types.TrafficRefund
-  }
-  'partner.refund.domestic.refunds.parking.create': {
-    params: Types.PartnerRefundCreateParams
-    result: Types.TrafficRefund
-  }
-  'partner.refund.domestic.refunds.parking.get': {
-    params: Types.PartnerRefundGetParams
-    result: Types.TrafficRefund
-  }
-  'partner.combineTransactions': {
-    params: Types.CombineTransactionGetParams
-    result: Types.PartnerCombineTransaction
-  }
-  'partner.combineTransactions.jsapi': {
-    params: Types.PartnerCombineJsapiPrepayParams
-    result: Types.JsapiPrepayResponse
-  }
-  'partner.combineTransactions.app': {
-    params: Types.PartnerCombineAppPrepayParams
-    result: Types.AppPrepayResponse
-  }
-  'partner.combineTransactions.native': {
-    params: Types.PartnerCombineNativePrepayParams
-    result: Types.NativePrepayResponse
-  }
-  'partner.combineTransactions.h5': {
-    params: Types.PartnerCombineH5PrepayParams
-    result: Types.H5PrepayResponse
-  }
-  'partner.combineTransactions.close': {
-    params: Types.PartnerCombineTransactionCloseParams
-    result: void
-  }
-  'partner.combineTransactions.ecommerce': {
-    params: Types.CombineTransactionGetParams
-    result: Types.PartnerEcommerceCombineTransaction
-  }
-  'partner.combineTransactions.ecommerce.jsapi': {
-    params: Types.EcommerceCombineJsapiPrepayParams
-    result: Types.JsapiPrepayResponse
-  }
-  'partner.combineTransactions.ecommerce.app': {
-    params: Types.EcommerceCombineAppPrepayParams
-    result: Types.AppPrepayResponse
-  }
-  'partner.combineTransactions.ecommerce.h5': {
-    params: Types.EcommerceCombineH5PrepayParams
-    result: Types.H5PrepayResponse
-  }
-  'partner.combineTransactions.ecommerce.native': {
-    params: Types.EcommerceCombineNativePrepayParams
-    result: Types.NativePrepayResponse
-  }
-  'partner.combineTransactions.ecommerce.close': {
-    params: Types.PartnerCombineTransactionCloseParams
-    result: void
-  }
-  'partner.bill.tradeBill': { params: Types.PartnerTradeBillParams; result: Types.Bill }
-  'partner.bill.tradeBill.ecommerce': { params: Types.PartnerTradeBillParams; result: Types.Bill }
-  'partner.bill.fundFlowBill': { params: Types.FundFlowBillParams; result: Types.Bill }
-  'partner.bill.fundFlowBill.ecommerce': { params: Types.FundFlowBillParams; result: Types.Bill }
-  'partner.bill.subMerchantFundFlowBill': {
-    params: Types.SubMerchantFundFlowBillParams
-    result: Types.SubMerchantBill
-  }
-  'partner.security.echo': { params: Types.SecurityEchoParams; result: Types.SecurityEcho }
-  'partner.certificates.list': {
-    params: Types.CertificateListParams
-    result: Types.PlatformCertificates
-  }
   'partner.profitSharing.transactions.amounts': {
     params: Types.ProfitSharingRemainingParams
     result: Types.ProfitSharingRemaining
@@ -560,9 +154,13 @@ export interface RequestMap {
     params: Types.PartnerProfitSharingBillParams
     result: Types.ProfitSharingBill
   }
-  'partner.profitSharing.bills.ecommerce': {
-    params: Types.PartnerProfitSharingBillParams
-    result: Types.ProfitSharingBill
+  'profitSharing.receivers.add': {
+    params: Types.ProfitSharingReceiverAddParams
+    result: Types.ProfitSharingReceiverAddResponse
+  }
+  'profitSharing.receivers.delete': {
+    params: Types.ProfitSharingReceiverDeleteParams
+    result: Types.ProfitSharingReceiverDeleteResponse
   }
   'partner.profitSharing.receivers.add': {
     params: Types.PartnerProfitSharingReceiverAddParams
@@ -572,6 +170,14 @@ export interface RequestMap {
     params: Types.PartnerProfitSharingReceiverDeleteParams
     result: Types.PartnerProfitSharingReceiverDeleteResponse
   }
+  'profitSharing.returnOrders.create': {
+    params: Types.ProfitSharingReturnCreateParams
+    result: Types.ProfitSharingReturn
+  }
+  'profitSharing.returnOrders.get': {
+    params: Types.ProfitSharingReturnGetParams
+    result: Types.ProfitSharingReturn
+  }
   'partner.profitSharing.returnOrders.create': {
     params: Types.PartnerProfitSharingReturnCreateParams
     result: Types.PartnerProfitSharingReturn
@@ -580,6 +186,46 @@ export interface RequestMap {
     params: Types.PartnerProfitSharingReturnGetParams
     result: Types.PartnerProfitSharingReturn
   }
+  'fundApp.mchTransfer.transferBills.get': {
+    params: Types.TransferGetParams
+    result: Types.Transfer
+  }
+  'fundApp.mchTransfer.transferBills.create': {
+    params: Types.TransferCreateParams
+    result: Types.TransferCreateResponse
+  }
+  'fundApp.mchTransfer.transferBills.cancel': {
+    params: Types.TransferCancelParams
+    result: Types.TransferCancelResponse
+  }
+  'fundApp.mchTransfer.transferBills.preTransferWithAuthorization': {
+    params: Types.TransferCreateWithAuthorizationParams
+    result: Types.TransferCreateWithAuthorizationResponse
+  }
+  'fundApp.mchTransfer.userConfirmAuthorization.create': {
+    params: Types.TransferAuthorizationCreateParams
+    result: Types.TransferAuthorizationCreateResponse
+  }
+  'fundApp.mchTransfer.userConfirmAuthorization.get': {
+    params: Types.TransferAuthorizationGetParams
+    result: Types.TransferAuthorization
+  }
+  'fundApp.mchTransfer.userConfirmAuthorization.close': {
+    params: Types.TransferAuthorizationCloseParams
+    result: Types.ClosedTransferAuthorization
+  }
+  'fundApp.mchTransfer.transferBills.transfer': {
+    params: Types.TransferCreateAuthorizedParams
+    result: Types.AuthorizedTransfer
+  }
+  'fundApp.mchTransfer.elecSign.apply': {
+    params: Types.TransferReceiptParams
+    result: Types.TransferReceiptApplication
+  }
+  'fundApp.mchTransfer.elecSign.get': {
+    params: Types.TransferReceiptParams
+    result: Types.TransferReceipt
+  }
   'partner.merchant.media.upload': {
     params: Types.PartnerMediaUploadParams
     result: Types.PartnerMedia
@@ -587,26 +233,6 @@ export interface RequestMap {
   'partner.merchant.media.videoUpload': {
     params: Types.PartnerMediaUploadParams
     result: Types.PartnerMedia
-  }
-  'partner.merchant.fund.balance.get': {
-    params: Types.EcommerceBalanceGetParams
-    result: Types.EcommerceBalance
-  }
-  'partner.merchant.fund.dayEndBalance': {
-    params: Types.EcommerceBalanceDayEndParams
-    result: Types.EcommerceBalance
-  }
-  'partner.merchant.fund.withdraw.create': {
-    params: Types.EcommerceWithdrawalCreateParams
-    result: Types.EcommerceWithdrawalCreated
-  }
-  'partner.merchant.fund.withdraw.get': {
-    params: Types.EcommerceWithdrawalGetParams
-    result: Types.EcommerceWithdrawalDetail
-  }
-  'partner.merchant.fund.withdraw.billType': {
-    params: Types.EcommerceExceptionBillParams
-    result: Types.Bill
   }
   'partner.compliance.inactiveMerchantIdentityVerification.merchants.create': {
     params: Types.InactiveVerificationCreateParams
@@ -652,6 +278,15 @@ export interface RequestMap {
     params: Types.SubMerchantLimitationsParams
     result: Types.SubMerchantLimitations
   }
+  'merchantService.complaintsV2.list': {
+    params: Types.ComplaintListParams
+    result: Types.ComplaintList
+  }
+  'merchantService.complaintsV2.get': { params: Types.ComplaintGetParams; result: Types.Complaint }
+  'merchantService.complaintsV2.negotiationHistorys': {
+    params: Types.ComplaintHistoryParams
+    result: Types.ComplaintHistory
+  }
   'partner.merchantService.complaintsV2.list': {
     params: Types.ComplaintListParams
     result: Types.PartnerComplaintList
@@ -664,21 +299,21 @@ export interface RequestMap {
     params: Types.ComplaintHistoryParams
     result: Types.ComplaintHistory
   }
-  'partner.merchantService.complaintsV2.response': {
-    params: Types.ComplaintRespondParams
-    result: void
+  'merchantService.complaintNotifications.create': {
+    params: Types.ComplaintNotificationAddressParams
+    result: Types.ComplaintNotificationAddress
   }
-  'partner.merchantService.complaintsV2.complete': {
-    params: Types.ComplaintCompleteParams
-    result: void
+  'merchantService.complaintNotifications.get': {
+    params: Types.ComplaintNotificationEmptyParams
+    result: Types.ComplaintNotificationAddress
   }
-  'partner.merchantService.complaintsV2.updateRefundProgress': {
-    params: Types.ComplaintUpdateRefundProgressParams
-    result: void
+  'merchantService.complaintNotifications.update': {
+    params: Types.ComplaintNotificationAddressParams
+    result: Types.ComplaintNotificationAddress
   }
-  'partner.merchantService.complaintsV2.responseImmediateService': {
-    params: Types.ComplaintRespondImmediateParams
-    result: Types.ComplaintImmediateResponse
+  'merchantService.complaintNotifications.delete': {
+    params: Types.ComplaintNotificationEmptyParams
+    result: void
   }
   'partner.merchantService.complaintNotifications.create': {
     params: Types.ComplaintNotificationAddressParams
@@ -696,6 +331,37 @@ export interface RequestMap {
     params: Types.ComplaintNotificationEmptyParams
     result: void
   }
+  'merchantService.complaintsV2.response': { params: Types.ComplaintRespondParams; result: void }
+  'merchantService.complaintsV2.complete': { params: Types.ComplaintCompleteParams; result: void }
+  'merchantService.complaintsV2.updateRefundProgress': {
+    params: Types.ComplaintUpdateRefundProgressParams
+    result: void
+  }
+  'merchantService.complaintsV2.responseImmediateService': {
+    params: Types.ComplaintRespondImmediateParams
+    result: Types.ComplaintImmediateResponse
+  }
+  'partner.merchantService.complaintsV2.response': {
+    params: Types.ComplaintRespondParams
+    result: void
+  }
+  'partner.merchantService.complaintsV2.complete': {
+    params: Types.ComplaintCompleteParams
+    result: void
+  }
+  'partner.merchantService.complaintsV2.updateRefundProgress': {
+    params: Types.ComplaintUpdateRefundProgressParams
+    result: void
+  }
+  'partner.merchantService.complaintsV2.responseImmediateService': {
+    params: Types.ComplaintRespondImmediateParams
+    result: Types.ComplaintImmediateResponse
+  }
+  'merchantService.images.upload': {
+    params: Types.ComplaintImageUploadParams
+    result: Types.ComplaintImageUploaded
+  }
+  'merchantService.images.download': { params: Types.ComplaintImageDownloadParams; result: Buffer }
   'partner.merchantService.images.upload': {
     params: Types.ComplaintImageUploadParams
     result: Types.ComplaintImageUploaded
@@ -704,6 +370,7 @@ export interface RequestMap {
     params: Types.ComplaintImageDownloadParams
     result: Buffer
   }
+  'papay.contracts.notify': { params: Types.PapayNotifyParams; result: void }
   'partner.ecommerce.applyments.create': {
     params: Types.EcommerceApplicationCreateParams
     result: Types.EcommerceApplicationCreated
@@ -728,21 +395,21 @@ export interface RequestMap {
     params: Types.EcommerceCancellationGetParams
     result: Types.EcommerceCancellation
   }
-  'partner.ecommerce.account.cancelApplications.create': {
-    params: Types.LegacyCancellationCreateParams
-    result: Types.LegacyCancellationApplication
-  }
-  'partner.ecommerce.account.cancelApplications.get': {
-    params: Types.LegacyCancellationGetParams
-    result: Types.LegacyCancellationApplication
-  }
-  'partner.ecommerce.account.cancelApplications.media': {
-    params: Types.LegacyCancellationUploadParams
-    result: Types.LegacyCancellationImage
-  }
   'partner.ecommerce.subjectSubMerchants': {
     params: Types.EcommerceSubjectListParams
     result: Types.EcommerceSubjectList
+  }
+  'partner.mchAlterApply.mchSubjectAlterApplyment.create': {
+    params: Types.EcommerceSubjectChangeCreateParams
+    result: Types.EcommerceSubjectChangeCreated
+  }
+  'partner.mchAlterApply.mchSubjectAlterApplyment.revoke': {
+    params: Types.EcommerceSubjectChangeRevokeParams
+    result: Types.EcommerceSubjectChangeRevoked
+  }
+  'partner.mchAlterApply.mchSubjectAlterApplyment.get': {
+    params: Types.EcommerceSubjectChangeGetParams
+    result: Types.EcommerceSubjectChange
   }
   'partner.ecommerce.profitSharing.orders.create': {
     params: Types.EcommerceSharingCreateParams
@@ -751,10 +418,6 @@ export interface RequestMap {
   'partner.ecommerce.profitSharing.orders.get': {
     params: Types.EcommerceSharingGetParams
     result: Types.EcommerceSharingOrder
-  }
-  'partner.ecommerce.profitSharing.orders.amounts': {
-    params: Types.EcommerceSharingRemainingParams
-    result: Types.EcommerceSharingRemaining
   }
   'partner.ecommerce.profitSharing.returnOrders.create': {
     params: Types.EcommerceSharingReturnCreateParams
@@ -767,6 +430,10 @@ export interface RequestMap {
   'partner.ecommerce.profitSharing.finishOrder': {
     params: Types.EcommerceSharingUnfreezeParams
     result: Types.EcommerceSharingUnfrozen
+  }
+  'partner.ecommerce.profitSharing.orders.amounts': {
+    params: Types.EcommerceSharingRemainingParams
+    result: Types.EcommerceSharingRemaining
   }
   'partner.ecommerce.profitSharing.receivers.add': {
     params: Types.EcommerceSharingReceiverAddParams
@@ -808,6 +475,14 @@ export interface RequestMap {
     params: Types.EcommerceRefundAbnormalParams
     result: Types.EcommerceRefund
   }
+  'partner.merchant.fund.balance.get': {
+    params: Types.EcommerceBalanceGetParams
+    result: Types.EcommerceBalance
+  }
+  'partner.merchant.fund.dayEndBalance': {
+    params: Types.EcommerceBalanceDayEndParams
+    result: Types.EcommerceBalance
+  }
   'partner.ecommerce.fund.balance.get': {
     params: Types.EcommerceBalanceSubMerchantGetParams
     result: Types.EcommerceSubMerchantBalance
@@ -824,21 +499,13 @@ export interface RequestMap {
     params: Types.EcommerceWithdrawalSubMerchantGetParams
     result: Types.EcommerceWithdrawalSubMerchantDetail
   }
-  'partner.ecommerce.bill.fundFlowBill': {
-    params: Types.EcommerceFundFlowBillParams
-    result: Types.SubMerchantBill
+  'partner.merchant.fund.withdraw.create': {
+    params: Types.EcommerceWithdrawalCreateParams
+    result: Types.EcommerceWithdrawalCreated
   }
-  'partner.mchAlterApply.mchSubjectAlterApplyment.create': {
-    params: Types.EcommerceSubjectChangeCreateParams
-    result: Types.EcommerceSubjectChangeCreated
-  }
-  'partner.mchAlterApply.mchSubjectAlterApplyment.revoke': {
-    params: Types.EcommerceSubjectChangeRevokeParams
-    result: Types.EcommerceSubjectChangeRevoked
-  }
-  'partner.mchAlterApply.mchSubjectAlterApplyment.get': {
-    params: Types.EcommerceSubjectChangeGetParams
-    result: Types.EcommerceSubjectChange
+  'partner.merchant.fund.withdraw.get': {
+    params: Types.EcommerceWithdrawalGetParams
+    result: Types.EcommerceWithdrawalDetail
   }
   'partner.platSolution.ecommerce.withdraw.dayEndBalanceWithdraw.create': {
     params: Types.EcommerceWithdrawalDayEndCreateParams
@@ -847,6 +514,14 @@ export interface RequestMap {
   'partner.platSolution.ecommerce.withdraw.dayEndBalanceWithdraw.get': {
     params: Types.EcommerceWithdrawalDayEndGetParams
     result: Types.EcommerceWithdrawalDayEndDetail
+  }
+  'partner.merchant.fund.withdraw.billType': {
+    params: Types.EcommerceExceptionBillParams
+    result: Types.Bill
+  }
+  'partner.ecommerce.bill.fundFlowBill': {
+    params: Types.EcommerceFundFlowBillParams
+    result: Types.SubMerchantBill
   }
   'partner.fundsToOversea.billDownloadUrl': {
     params: Types.EcommerceExchangeBillParams
@@ -863,6 +538,52 @@ export interface RequestMap {
   'partner.fundsToOversea.orders.get': {
     params: Types.EcommerceOverseasGetParams
     result: Types.EcommerceOverseasOrder
+  }
+  'marketing.favor.couponStocks': {
+    params: Types.FavorStockCreateParams
+    result: Types.FavorStockCreated
+  }
+  'marketing.favor.stocks.start': {
+    params: Types.FavorStockParams
+    result: Types.FavorStockStarted
+  }
+  'marketing.favor.stocks.pause': { params: Types.FavorStockParams; result: Types.FavorStockPaused }
+  'marketing.favor.stocks.restart': {
+    params: Types.FavorStockParams
+    result: Types.FavorStockRestarted
+  }
+  'marketing.favor.stocks.list': {
+    params: Types.FavorStockListParams
+    result: Types.FavorStockPage
+  }
+  'marketing.favor.stocks.get': { params: Types.FavorStockParams; result: Types.FavorStock }
+  'marketing.favor.stocks.merchants': {
+    params: Types.FavorStockScopeParams
+    result: Types.FavorStockMerchants
+  }
+  'marketing.favor.stocks.items': {
+    params: Types.FavorStockScopeParams
+    result: Types.FavorStockItems
+  }
+  'marketing.favor.users.coupons.list': {
+    params: Types.FavorCouponListParams
+    result: Types.FavorCouponPage
+  }
+  'marketing.favor.users.coupons.send': {
+    params: Types.FavorCouponSendParams
+    result: Types.FavorCouponSent
+  }
+  'marketing.favor.users.coupons.get': {
+    params: Types.FavorCouponGetParams
+    result: Types.FavorCoupon
+  }
+  'marketing.favor.callbacks.get': {
+    params: Types.FavorCallbackGetParams
+    result: Types.FavorCallback
+  }
+  'marketing.favor.callbacks.set': {
+    params: Types.FavorCallbackSetParams
+    result: Types.FavorCallbackUpdated
   }
   'partner.marketing.favor.couponStocks': {
     params: Types.FavorStockCreateParams
@@ -893,14 +614,6 @@ export interface RequestMap {
     params: Types.FavorStockScopeParams
     result: Types.FavorStockItems
   }
-  'partner.marketing.favor.stocks.useFlow': {
-    params: Types.FavorFlowParams
-    result: Types.FavorFlow
-  }
-  'partner.marketing.favor.stocks.refundFlow': {
-    params: Types.FavorFlowParams
-    result: Types.FavorFlow
-  }
   'partner.marketing.favor.users.coupons.list': {
     params: Types.FavorCouponListParams
     result: Types.FavorCouponPage
@@ -921,226 +634,23 @@ export interface RequestMap {
     params: Types.FavorCallbackSetParams
     result: Types.FavorCallbackUpdated
   }
-  'partner.marketing.favor.media.imageUpload': {
-    params: Types.MarketingImageParams
-    result: Types.MarketingImage
+  'businessCircle.points.notify': { params: Types.BusinessCircleNotifyPointsParams; result: void }
+  'businessCircle.userAuthorizations': {
+    params: Types.BusinessCircleGetAuthorizationParams
+    result: Types.BusinessCircleAuthorization
   }
-  'partner.marketing.partnerships.build': {
-    params: Types.MarketingPartnershipBuildParams
-    result: Types.MarketingPartnership
+  'businessCircle.users.points.commitStatus': {
+    params: Types.BusinessCircleGetPointsStatusParams
+    result: Types.BusinessCirclePointsStatus
   }
-  'partner.marketing.partnerships.list': {
-    params: Types.MarketingPartnershipListParams
-    result: Types.MarketingPartnershipPage
+  'businessCircle.parkings': { params: Types.BusinessCircleSyncParkingParams; result: void }
+  'smartGuide.guides.list': { params: Types.SmartGuideListParams; result: Types.SmartGuidePage }
+  'smartGuide.guides.create': {
+    params: Types.SmartGuideCreateParams
+    result: Types.SmartGuideCreated
   }
-  'partner.marketing.busiFavor.stocks.create': {
-    params: Types.PartnerBusiFavorStockCreateParams
-    result: Types.BusiFavorStockCreated
-  }
-  'partner.marketing.busiFavor.users.coupons.list': {
-    params: Types.BusiFavorCouponListParams
-    result: Types.BusiFavorCouponPage
-  }
-  'partner.marketing.busiFavor.users.coupons.appids.get': {
-    params: Types.BusiFavorCouponGetParams
-    result: Types.BusiFavorCoupon
-  }
-  'partner.marketing.memberCardOpen.cards.codes.rights': {
-    params: Types.PartnerMemberCardRightsParams
-    result: void
-  }
-  'partner.marketing.partner.deliveryPlan.deliveryPlans.create': {
-    params: Types.DeliveryPlanCreateParams
-    result: Types.DeliveryPlanResult
-  }
-  'partner.marketing.partner.deliveryPlan.deliveryPlans.deliveryPlans': {
-    params: Types.DeliveryPlanListParams
-    result: Types.DeliveryPlanPage
-  }
-  'partner.marketing.partner.deliveryPlan.deliveryPlans.update': {
-    params: Types.DeliveryPlanUpdateParams
-    result: Types.DeliveryPlanResult
-  }
-  'partner.marketing.partner.deliveryPlan.deliveryPlans.terminate': {
-    params: Types.DeliveryPlanTerminateParams
-    result: void
-  }
-  'partner.marketing.partner.deliveryPlan.notifyUrl': {
-    params: Types.DeliveryPlanCallbackParams
-    result: Types.DeliveryPlanCallback
-  }
-  'partner.marketing.partner.productCoupon.media.uploadImage': {
-    params: Types.ProductCouponUploadParams
-    result: Types.ProductCouponImage
-  }
-  'partner.marketing.partner.productCoupon.productCoupons.create': {
-    params: Types.ProductCouponCreateParams
-    result: Types.ProductCouponCreated
-  }
-  'partner.marketing.partner.productCoupon.productCoupons.update': {
-    params: Types.ProductCouponUpdateParams
-    result: Types.ProductCoupon
-  }
-  'partner.marketing.partner.productCoupon.productCoupons.get': {
-    params: Types.ProductCouponGetParams
-    result: Types.ProductCoupon
-  }
-  'partner.marketing.partner.productCoupon.productCoupons.deactivate': {
-    params: Types.ProductCouponDeactivateParams
-    result: Types.ProductCoupon
-  }
-  'partner.marketing.partner.productCoupon.productCoupons.stocks.create': {
-    params: Types.ProductStockCreateParams
-    result: Types.ProductStock
-  }
-  'partner.marketing.partner.productCoupon.productCoupons.stocks.list': {
-    params: Types.ProductStockListParams
-    result: Types.ProductStockPage
-  }
-  'partner.marketing.partner.productCoupon.productCoupons.stocks.get': {
-    params: Types.ProductStockGetParams
-    result: Types.ProductStockDetail
-  }
-  'partner.marketing.partner.productCoupon.productCoupons.stocks.update': {
-    params: Types.ProductStockUpdateParams
-    result: Types.ProductStock
-  }
-  'partner.marketing.partner.productCoupon.productCoupons.stocks.updateBudget': {
-    params: Types.ProductStockBudgetParams
-    result: Types.ProductStock
-  }
-  'partner.marketing.partner.productCoupon.productCoupons.stocks.deactivate': {
-    params: Types.ProductStockDeactivateParams
-    result: Types.ProductStock
-  }
-  'partner.marketing.partner.productCoupon.productCoupons.stocks.associateStores': {
-    params: Types.ProductStockStoresParams
-    result: Types.ProductStockStoreResult
-  }
-  'partner.marketing.partner.productCoupon.productCoupons.stocks.associatedStores': {
-    params: Types.ProductStockStoreListParams
-    result: Types.ProductStockStorePage
-  }
-  'partner.marketing.partner.productCoupon.productCoupons.stocks.disassociateStores': {
-    params: Types.ProductStockStoresParams
-    result: Types.ProductStockStoreResult
-  }
-  'partner.marketing.partner.productCoupon.productCoupons.stocks.uploadCouponCodes': {
-    params: Types.ProductStockUploadCodesParams
-    result: Types.ProductStockCodeResult
-  }
-  'partner.marketing.partner.productCoupon.productCoupons.stockBundles.create': {
-    params: Types.ProductStockBundleCreateParams
-    result: Types.ProductStockBundle
-  }
-  'partner.marketing.partner.productCoupon.productCoupons.stockBundles.update': {
-    params: Types.ProductStockBundleUpdateParams
-    result: Types.ProductStockBundle
-  }
-  'partner.marketing.partner.productCoupon.productCoupons.stockBundles.updateBudget': {
-    params: Types.ProductStockBundleBudgetParams
-    result: Types.ProductStockBundle
-  }
-  'partner.marketing.partner.productCoupon.productCoupons.stockBundles.associateStores': {
-    params: Types.ProductStockBundleStoresParams
-    result: Types.ProductStockStoreResult
-  }
-  'partner.marketing.partner.productCoupon.productCoupons.stockBundles.disassociateStores': {
-    params: Types.ProductStockBundleStoresParams
-    result: Types.ProductStockStoreResult
-  }
-  'partner.marketing.partner.productCoupon.notifyConfigs.get': {
-    params: Types.ProductCouponCallbackGetParams
-    result: Types.ProductCouponCallback
-  }
-  'partner.marketing.partner.productCoupon.notifyConfigs.set': {
-    params: Types.ProductCouponCallbackSetParams
-    result: Types.ProductCouponCallback
-  }
-  'partner.marketing.partner.productCoupon.imageGenerationTasks.create': {
-    params: Types.ProductCouponImageCreateParams
-    result: Types.ProductCouponImageReceipt
-  }
-  'partner.marketing.partner.productCoupon.imageGenerationTasks.get': {
-    params: Types.ProductCouponImageTaskParams
-    result: Types.ProductCouponImageTask
-  }
-  'partner.marketing.partner.productCoupon.users.coupons.send': {
-    params: Types.ProductUserSendParams
-    result: Types.ProductUserCoupon
-  }
-  'partner.marketing.partner.productCoupon.users.coupons.confirm': {
-    params: Types.ProductUserConfirmParams
-    result: Types.ProductUserConfirmed
-  }
-  'partner.marketing.partner.productCoupon.users.coupons.use': {
-    params: Types.ProductUserUseParams
-    result: Types.ProductUserCoupon
-  }
-  'partner.marketing.partner.productCoupon.users.coupons.get': {
-    params: Types.ProductUserGetParams
-    result: Types.ProductUserCoupon
-  }
-  'partner.marketing.partner.productCoupon.users.coupons.list': {
-    params: Types.ProductUserListParams
-    result: Types.ProductUserPage
-  }
-  'partner.marketing.partner.productCoupon.users.coupons.deactivate': {
-    params: Types.ProductUserDeactivateParams
-    result: Types.ProductUserCoupon
-  }
-  'partner.marketing.partner.productCoupon.users.coupons.return': {
-    params: Types.ProductUserReturnParams
-    result: Types.ProductUserReturned
-  }
-  'partner.marketing.partner.productCoupon.users.preSendCoupon': {
-    params: Types.ProductUserPreSendParams
-    result: Types.ProductUserPreSendToken
-  }
-  'partner.marketing.partner.productCoupon.users.couponBundles.send': {
-    params: Types.ProductUserBundleSendParams
-    result: Types.ProductUserBundle
-  }
-  'partner.marketing.partner.productCoupon.users.couponBundles.deactivate': {
-    params: Types.ProductUserBundleDeactivateParams
-    result: Types.ProductUserBundle
-  }
-  'partner.marketing.partner.productCoupon.users.preSendCouponBundle': {
-    params: Types.ProductUserBundlePreSendParams
-    result: Types.ProductUserPreSendToken
-  }
-  'partner.marketing.payGiftActivity.uniqueThresholdActivity': {
-    params: Types.PayGiftCreateParams
-    result: Types.PayGiftCreated
-  }
-  'partner.marketing.payGiftActivity.activities.get': {
-    params: Types.PayGiftGetParams
-    result: Types.PayGiftActivity
-  }
-  'partner.marketing.payGiftActivity.activities.list': {
-    params: Types.PayGiftListParams
-    result: Types.PayGiftPage
-  }
-  'partner.marketing.payGiftActivity.activities.terminate': {
-    params: Types.PayGiftGetParams
-    result: Types.PayGiftTerminated
-  }
-  'partner.marketing.payGiftActivity.activities.merchants.list': {
-    params: Types.PayGiftMembersParams
-    result: Types.PayGiftMerchantPage
-  }
-  'partner.marketing.payGiftActivity.activities.merchants.add': {
-    params: Types.PayGiftAddParams
-    result: Types.PayGiftMerchantsAdded
-  }
-  'partner.marketing.payGiftActivity.activities.merchants.delete': {
-    params: Types.PayGiftRemoveParams
-    result: Types.PayGiftMerchantsRemoved
-  }
-  'partner.marketing.payGiftActivity.activities.goods.list': {
-    params: Types.PayGiftMembersParams
-    result: Types.PayGiftGoodsPage
-  }
+  'smartGuide.guides.update': { params: Types.SmartGuideUpdateParams; result: void }
+  'smartGuide.guides.assign': { params: Types.SmartGuideAssignParams; result: void }
   'partner.businessCircle.points.notify': {
     params: Types.PartnerBusinessCircleNotifyPointsParams
     result: void
@@ -1167,6 +677,64 @@ export interface RequestMap {
   }
   'partner.smartGuide.guides.update': { params: Types.PartnerSmartGuideUpdateParams; result: void }
   'partner.smartGuide.guides.assign': { params: Types.PartnerSmartGuideAssignParams; result: void }
+  'marketing.favor.media.imageUpload': {
+    params: Types.MarketingImageParams
+    result: Types.MarketingImage
+  }
+  'partner.marketing.favor.media.imageUpload': {
+    params: Types.MarketingImageParams
+    result: Types.MarketingImage
+  }
+  'marketing.favor.stocks.useFlow': { params: Types.FavorFlowParams; result: Types.FavorFlow }
+  'partner.marketing.favor.stocks.useFlow': {
+    params: Types.FavorFlowParams
+    result: Types.FavorFlow
+  }
+  'marketing.favor.stocks.refundFlow': { params: Types.FavorFlowParams; result: Types.FavorFlow }
+  'partner.marketing.favor.stocks.refundFlow': {
+    params: Types.FavorFlowParams
+    result: Types.FavorFlow
+  }
+  'marketing.partnerships.build': {
+    params: Types.MarketingPartnershipBuildParams
+    result: Types.MarketingPartnership
+  }
+  'partner.marketing.partnerships.build': {
+    params: Types.MarketingPartnershipBuildParams
+    result: Types.MarketingPartnership
+  }
+  'marketing.partnerships.list': {
+    params: Types.MarketingPartnershipListParams
+    result: Types.MarketingPartnershipPage
+  }
+  'partner.marketing.partnerships.list': {
+    params: Types.MarketingPartnershipListParams
+    result: Types.MarketingPartnershipPage
+  }
+  'marketing.busiFavor.stocks.create': {
+    params: Types.BusiFavorStockCreateParams
+    result: Types.BusiFavorStockCreated
+  }
+  'partner.marketing.busiFavor.stocks.create': {
+    params: Types.PartnerBusiFavorStockCreateParams
+    result: Types.BusiFavorStockCreated
+  }
+  'marketing.busiFavor.users.coupons.list': {
+    params: Types.BusiFavorCouponListParams
+    result: Types.BusiFavorCouponPage
+  }
+  'partner.marketing.busiFavor.users.coupons.list': {
+    params: Types.BusiFavorCouponListParams
+    result: Types.BusiFavorCouponPage
+  }
+  'marketing.busiFavor.users.coupons.appids.get': {
+    params: Types.BusiFavorCouponGetParams
+    result: Types.BusiFavorCoupon
+  }
+  'partner.marketing.busiFavor.users.coupons.appids.get': {
+    params: Types.BusiFavorCouponGetParams
+    result: Types.BusiFavorCoupon
+  }
   'partner.brand.applyments.create': {
     params: Types.BrandApplicationCreateParams
     result: Types.BrandApplicationReceipt
@@ -1244,6 +812,46 @@ export interface RequestMap {
     params: Types.BrandStoreParams
     result: Types.BrandStoreState
   }
+  'partner.brandBasic.partner.brands.productAuthorities.get': {
+    params: Types.BrandAuthorityParams
+    result: Types.BrandAuthority
+  }
+  'partner.brand.profitSharing.orders.create': {
+    params: Types.BrandSharingCreateParams
+    result: Types.BrandSharingCreated
+  }
+  'partner.brand.profitSharing.orders.get': {
+    params: Types.BrandSharingGetParams
+    result: Types.BrandSharingOrder
+  }
+  'partner.brand.profitSharing.returnOrders.create': {
+    params: Types.BrandSharingReturnCreateParams
+    result: Types.BrandSharingReturn
+  }
+  'partner.brand.profitSharing.returnOrders.get': {
+    params: Types.BrandSharingReturnGetParams
+    result: Types.BrandSharingReturn
+  }
+  'partner.brand.profitSharing.finishOrder': {
+    params: Types.BrandSharingUnfreezeParams
+    result: Types.BrandSharingUnfrozen
+  }
+  'partner.brand.profitSharing.orders.amounts': {
+    params: Types.BrandSharingRemainingParams
+    result: Types.BrandSharingRemaining
+  }
+  'partner.brand.profitSharing.brandConfigs': {
+    params: Types.BrandSharingRatioParams
+    result: Types.BrandSharingRatio
+  }
+  'partner.brand.profitSharing.receivers.add': {
+    params: Types.BrandSharingReceiverAddParams
+    result: Types.BrandSharingReceiver
+  }
+  'partner.brand.profitSharing.receivers.delete': {
+    params: Types.BrandSharingReceiverDeleteParams
+    result: Types.BrandSharingReceiver
+  }
   'partner.brand.partner.cardMember.cards.create': {
     params: Types.BrandMemberCardCreateParams
     result: Types.BrandMemberCard
@@ -1280,6 +888,10 @@ export interface RequestMap {
     params: Types.BrandMemberUserCardInvalidateParams
     result: Types.BrandMemberUserCard
   }
+  'partner.brand.partner.cardMember.preAuthTokens.create': {
+    params: Types.BrandMemberPreAuthTokenParams
+    result: Types.BrandMemberPreAuthToken
+  }
   'partner.brand.partner.cardMember.userCards.importByOpenid': {
     params: Types.BrandMemberUserCardImportParams
     result: Types.BrandMemberUserCard
@@ -1287,10 +899,6 @@ export interface RequestMap {
   'partner.brand.partner.cardMember.userCards.confirm': {
     params: Types.BrandMemberUserCardConfirmParams
     result: Types.BrandMemberUserCard
-  }
-  'partner.brand.partner.cardMember.preAuthTokens.create': {
-    params: Types.BrandMemberPreAuthTokenParams
-    result: Types.BrandMemberPreAuthToken
   }
   'partner.brand.partner.cardMember.userFeeds.create': {
     params: Types.BrandMemberFeedCreateParams
@@ -1308,45 +916,13 @@ export interface RequestMap {
     params: Types.BrandMemberPointsSyncParams
     result: Types.BrandMemberPoints
   }
-  'partner.brand.profitSharing.orders.create': {
-    params: Types.BrandSharingCreateParams
-    result: Types.BrandSharingCreated
+  'marketing.memberCardOpen.cards.codes.rights': {
+    params: Types.MemberCardRightsParams
+    result: void
   }
-  'partner.brand.profitSharing.orders.get': {
-    params: Types.BrandSharingGetParams
-    result: Types.BrandSharingOrder
-  }
-  'partner.brand.profitSharing.orders.amounts': {
-    params: Types.BrandSharingRemainingParams
-    result: Types.BrandSharingRemaining
-  }
-  'partner.brand.profitSharing.returnOrders.create': {
-    params: Types.BrandSharingReturnCreateParams
-    result: Types.BrandSharingReturn
-  }
-  'partner.brand.profitSharing.returnOrders.get': {
-    params: Types.BrandSharingReturnGetParams
-    result: Types.BrandSharingReturn
-  }
-  'partner.brand.profitSharing.finishOrder': {
-    params: Types.BrandSharingUnfreezeParams
-    result: Types.BrandSharingUnfrozen
-  }
-  'partner.brand.profitSharing.brandConfigs': {
-    params: Types.BrandSharingRatioParams
-    result: Types.BrandSharingRatio
-  }
-  'partner.brand.profitSharing.receivers.add': {
-    params: Types.BrandSharingReceiverAddParams
-    result: Types.BrandSharingReceiver
-  }
-  'partner.brand.profitSharing.receivers.delete': {
-    params: Types.BrandSharingReceiverDeleteParams
-    result: Types.BrandSharingReceiver
-  }
-  'partner.brandBasic.partner.brands.productAuthorities.get': {
-    params: Types.BrandAuthorityParams
-    result: Types.BrandAuthority
+  'partner.marketing.memberCardOpen.cards.codes.rights': {
+    params: Types.PartnerMemberCardRightsParams
+    result: void
   }
   'partner.goldPlan.merchants.changeGoldPlanStatus': {
     params: Types.GoldPlanChangeParams
@@ -1367,6 +943,190 @@ export interface RequestMap {
   'partner.goldPlan.merchants.closeAdvertisingShow': {
     params: Types.GoldPlanCloseAdsParams
     result: void
+  }
+  'partner.marketing.partner.deliveryPlan.deliveryPlans.create': {
+    params: Types.DeliveryPlanCreateParams
+    result: Types.DeliveryPlanResult
+  }
+  'partner.marketing.partner.deliveryPlan.deliveryPlans.deliveryPlans': {
+    params: Types.DeliveryPlanListParams
+    result: Types.DeliveryPlanPage
+  }
+  'partner.marketing.partner.deliveryPlan.deliveryPlans.update': {
+    params: Types.DeliveryPlanUpdateParams
+    result: Types.DeliveryPlanResult
+  }
+  'partner.marketing.partner.deliveryPlan.deliveryPlans.terminate': {
+    params: Types.DeliveryPlanTerminateParams
+    result: void
+  }
+  'partner.marketing.partner.deliveryPlan.notifyUrl': {
+    params: Types.DeliveryPlanCallbackParams
+    result: Types.DeliveryPlanCallback
+  }
+  'partner.marketing.partner.productCoupon.media.uploadImage': {
+    params: Types.ProductCouponUploadParams
+    result: Types.ProductCouponImage
+  }
+  'partner.marketing.partner.productCoupon.productCoupons.create': {
+    params: Types.ProductCouponCreateParams
+    result: Types.ProductCouponCreated
+  }
+  'partner.marketing.partner.productCoupon.productCoupons.update': {
+    params: Types.ProductCouponUpdateParams
+    result: Types.ProductCoupon
+  }
+  'partner.marketing.partner.productCoupon.productCoupons.get': {
+    params: Types.ProductCouponGetParams
+    result: Types.ProductCoupon
+  }
+  'partner.marketing.partner.productCoupon.productCoupons.deactivate': {
+    params: Types.ProductCouponDeactivateParams
+    result: Types.ProductCoupon
+  }
+  'partner.marketing.partner.productCoupon.notifyConfigs.get': {
+    params: Types.ProductCouponCallbackGetParams
+    result: Types.ProductCouponCallback
+  }
+  'partner.marketing.partner.productCoupon.notifyConfigs.set': {
+    params: Types.ProductCouponCallbackSetParams
+    result: Types.ProductCouponCallback
+  }
+  'partner.marketing.partner.productCoupon.imageGenerationTasks.create': {
+    params: Types.ProductCouponImageCreateParams
+    result: Types.ProductCouponImageReceipt
+  }
+  'partner.marketing.partner.productCoupon.imageGenerationTasks.get': {
+    params: Types.ProductCouponImageTaskParams
+    result: Types.ProductCouponImageTask
+  }
+  'partner.marketing.partner.productCoupon.productCoupons.stocks.create': {
+    params: Types.ProductStockCreateParams
+    result: Types.ProductStock
+  }
+  'partner.marketing.partner.productCoupon.productCoupons.stocks.list': {
+    params: Types.ProductStockListParams
+    result: Types.ProductStockPage
+  }
+  'partner.marketing.partner.productCoupon.productCoupons.stocks.get': {
+    params: Types.ProductStockGetParams
+    result: Types.ProductStockDetail
+  }
+  'partner.marketing.partner.productCoupon.productCoupons.stocks.update': {
+    params: Types.ProductStockUpdateParams
+    result: Types.ProductStock
+  }
+  'partner.marketing.partner.productCoupon.productCoupons.stocks.updateBudget': {
+    params: Types.ProductStockBudgetParams
+    result: Types.ProductStock
+  }
+  'partner.marketing.partner.productCoupon.productCoupons.stocks.deactivate': {
+    params: Types.ProductStockDeactivateParams
+    result: Types.ProductStock
+  }
+  'partner.marketing.partner.productCoupon.productCoupons.stocks.associateStores': {
+    params: Types.ProductStockStoresParams
+    result: Types.ProductStockStoreResult
+  }
+  'partner.marketing.partner.productCoupon.productCoupons.stocks.associatedStores': {
+    params: Types.ProductStockStoreListParams
+    result: Types.ProductStockStorePage
+  }
+  'partner.marketing.partner.productCoupon.productCoupons.stocks.disassociateStores': {
+    params: Types.ProductStockStoresParams
+    result: Types.ProductStockStoreResult
+  }
+  'partner.marketing.partner.productCoupon.productCoupons.stocks.uploadCouponCodes': {
+    params: Types.ProductStockUploadCodesParams
+    result: Types.ProductStockCodeResult
+  }
+  'partner.marketing.partner.productCoupon.productCoupons.stockBundles.create': {
+    params: Types.ProductStockBundleCreateParams
+    result: Types.ProductStockBundle
+  }
+  'partner.marketing.partner.productCoupon.productCoupons.stockBundles.update': {
+    params: Types.ProductStockBundleUpdateParams
+    result: Types.ProductStockBundle
+  }
+  'partner.marketing.partner.productCoupon.productCoupons.stockBundles.updateBudget': {
+    params: Types.ProductStockBundleBudgetParams
+    result: Types.ProductStockBundle
+  }
+  'partner.marketing.partner.productCoupon.productCoupons.stockBundles.associateStores': {
+    params: Types.ProductStockBundleStoresParams
+    result: Types.ProductStockStoreResult
+  }
+  'partner.marketing.partner.productCoupon.productCoupons.stockBundles.disassociateStores': {
+    params: Types.ProductStockBundleStoresParams
+    result: Types.ProductStockStoreResult
+  }
+  'partner.marketing.partner.productCoupon.users.coupons.send': {
+    params: Types.ProductUserSendParams
+    result: Types.ProductUserCoupon
+  }
+  'partner.marketing.partner.productCoupon.users.coupons.confirm': {
+    params: Types.ProductUserConfirmParams
+    result: Types.ProductUserConfirmed
+  }
+  'partner.marketing.partner.productCoupon.users.preSendCoupon': {
+    params: Types.ProductUserPreSendParams
+    result: Types.ProductUserPreSendToken
+  }
+  'partner.marketing.partner.productCoupon.users.coupons.use': {
+    params: Types.ProductUserUseParams
+    result: Types.ProductUserCoupon
+  }
+  'partner.marketing.partner.productCoupon.users.coupons.get': {
+    params: Types.ProductUserGetParams
+    result: Types.ProductUserCoupon
+  }
+  'partner.marketing.partner.productCoupon.users.coupons.list': {
+    params: Types.ProductUserListParams
+    result: Types.ProductUserPage
+  }
+  'partner.marketing.partner.productCoupon.users.coupons.deactivate': {
+    params: Types.ProductUserDeactivateParams
+    result: Types.ProductUserCoupon
+  }
+  'partner.marketing.partner.productCoupon.users.coupons.return': {
+    params: Types.ProductUserReturnParams
+    result: Types.ProductUserReturned
+  }
+  'partner.marketing.partner.productCoupon.users.couponBundles.send': {
+    params: Types.ProductUserBundleSendParams
+    result: Types.ProductUserBundle
+  }
+  'partner.marketing.partner.productCoupon.users.preSendCouponBundle': {
+    params: Types.ProductUserBundlePreSendParams
+    result: Types.ProductUserPreSendToken
+  }
+  'partner.marketing.partner.productCoupon.users.couponBundles.deactivate': {
+    params: Types.ProductUserBundleDeactivateParams
+    result: Types.ProductUserBundle
+  }
+  'payScore.serviceOrder.create': {
+    params: Types.PayScoreOrderCreateParams
+    result: Types.PayScoreOrderCreated
+  }
+  'payScore.serviceOrder.get': {
+    params: Types.PayScoreOrderGetParams
+    result: Types.PayScoreOrderDetail
+  }
+  'payScore.serviceOrder.cancel': {
+    params: Types.PayScoreOrderCancelParams
+    result: Types.PayScoreOrderCanceled
+  }
+  'payScore.serviceOrder.complete': {
+    params: Types.PayScoreOrderCompleteParams
+    result: Types.PayScoreOrderCompleted
+  }
+  'payScore.serviceOrder.modify': {
+    params: Types.PayScoreOrderModifyParams
+    result: Types.PayScoreOrderModified
+  }
+  'payScore.serviceOrder.sync': {
+    params: Types.PayScoreOrderSyncParams
+    result: Types.PayScoreOrderSynced
   }
   'partner.payScore.partner.serviceOrder.create': {
     params: Types.PartnerPayScoreOrderCreateParams
@@ -1391,6 +1151,40 @@ export interface RequestMap {
   'partner.payScore.partner.serviceOrder.sync': {
     params: Types.PartnerPayScoreOrderSyncParams
     result: void
+  }
+  'mobilePlus.contract.presign': {
+    params: Types.MobilePlusPresignParams
+    result: Types.MobilePlusPresignToken
+  }
+  'mobilePlus.contract.queryContractByContractNo': {
+    params: Types.MobilePlusContractGetParams
+    result: Types.MobilePlusContract
+  }
+  'mobilePlus.contract.queryContractByOutContractNo': {
+    params: Types.MobilePlusContractGetByOutContractNoParams
+    result: Types.MobilePlusContract
+  }
+  'mobilePlus.contract.terminateContract': {
+    params: Types.MobilePlusTerminateParams
+    result: Types.MobilePlusTermination
+  }
+  'mobilePlus.orders.create': {
+    params: Types.MobilePlusOrderCreateParams
+    result: Types.MobilePlusOrderAcceptance
+  }
+  'mobilePlus.orders.get': { params: Types.MobilePlusOrderGetParams; result: Types.MobilePlusOrder }
+  'vehicle.parking.parkings.create': {
+    params: Types.ParkingEntryCreateParams
+    result: Types.ParkingEntry
+  }
+  'vehicle.parking.services.find': {
+    params: Types.ParkingServiceFindParams
+    result: Types.ParkingService
+  }
+  'vehicle.transactions.get': { params: Types.ParkingOrderGetParams; result: Types.ParkingOrder }
+  'vehicle.transactions.parking': {
+    params: Types.ParkingOrderCreateParams
+    result: Types.ParkingOrderAcceptance
   }
   'partner.mobilePlus.contract.presign': {
     params: Types.PartnerMobilePlusPresignParams
@@ -1440,13 +1234,13 @@ export interface RequestMap {
     params: Types.ParkingReminderGetParams
     result: Types.ParkingReminderDetail
   }
-  'partner.parking.reminders.application.withdraw': {
-    params: Types.ParkingReminderWithdrawParams
-    result: Types.ParkingReminderAccepted
-  }
   'partner.parking.reminders.applications.list': {
     params: Types.ParkingReminderListParams
     result: Types.ParkingReminderPage
+  }
+  'partner.parking.reminders.application.withdraw': {
+    params: Types.ParkingReminderWithdrawParams
+    result: Types.ParkingReminderAccepted
   }
   'partner.parking.reminders.entry': {
     params: Types.ParkingReminderEntryParams
@@ -1472,6 +1266,9 @@ export interface RequestMap {
     params: Types.ParkingReminderFeeParams
     result: Types.ParkingReminderFee
   }
+  'medIns.orders.create': { params: Types.MedicalOrderCreateParams; result: Types.MedicalOrder }
+  'medIns.orders.get': { params: Types.MedicalOrderGetParams; result: Types.MedicalOrder }
+  'medIns.refunds.notify': { params: Types.MedicalRefundNotifyParams; result: void }
   'partner.medIns.orders.create': {
     params: Types.PartnerMedicalOrderCreateParams
     result: Types.PartnerMedicalOrder
@@ -1493,13 +1290,13 @@ export interface RequestMap {
     params: Types.InvoiceMerchantStatusParams
     result: Types.InvoiceMerchantStatus
   }
-  'partner.newTaxControlFapiao.merchant.developmentConfig': {
-    params: Types.InvoiceConfigureParams
-    result: Types.InvoiceConfiguration
-  }
   'partner.newTaxControlFapiao.cardTemplate.create': {
     params: Types.InvoiceTemplateCreateParams
     result: Types.InvoiceTemplate
+  }
+  'partner.newTaxControlFapiao.merchant.developmentConfig': {
+    params: Types.InvoiceConfigureParams
+    result: Types.InvoiceConfiguration
   }
   'partner.newTaxControlFapiao.userTitle.titleUrl': {
     params: Types.InvoiceTitleUrlParams
@@ -1545,6 +1342,70 @@ export interface RequestMap {
     params: Types.InvoiceInsertParams
     result: void
   }
+  'marketing.payGiftActivity.uniqueThresholdActivity': {
+    params: Types.PayGiftCreateParams
+    result: Types.PayGiftCreated
+  }
+  'marketing.payGiftActivity.activities.get': {
+    params: Types.PayGiftGetParams
+    result: Types.PayGiftActivity
+  }
+  'marketing.payGiftActivity.activities.list': {
+    params: Types.PayGiftListParams
+    result: Types.PayGiftPage
+  }
+  'marketing.payGiftActivity.activities.terminate': {
+    params: Types.PayGiftGetParams
+    result: Types.PayGiftTerminated
+  }
+  'marketing.payGiftActivity.activities.merchants.list': {
+    params: Types.PayGiftMembersParams
+    result: Types.PayGiftMerchantPage
+  }
+  'marketing.payGiftActivity.activities.merchants.add': {
+    params: Types.PayGiftAddParams
+    result: Types.PayGiftMerchantsAdded
+  }
+  'marketing.payGiftActivity.activities.merchants.delete': {
+    params: Types.PayGiftRemoveParams
+    result: Types.PayGiftMerchantsRemoved
+  }
+  'marketing.payGiftActivity.activities.goods.list': {
+    params: Types.PayGiftMembersParams
+    result: Types.PayGiftGoodsPage
+  }
+  'partner.marketing.payGiftActivity.uniqueThresholdActivity': {
+    params: Types.PayGiftCreateParams
+    result: Types.PayGiftCreated
+  }
+  'partner.marketing.payGiftActivity.activities.get': {
+    params: Types.PayGiftGetParams
+    result: Types.PayGiftActivity
+  }
+  'partner.marketing.payGiftActivity.activities.list': {
+    params: Types.PayGiftListParams
+    result: Types.PayGiftPage
+  }
+  'partner.marketing.payGiftActivity.activities.terminate': {
+    params: Types.PayGiftGetParams
+    result: Types.PayGiftTerminated
+  }
+  'partner.marketing.payGiftActivity.activities.merchants.list': {
+    params: Types.PayGiftMembersParams
+    result: Types.PayGiftMerchantPage
+  }
+  'partner.marketing.payGiftActivity.activities.merchants.add': {
+    params: Types.PayGiftAddParams
+    result: Types.PayGiftMerchantsAdded
+  }
+  'partner.marketing.payGiftActivity.activities.merchants.delete': {
+    params: Types.PayGiftRemoveParams
+    result: Types.PayGiftMerchantsRemoved
+  }
+  'partner.marketing.payGiftActivity.activities.goods.list': {
+    params: Types.PayGiftMembersParams
+    result: Types.PayGiftGoodsPage
+  }
   'partner.merchantRiskManage.violationNotifications.get': {
     params: Types.LegacyViolationCallbackParams
     result: Types.LegacyViolationAddress
@@ -1552,6 +1413,18 @@ export interface RequestMap {
   'partner.merchantRiskManage.violationNotifications.delete': {
     params: Types.LegacyViolationCallbackParams
     result: void
+  }
+  'partner.ecommerce.account.cancelApplications.create': {
+    params: Types.LegacyCancellationCreateParams
+    result: Types.LegacyCancellationApplication
+  }
+  'partner.ecommerce.account.cancelApplications.get': {
+    params: Types.LegacyCancellationGetParams
+    result: Types.LegacyCancellationApplication
+  }
+  'partner.ecommerce.account.cancelApplications.media': {
+    params: Types.LegacyCancellationUploadParams
+    result: Types.LegacyCancellationImage
   }
   'partner.mchOperate.risk.withdrawlApply.create': {
     params: Types.LegacyCancellationWithdrawalCreateParams
@@ -1576,6 +1449,133 @@ export interface RequestMap {
   'partner.apply4subject.applyment.merchants.state': {
     params: Types.OpeningConfirmationStateParams
     result: Types.OpeningConfirmationState
+  }
+  'transfer.batches.create': {
+    params: Types.LegacyBatchCreateParams
+    result: Types.LegacyBatchCreated
+  }
+  'transfer.batches.get': { params: Types.LegacyBatchGetParams; result: Types.LegacyBatchQuery }
+  'transfer.batches.details.get': {
+    params: Types.LegacyBatchDetailParams
+    result: Types.LegacyBatchDetail
+  }
+  'transfer.billReceipt.apply': {
+    params: Types.LegacyBatchReceiptParams
+    result: Types.LegacyBatchReceipt
+  }
+  'transfer.billReceipt.get': {
+    params: Types.LegacyBatchReceiptParams
+    result: Types.LegacyBatchReceipt
+  }
+  'transferDetail.electronicReceipts.apply': {
+    params: Types.LegacyBatchDetailReceiptParams
+    result: Types.LegacyDetailReceipt
+  }
+  'transferDetail.electronicReceipts.get': {
+    params: Types.LegacyBatchDetailReceiptParams
+    result: Types.LegacyDetailReceipt
+  }
+  'partner.pay.partner.transactions.ecommerce.jsapi': {
+    params: Types.EcommerceJsapiPrepayParams
+    result: Types.JsapiPrepayResponse
+  }
+  'partner.pay.partner.transactions.ecommerce.app': {
+    params: Types.EcommerceAppPrepayParams
+    result: Types.AppPrepayResponse
+  }
+  'partner.pay.partner.transactions.ecommerce.h5': {
+    params: Types.EcommerceH5PrepayParams
+    result: Types.H5PrepayResponse
+  }
+  'partner.pay.partner.transactions.ecommerce.native': {
+    params: Types.EcommerceNativePrepayParams
+    result: Types.NativePrepayResponse
+  }
+  'partner.pay.partner.transactions.ecommerce': {
+    params: Types.PartnerTransactionGetParams
+    result: Types.PartnerTransactionById | Types.PartnerTransaction
+  }
+  'partner.pay.partner.transactions.ecommerce.close': {
+    params: Types.PartnerTransactionCloseParams
+    result: void
+  }
+  'partner.combineTransactions.ecommerce.jsapi': {
+    params: Types.EcommerceCombineJsapiPrepayParams
+    result: Types.JsapiPrepayResponse
+  }
+  'partner.combineTransactions.ecommerce.app': {
+    params: Types.EcommerceCombineAppPrepayParams
+    result: Types.AppPrepayResponse
+  }
+  'partner.combineTransactions.ecommerce.h5': {
+    params: Types.EcommerceCombineH5PrepayParams
+    result: Types.H5PrepayResponse
+  }
+  'partner.combineTransactions.ecommerce.native': {
+    params: Types.EcommerceCombineNativePrepayParams
+    result: Types.NativePrepayResponse
+  }
+  'partner.combineTransactions.ecommerce': {
+    params: Types.CombineTransactionGetParams
+    result: Types.PartnerEcommerceCombineTransaction
+  }
+  'partner.combineTransactions.ecommerce.close': {
+    params: Types.PartnerCombineTransactionCloseParams
+    result: void
+  }
+  'partner.bill.tradeBill.ecommerce': { params: Types.PartnerTradeBillParams; result: Types.Bill }
+  'partner.bill.fundFlowBill.ecommerce': { params: Types.FundFlowBillParams; result: Types.Bill }
+  'partner.profitSharing.bills.ecommerce': {
+    params: Types.PartnerProfitSharingBillParams
+    result: Types.ProfitSharingBill
+  }
+  'refund.domestic.refunds.payScore.create': {
+    params: Types.PayScoreRefundCreateParams
+    result: Types.PayScoreRefund
+  }
+  'refund.domestic.refunds.payScore.get': {
+    params: Types.RefundGetParams
+    result: Types.PayScoreRefund
+  }
+  'partner.refund.domestic.refunds.payScore.create': {
+    params: Types.PartnerPayScoreRefundCreateParams
+    result: Types.PartnerPayScoreRefund
+  }
+  'partner.refund.domestic.refunds.payScore.get': {
+    params: Types.PartnerRefundGetParams
+    result: Types.PartnerPayScoreRefund
+  }
+  'refund.domestic.refunds.mobilePlus.create': {
+    params: Types.RefundCreateParams
+    result: Types.TrafficRefund
+  }
+  'refund.domestic.refunds.mobilePlus.get': {
+    params: Types.RefundGetParams
+    result: Types.TrafficRefund
+  }
+  'partner.refund.domestic.refunds.mobilePlus.create': {
+    params: Types.PartnerRefundCreateParams
+    result: Types.TrafficRefund
+  }
+  'partner.refund.domestic.refunds.mobilePlus.get': {
+    params: Types.PartnerRefundGetParams
+    result: Types.TrafficRefund
+  }
+  'refund.domestic.refunds.parking.create': {
+    params: Types.RefundCreateParams
+    result: Types.TrafficRefund
+  }
+  'refund.domestic.refunds.parking.get': {
+    params: Types.RefundGetParams
+    result: Types.TrafficRefund
+  }
+  'partner.refund.domestic.refunds.parking.create': {
+    params: Types.PartnerRefundCreateParams
+    result: Types.TrafficRefund
+  }
+  'partner.refund.domestic.refunds.parking.get': {
+    params: Types.PartnerRefundGetParams
+    result: Types.TrafficRefund
   }
 }
 export const operations: readonly Operation[] = [

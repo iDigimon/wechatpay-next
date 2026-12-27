@@ -2,6 +2,15 @@
 
 ## 1.2.0（未发布）
 
+### 按凭据、客户端和业务 API 分层
+
+- V3 从 `wechatpay-next/v3` 导入 `V3Credentials`、`Client` 和 `PartnerClient`。按产品从 `wechatpay-next/v3/api/…` 选择业务类。同一客户端可绑定多个 API，复用身份、传输和文件授权。原有的根入口客户端可以直接传给相应角色的 API。
+- 新增 23 个 V3 产品入口、116 个业务类、426 个固定出站方法和 15 个动态下载方法。保留 446 个操作 ID、双标识重载和 `APIPromise.withResponse()`。[逐项迁移表](API.md#出站请求)列出新旧入口和操作 ID。
+- `wechatpay-next/v2` 增加普通商户、服务商和仿真会话及[业务类](API.md#v2-业务类)。新增三个代扣场景入口，服务商按操作校验子商户和子应用。`wechatpay-next/x402` 增加开发者凭据、客户端和订单类。
+- 已使用本版路径的应用可逐项迁移。`WeChatPay`、`PartnerClient`、`PayV2Client`、`V2SandboxClient` 和 `X402Client` 的现有构造方式保留。原有通知和调起入口可继续使用。见[接入说明](README.md#选择客户端)。
+- V3 新增 [`frontend.medicalPayment`](README.md#下单和调起)，只接受同一客户端创建的原始待支付医保订单。V2 新增独立的 `Notifications({ credentials })`，可与客户端共用凭据。
+- 加强身份和响应核对。拒绝将签名商户号用作子商户号、重复 JSON 字段、异常长度与不匹配的响应 URL。下载响应携带微信支付签名头时，对文件原始字节验签。自定义传输应保留原始响应字节和响应头。
+
 ### 从 1.1.0 升级
 
 **破坏性变更**　V3 客户端按请求 URL 组织方法。请同时更新直接调用、解构、封装库导出的资源类型和测试替身。V2、前端调起与通知解析方法保持不变。各角色的完整映射见 [API 索引](API.md#出站请求)。

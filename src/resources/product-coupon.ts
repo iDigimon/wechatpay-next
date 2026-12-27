@@ -1,4 +1,4 @@
-import type { Merchant } from '../auth/merchant.js'
+import type { MerchantIdentity } from '../auth/merchant.js'
 import { RequestValidationError } from '../core/errors.js'
 import type {
   ProductCoupon,
@@ -233,7 +233,7 @@ export function matchesProductCoupon(
   model: string,
   data: Fields,
   params: Fields,
-  merchant: Merchant,
+  merchant: MerchantIdentity,
 ) {
   if (!marketingIdentity(data, merchant)) return false
   for (const k of [

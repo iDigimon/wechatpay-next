@@ -350,6 +350,18 @@ test('返回统一应答，绝不回显正文或密钥', async () => {
   )
 })
 
+test('已验签的通知信封和解密后的正文均不允许字段重名', async () => {
+  const payment = samples[0]!
+  await assert.rejects(parse('{"id":"other",' + payment.raw.slice(1)), { code: 'ENVELOPE' })
+  await assert.rejects(
+    parseResource(
+      payment,
+      '{"transaction_id":"other",' + JSON.stringify(payment.plaintext).slice(1),
+    ),
+    { code: 'DECRYPTION' },
+  )
+})
+
 function parseResource(sample: (typeof samples)[number], plain: string) {
   const data = JSON.parse(sample.raw)
   const nonce = randomBytes(6).toString('hex')
@@ -443,6 +455,8 @@ test('服务商通知拒绝缺失、混用或冲突的身份及异常金额', as
       { sp_mchid: undefined },
       { sub_mchid: undefined },
       { sub_mchid: 'invalid' },
+      { sub_mchid: v.mchId },
+      { mch_id: v.mchId },
       { mchid: v.mchId },
       { amount: { ...(sample.plaintext.amount as object), payer_total: 126 } },
       ...(sample.scenario === 'partner_payment'

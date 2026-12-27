@@ -1,7 +1,17 @@
 import sandbox from '../spec/v2-sandbox.json' with { type: 'json' }
 import { publicName, partnerLabels, isOrderQuery } from './resources.mjs'
 
-export function renderApiDocs({ x402, ops, channels, callbacks, v2, transferLaunches, retired }) {
+export function renderApiDocs({
+  x402,
+  ops,
+  entities,
+  channels,
+  callbacks,
+  v2,
+  v2Entities,
+  transferLaunches,
+  retired,
+}) {
   const tick = (s) => '`' + s + '`'
   function methodName(operation) {
     const name = publicName(operation)
@@ -53,12 +63,38 @@ export function renderApiDocs({ x402, ops, channels, callbacks, v2, transferLaun
             : []
     return labels.map((label, i) => ' / [' + label + '](' + event.relatedDocs[i] + ')').join('')
   }
+  function apiName(id) {
+    const { product, entity, method } = entities.targets.get(id)
+    return tick(product) + ' · ' + tick(entity + '#' + method)
+  }
+  const v2Apis = Object.entries(v2Entities).map(([name, item]) => {
+    const partner = item.partner
+    const special = partner?.path ? ' · ' + tick(partner.path) : ''
+    const source = item.doc
+      ? '[' + tick(item.api) + '](https://pay.weixin.qq.com/doc/v2/merchant/' + item.doc + '.md)'
+      : tick(item.api)
+    const method = partner
+      ? '[' +
+        tick('Partner' + item.api) +
+        '](https://pay.weixin.qq.com/doc/v2/partner/' +
+        partner.doc +
+        '.md)' +
+        special
+      : '—'
+    return `| ${tick(name)} | ${source} | ${method} |`
+  })
   const doc = [
     '# 微信支付 API 索引',
     '',
     '## API v3',
     '',
     '由 spec 生成。普通商户使用 `WeChatPay`，服务商使用 `PartnerClient`。下表请求由客户端绑定的商户签名。除投诉图片下载和代金券明细链接申请的 HTTP 200 可无签名外，成功响应均需平台验签。出现任一签名头时仍须完整验签。默认不重试。仅标明允许的 GET 可显式开启重试。时间为协议核对日期，离线覆盖不代表实际商户授权。',
+    '',
+    '### 业务类与路径对照',
+    '',
+    '从 `wechatpay-next/v3` 导入 `V3Credentials` 和 `Client` 或 `PartnerClient`。将表中的产品路径加在 `wechatpay-next/v3/api/` 后面。例如 `pay` 的 `OrderAPI#query` 表示从 `wechatpay-next/v3/api/pay` 导入 `OrderAPI`，使用 `new OrderAPI(client).query(params)`。已有的根入口客户端也可传给对应角色的业务类。[完整示例](examples/v3-entities.ts)',
+    '',
+    '同一方法占多行时按互斥参数选择操作 ID，实际只发起一个调用。操作 ID 对应选路后的日志与请求观测事件。不同产品可使用同一 HTTP 路径，按产品和角色选择业务类。',
     '',
     '### 出站请求',
     '',
@@ -68,12 +104,24 @@ export function renderApiDocs({ x402, ops, channels, callbacks, v2, transferLaun
     '',
     'V3 请求文本支持 1 至 3 字节的 UTF-8 字符。服务商预付订单可按权限传 `funds_account: "PREPAID"`。退款补查时使用 `matchesRefundAmount(expected, actual)` 核对总额、退款额、币种以及双方均提供的出资明细。',
     '',
-    '| 客户端 | 调用与参数 | 路由 | 成功 | 允许重试 | 依据 |',
-    '| --- | --- | --- | --- | --- | --- |',
+    '| 角色与兼容客户端 | 产品 · 业务类方法 | 路径调用与参数 | 操作 ID | 路由 | 成功 | 允许重试 | 依据 |',
+    '| --- | --- | --- | --- | --- | --- | --- | --- |',
     ...ops.map(
       (operation) =>
-        `| ${operation.role === 'merchant' ? 'WeChatPay' : 'PartnerClient'}${operation.partnerTypes ? ' · ' + operation.partnerTypes.map((t) => partnerLabels[t]).join('、') : ''} | ${methodName(operation)} · ${tick(operation.params)} | ${tick(operation.method + ' ' + operation.path)} | ${operation.status} ${tick(operation.result)} | ${operation.retry ? '是' : '否'} | [${operation.title}](${operation.url})${operation.authorized ? ' / [授权后](' + operation.authorized + ')' : ''}${operation.miniapp ? ' / [小程序](' + operation.miniapp + ')' : ''}${(operation.relatedDocs ?? []).map((url, i) => ' / [' + (operation.result === 'InvoiceFiles' ? '动态下载' : '同路径 ' + (i + 1)) + '](' + url + ')').join('')} · ${operation.evidence} ${operation.checked} |`,
+        `| ${operation.role === 'merchant' ? 'WeChatPay' : 'PartnerClient'}${operation.partnerTypes ? ' · ' + operation.partnerTypes.map((t) => partnerLabels[t]).join('、') : ''} | ${apiName(operation.id)} | ${methodName(operation)} · ${tick(operation.params)} | ${tick(operation.id)} | ${tick(operation.method + ' ' + operation.path)} | ${operation.status} ${tick(operation.result)} | ${operation.retry ? '是' : '否'} | [${operation.title}](${operation.url})${operation.authorized ? ' / [授权后](' + operation.authorized + ')' : ''}${operation.miniapp ? ' / [小程序](' + operation.miniapp + ')' : ''}${(operation.relatedDocs ?? []).map((url, i) => ' / [' + (operation.result === 'InvoiceFiles' ? '动态下载' : '同路径 ' + (i + 1)) + '](' + url + ')').join('')} · ${operation.evidence} ${operation.checked} |`,
     ),
+    '',
+    '### 动态文件下载',
+    '',
+    '使用原客户端核验并登记的原始响应，不能替换为 URL 或对象副本。分账账单从分账产品申请后交给同一客户端的支付账单类下载。发票返回 `Promise<Buffer>`，其他下载返回 `APIPromise<Buffer>` 或写入新文件后返回 `APIPromise<number>`。',
+    '',
+    '| 角色 | 原资源 | 产品 | 实例方法 |',
+    '| --- | --- | --- | --- |',
+    ...entities.downloads.map(({ role, entity, path, source }) => {
+      const [product, name] = entity.split('.')
+      const methods = source === 'invoice' ? ['download'] : ['download', 'downloadToFile']
+      return `| ${role === 'merchant' ? '普通商户' : '合作伙伴'} | ${tick(path)} | ${tick(product)} | ${methods.map((m) => tick(name + '#' + m)).join(' · ')} |`
+    }),
     '',
     '### 商户开户意愿确认',
     '',
@@ -295,7 +343,9 @@ export function renderApiDocs({ x402, ops, channels, callbacks, v2, transferLaun
   doc.push(
     '## AI 支付 x402',
     '',
-    `从 ${tick('wechatpay-next/x402')} 导入 ${tick('X402Client')}。仅限 ${x402.developerPlatform} 服务开发者，使用 ${tick(x402.auth)} 和独立开发者密钥。核对日期 ${x402.checked}。`,
+    '从 `wechatpay-next/x402` 导入 `Credentials`、`Client` 和 `OrderAPI`。调用 `new OrderAPI(client).preorder(params)`，随后由同一客户端的订单实例调用 `paymentRequired(result)`。每个结果只能交付一次。[业务类示例](examples/x402-entities.ts)',
+    '',
+    `兼容入口从 ${tick('wechatpay-next/x402')} 导入 ${tick('X402Client')}。仅限 ${x402.developerPlatform} 服务开发者，使用 ${tick(x402.auth)} 和独立开发者密钥。核对日期 ${x402.checked}。`,
     '',
     `- [预下单](${x402.url})\u3000${tick('client.preorder(params, options?)')} 发送 ${tick(x402.method + ' ' + x402.origin + x402.path)}。原单支付信息支持 ${x402.payDataTypes.map(tick).join('、')}，有效期最多 ${x402.ttlSeconds} 秒。仅接受 HTTPS 下的 ${x402.status} 和有效的 ${tick('payment_code')}，无商户 V3 应答验签，不自动重试。`,
     `- [投递示例](examples/x402.ts)\u3000${tick('client.paymentRequired(result, options?)')} 将同一客户端的有效结果一次性写入 ${tick(x402.header)} 头，默认 HTTP 402，可选 200 和同值 JSON。履约以原单通知或查单为准。见[接入说明](README.md#ai-支付-x402)。`,
@@ -303,6 +353,18 @@ export function renderApiDocs({ x402, ops, channels, callbacks, v2, transferLaun
     '## API v2',
     '',
     '[V2 调起示例](examples/v2-launch.ts)涵盖五个渠道。付款码与非 H5 统一下单支持单品优惠，查单可指定 `version`，验签后用 `parseV2Promotions` 读取优惠项。',
+    '',
+    '### V2 业务类',
+    '',
+    '从 `wechatpay-next/v2` 导入 `Credentials`、`Client`、`PartnerClient` 或 `SandboxClient` 和下表的业务类。例如用 `new OrderAPI(client).query(params)` 查单。正式请求、服务商请求及仿真请求使用各自的身份和会话。[业务类示例](examples/v2-entities.ts)',
+    '',
+    '下表中的代扣专用查单、申请退款和查退款分别复用 `pay.orderQuery`、`secapi.pay.refund` 和 `pay.refundQuery` 的路径。服务商列列出对应专页，独立路径另行标注。仿真密钥由 `SignKeyAPI` 初始化，后续请求必须复用原仿真客户端。',
+    '',
+    '| 操作名 | 直连或仿真实例方法 | 服务商实例方法 |',
+    '| --- | --- | --- |',
+    ...v2Apis,
+    '',
+    '### V2 路径与协议',
     '',
     '使用独立的 `PayV2Client`，例如 `const client = new PayV2Client(config)`。在客户端上直接按路径调用，如 `client.pay.unifiedOrder(params)` 或 `client.secapi.pay.refund(params)`。请求均签名并只发送一次。H5 纯签约使用 GET，其他接口通过 POST 提交 XML。签名算法标为可选时，客户端可指定 `signType` 为 MD5 或 HMAC-SHA256。未指定时，H5 纯签约默认 HMAC-SHA256，其余默认 MD5。响应中的签名只要存在就会核验。企业微信接口依据参考实现和接口资料整理，需确认商户权限并联调。',
     '',

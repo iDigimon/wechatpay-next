@@ -64,17 +64,13 @@ export function decryptText(
   }
 }
 
-export class Merchant {
+/** 不带调用角色的签名身份。仅保留解析后的私钥。 */
+export class MerchantSigner {
   readonly mchId: string
   readonly appId: string | undefined
-  readonly #serial: string
+  readonly merchantSerialNo: string
   readonly #key: KeyObject
-  constructor(
-    config: MerchantConfig,
-    readonly role: Operation['role'] = 'merchant',
-    readonly partnerType: PartnerType = 'service_provider',
-  ) {
-    if (!partnerTypes.includes(partnerType)) throw new ConfigurationError('merchant', 'partnerType')
+  constructor(config: MerchantConfig) {
     if (!validMerchant(config?.mchId)) throw new ConfigurationError('merchant', 'mchId')
     const { mchId, appId, merchantSerialNo } = config
     if (typeof merchantSerialNo !== 'string' || !/^[A-F0-9]{1,64}$/.test(merchantSerialNo))
@@ -82,8 +78,9 @@ export class Merchant {
     if (appId !== undefined && !validAppId(appId)) throw new ConfigurationError('merchant', 'appId')
     this.mchId = mchId
     this.appId = appId
-    this.#serial = merchantSerialNo
+    this.merchantSerialNo = merchantSerialNo
     this.#key = privateKey(config.merchantPrivateKey)
+    Object.freeze(this)
   }
   decrypt(operation: string, ciphertext: string): Buffer {
     return decryptField(operation, ciphertext, this.#key)
@@ -97,6 +94,41 @@ export class Merchant {
     } catch {
       throw new SigningError(operation)
     }
+  }
+}
+
+/** 请求与响应校验只使用此快照，不能通过它签名或解密。 */
+export interface MerchantIdentity {
+  readonly mchId: string
+  readonly appId: string | undefined
+  readonly role: Operation['role']
+  readonly partnerType: PartnerType
+}
+
+export type FieldDecryptor = Pick<MerchantSigner, 'decryptText'>
+
+/** 将可复用的签名凭据绑定到本次会话的角色。 */
+export class Merchant {
+  readonly identity: MerchantIdentity
+  readonly #signer: MerchantSigner
+  constructor(
+    config: MerchantConfig | MerchantSigner,
+    role: Operation['role'] = 'merchant',
+    partnerType: PartnerType = 'service_provider',
+  ) {
+    if (!partnerTypes.includes(partnerType)) throw new ConfigurationError('merchant', 'partnerType')
+    this.#signer = config instanceof MerchantSigner ? config : new MerchantSigner(config)
+    const { mchId, appId } = this.#signer
+    this.identity = Object.freeze({ mchId, appId, role, partnerType })
+  }
+  sign(operation: string, bytes: Buffer) {
+    return this.#signer.sign(operation, bytes)
+  }
+  decrypt(operation: string, ciphertext: string) {
+    return this.#signer.decrypt(operation, ciphertext)
+  }
+  decryptText(operation: string, ciphertext: string) {
+    return this.#signer.decryptText(operation, ciphertext)
   }
   authorize(
     operation: string,
@@ -113,6 +145,6 @@ export class Merchant {
       Buffer.from('\n'),
     ])
     const signature = this.sign(operation, bytes)
-    return `WECHATPAY2-SHA256-RSA2048 mchid="${this.mchId}",nonce_str="${nonce}",timestamp="${timestamp}",serial_no="${this.#serial}",signature="${signature}"`
+    return `WECHATPAY2-SHA256-RSA2048 mchid="${this.identity.mchId}",nonce_str="${nonce}",timestamp="${timestamp}",serial_no="${this.#signer.merchantSerialNo}",signature="${signature}"`
   }
 }

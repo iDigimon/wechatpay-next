@@ -142,6 +142,29 @@ test('契约检查拒绝缺失操作、错误路由、重试策略、缺失变�
     ],
     ['tests/fixtures/frontend.jsonl', (s) => s.split('\n')[0]!],
     ['tests/fixtures/callback_samples.jsonl', (s) => s.slice(s.indexOf('\n') + 1)],
+    [
+      'spec/v3-entities.json',
+      (s) => s.replace('"pay.transactions": "query"', '"pay.transactions": "close"'),
+    ],
+    [
+      'spec/v3-entities.json',
+      (s) => s.replace('"pay.transactions": "query"', '"pay.unknown": "query"'),
+    ],
+    [
+      'spec/v3-entities.json',
+      (s) => s.replace('"pay.OrderAPI": {', '"pay.OrderAPI": { "unused.path": "query",'),
+    ],
+    [
+      'spec/v3-entities.json',
+      (s) => s.replace('"pay.OrderAPI": {', '"pay.OrderAPI": { "bill.tradeBill": "tradeBill",'),
+    ],
+    ['spec/v3-downloads.json', (s) => s.replace('"pay.BillAPI"', '"pay.PartnerBillAPI"')],
+    ['spec/v3-downloads.json', (s) => s.replace('"source": "bill"', '"source": "receipt"')],
+    [
+      'tests/fixtures/v3-entities.json',
+      (s) => s.replace('pay.OrderAPI.query', 'pay.OrderAPI.lookup'),
+    ],
+    ['src/generated/v3-api-pay.ts', (s) => s + '// drift\n'],
     ['src/generated/api.ts', (s) => s + '// drift\n'],
   ]
   for (const [file, mutate] of cases) {

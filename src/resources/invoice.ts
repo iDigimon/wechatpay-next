@@ -1,4 +1,4 @@
-import type { Merchant } from '../auth/merchant.js'
+import type { FieldDecryptor, MerchantIdentity } from '../auth/merchant.js'
 import { RequestValidationError, ResponseValidationError } from '../core/errors.js'
 import type { Operation } from '../core/operation.js'
 import type {
@@ -190,7 +190,7 @@ export function matchesInvoice(
   model: string,
   data: Record<string, unknown>,
   params: Record<string, unknown>,
-  merchant: Merchant,
+  merchant: MerchantIdentity,
 ) {
   const sub = (params.sub_mchid ?? params.sub_mch_code) as string | undefined
   function belongs(item: Record<string, unknown>) {
@@ -233,7 +233,7 @@ export function matchesInvoice(
 }
 
 /** 验签、校验结构和单号后，解密抬头与每张发票中的用户联系方式。 */
-export function acceptInvoice(op: Operation, data: unknown, merchant: Merchant) {
+export function acceptInvoice(op: Operation, data: unknown, merchant: FieldDecryptor) {
   const buyers =
     op.result === 'InvoiceTitle'
       ? [data as InvoiceTitle]

@@ -4969,8 +4969,8 @@
       "promotion_detail?": "PaymentPromotion[]"
     },
     "PartnerTransactionPayer": {
-      "sp_openid?": "text",
-      "sub_openid?": "text"
+      "sp_openid?": "text:128",
+      "sub_openid?": "text:128"
     },
     "PartnerTransaction": {
       "$resource": "partnerTransaction",

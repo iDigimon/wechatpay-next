@@ -1,5 +1,10 @@
 import { createDecipheriv, X509Certificate } from 'node:crypto'
-import { decryptText, type Merchant, type MerchantConfig } from '../auth/merchant.js'
+import {
+  decryptText,
+  type FieldDecryptor,
+  type MerchantIdentity,
+  type MerchantConfig,
+} from '../auth/merchant.js'
 import { openingApplicationSecrets } from './opening-application.js'
 import { invoiceIssueSecrets } from './invoice-issue.js'
 import { acceptInvoice } from './invoice.js'
@@ -89,7 +94,7 @@ function protectPaths(
 export function protectFields(
   op: Operation,
   rest: Record<string, unknown>,
-  merchant: Merchant,
+  merchant: MerchantIdentity,
   trust: TrustStore,
   serial: string,
   now: number,
@@ -141,7 +146,7 @@ export function acceptSecurity(
   op: Operation,
   data: unknown,
   params: Record<string, unknown>,
-  merchant: Merchant,
+  merchant: FieldDecryptor,
 ) {
   if (op.result === 'BrandMemberUserCard' || op.result === 'BrandMemberUserCardPage')
     acceptBrandMember(op.id, data, params, merchant)

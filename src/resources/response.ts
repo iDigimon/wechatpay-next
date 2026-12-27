@@ -41,7 +41,7 @@ import { validEcommerceWithdrawalNotification } from './ecommerce-withdrawal-not
 import { validEcommerceOverseas, matchesEcommerceOverseas } from './ecommerce-overseas.js'
 import { validEcommerceWithdrawal, matchesEcommerceWithdrawal } from './ecommerce-withdrawal.js'
 import { validEcommerceBalance, matchesEcommerceBalance } from './ecommerce-balance.js'
-import type { Merchant } from '../auth/merchant.js'
+import type { MerchantIdentity } from '../auth/merchant.js'
 import { validEcommerceApplication, matchesEcommerceApplication } from './ecommerce-application.js'
 import {
   validEcommerceSubjectChange,
@@ -122,6 +122,13 @@ function validRefund({ status, create_time, success_time, amount, promotion_deta
 export function validResource(model: string, data: unknown): data is Record<string, unknown> {
   const resource = rules[model]?.resource
   if (!resource || !validOutput(model, data)) return false
+  // 普通支付和退款通知使用 mchid 或 sp_mchid，不能混入转账的 mch_id。
+  if (
+    (resource === 'refundNotification' || model.endsWith('PaidTransaction')) &&
+    (data.mch_id !== undefined ||
+      (data.sub_mchid !== undefined && data.sub_mchid === data.sp_mchid))
+  )
+    return false
   switch (resource) {
     case 'openingConfirmation':
       return validOpeningConfirmation(data)
@@ -300,10 +307,24 @@ export { matchesIdentity }
 export function matchesRequest(
   model: string,
   value: unknown,
-  merchant: Merchant,
+  merchant: MerchantIdentity,
   params: Record<string, unknown>,
 ) {
   if (!validResource(model, value)) return false
+  // 开放响应可能扩展业务单号等字段。命中已有请求标识时，在各产品的专有检查前核对。
+  if (value.mch_id !== undefined && value.mch_id !== merchant.mchId) return false
+  for (const field of [
+    'transaction_id',
+    'out_trade_no',
+    'refund_id',
+    'out_refund_no',
+    'sub_appid',
+    'out_request_no',
+    'out_batch_no',
+  ]) {
+    if (params[field] !== undefined && value[field] !== undefined && value[field] !== params[field])
+      return false
+  }
   if (rules[model]?.resource === 'combine')
     return (
       matchesCombine(value, merchant.mchId, undefined, merchant.appId) &&
@@ -390,10 +411,6 @@ export function matchesRequest(
   if (rules[model]?.resource === 'profitSharingReturn') return matchesSharingReturn(value, params)
   if (rules[model]?.resource === 'profitSharingOrder')
     return matchesSharingOrder(value, params, subMchId ?? merchant.mchId)
-  for (const field of ['transaction_id', 'out_trade_no', 'refund_id', 'out_refund_no']) {
-    if (params[field] !== undefined && value[field] !== undefined && value[field] !== params[field])
-      return false
-  }
   if (rules[model]?.resource === 'refund' && params.amount !== undefined) {
     // 服务商支付分退款可缺省 currency。只在核对金额时按人民币解释，保留原签名正文。
     const expected = params.amount as RefundRequestAmount

@@ -1,4 +1,4 @@
-import type { Merchant } from '../auth/merchant.js'
+import type { MerchantIdentity } from '../auth/merchant.js'
 import type { TrustStore } from '../auth/platform.js'
 import { validMerchant } from '../auth/shared.js'
 import { ConfigurationError, RequestValidationError } from '../core/errors.js'
@@ -16,7 +16,7 @@ function recipient(item: { type: string; account: string }) {
 export function prepareSharing(
   operation: string,
   fields: Record<string, unknown>,
-  merchant: Merchant,
+  merchant: MerchantIdentity,
   trust: TrustStore,
   serial: string,
   now: number,

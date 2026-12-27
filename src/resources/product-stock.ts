@@ -1,4 +1,4 @@
-import type { Merchant } from '../auth/merchant.js'
+import type { MerchantIdentity } from '../auth/merchant.js'
 import { RequestValidationError } from '../core/errors.js'
 import type {
   ProductStockBundle,
@@ -415,7 +415,7 @@ export function matchesProductStock(
   model: string,
   data: Fields,
   params: Fields,
-  merchant: Merchant,
+  merchant: MerchantIdentity,
 ) {
   function matches(row: Fields) {
     return (

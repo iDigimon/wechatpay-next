@@ -1,16 +1,16 @@
 // 根据 spec 自动生成。请运行 pnpm api:generate 更新。
 import type * as Types from './models.js'
+import type { RequestOptions } from '../core/operation.js'
 import type { APIPromise } from '../core/api-promise.js'
-import type { Executor } from '../core/execute.js'
 import type {
   InvoiceDownloadOptions,
   InvoiceDownloadParams,
 } from '../resources/invoice-download.js'
 import type { BillDownloadOptions } from '../resources/bill-download.js'
-import type { RequestOptions } from '../core/operation.js'
+import type { ClientPort } from '../v3/client.js'
 export class PayTransactions {
-  readonly #executor: Executor
-  constructor(executor: Executor) {
+  readonly #executor: ClientPort
+  constructor(executor: ClientPort) {
     this.#executor = executor
     this.invoke = this.invoke.bind(this)
     this.close = this.close.bind(this)
@@ -42,50 +42,62 @@ export class PayTransactions {
     params: Types.TransactionGetParams,
     options?: RequestOptions,
   ): APIPromise<Types.Transaction | Types.TransactionById>
-  invoke(params: Types.TransactionGetParams, options?: RequestOptions) {
+  invoke(
+    params: Types.TransactionGetParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.Transaction | Types.TransactionById> {
     return this.#executor.request('pay.transactions', params, options)
   }
   /** 关闭未支付订单。普通商户，不自动重试。
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.wechatpay.cn/doc/v3/merchant/4012791860
    */
-  close(params: Types.TransactionCloseParams, options?: RequestOptions) {
+  close(params: Types.TransactionCloseParams, options?: RequestOptions): APIPromise<void> {
     return this.#executor.request('pay.transactions.close', params, options)
   }
   /** Native 下单，获取二维码链接。普通商户，不自动重试。
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.wechatpay.cn/doc/v3/merchant/4012791877
    */
-  native(params: Types.NativePrepayParams, options?: RequestOptions) {
+  native(
+    params: Types.NativePrepayParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.NativePrepayResponse> {
     return this.#executor.request('pay.transactions.native', params, options)
   }
   /** JSAPI 或小程序下单，获取预支付标识。普通商户，不自动重试。
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.wechatpay.cn/doc/v3/merchant/4012791856
    */
-  jsapi(params: Types.JsapiPrepayParams, options?: RequestOptions) {
+  jsapi(
+    params: Types.JsapiPrepayParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.JsapiPrepayResponse> {
     return this.#executor.request('pay.transactions.jsapi', params, options)
   }
   /** APP 下单，获取预支付标识。普通商户，不自动重试。
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/merchant/4013070347.md
    */
-  app(params: Types.AppPrepayParams, options?: RequestOptions) {
+  app(
+    params: Types.AppPrepayParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.AppPrepayResponse> {
     return this.#executor.request('pay.transactions.app', params, options)
   }
   /** H5 下单，获取收银台跳转链接。普通商户，不自动重试。
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/merchant/4012791834.md
    */
-  h5(params: Types.H5PrepayParams, options?: RequestOptions) {
+  h5(params: Types.H5PrepayParams, options?: RequestOptions): APIPromise<Types.H5PrepayResponse> {
     return this.#executor.request('pay.transactions.h5', params, options)
   }
 }
 export type PayTransactionsResource = PayTransactions['invoke'] &
   Pick<PayTransactions, 'close' | 'native' | 'jsapi' | 'app' | 'h5'>
 export class Pay {
-  readonly #executor: Executor
-  constructor(executor: Executor) {
+  readonly #executor: ClientPort
+  constructor(executor: ClientPort) {
     this.#executor = executor
   }
   #transactions?: PayTransactionsResource
@@ -104,8 +116,8 @@ export class Pay {
 }
 export interface PayResource extends Pay {}
 export class RefundDomesticRefundsPayScore {
-  readonly #executor: Executor
-  constructor(executor: Executor) {
+  readonly #executor: ClientPort
+  constructor(executor: ClientPort) {
     this.#executor = executor
     this.create = this.create.bind(this)
     this.get = this.get.bind(this)
@@ -114,21 +126,24 @@ export class RefundDomesticRefundsPayScore {
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/merchant/4012587971.md
    */
-  create(params: Types.PayScoreRefundCreateParams, options?: RequestOptions) {
+  create(
+    params: Types.PayScoreRefundCreateParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.PayScoreRefund> {
     return this.#executor.request('refund.domestic.refunds.payScore.create', params, options)
   }
   /** 支付分按商户退款单号查退款。普通商户，可显式开启瞬时故障重试。
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/merchant/4012587973.md
    */
-  get(params: Types.RefundGetParams, options?: RequestOptions) {
+  get(params: Types.RefundGetParams, options?: RequestOptions): APIPromise<Types.PayScoreRefund> {
     return this.#executor.request('refund.domestic.refunds.payScore.get', params, options)
   }
 }
 export interface RefundDomesticRefundsPayScoreResource extends RefundDomesticRefundsPayScore {}
 export class RefundDomesticRefundsMobilePlus {
-  readonly #executor: Executor
-  constructor(executor: Executor) {
+  readonly #executor: ClientPort
+  constructor(executor: ClientPort) {
     this.#executor = executor
     this.create = this.create.bind(this)
     this.get = this.get.bind(this)
@@ -137,21 +152,24 @@ export class RefundDomesticRefundsMobilePlus {
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/merchant/4071039135.md
    */
-  create(params: Types.RefundCreateParams, options?: RequestOptions) {
+  create(
+    params: Types.RefundCreateParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.TrafficRefund> {
     return this.#executor.request('refund.domestic.refunds.mobilePlus.create', params, options)
   }
   /** 高速手机免密按商户退款单号查退款。普通商户，可显式开启瞬时故障重试。
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/merchant/4071039243.md
    */
-  get(params: Types.RefundGetParams, options?: RequestOptions) {
+  get(params: Types.RefundGetParams, options?: RequestOptions): APIPromise<Types.TrafficRefund> {
     return this.#executor.request('refund.domestic.refunds.mobilePlus.get', params, options)
   }
 }
 export interface RefundDomesticRefundsMobilePlusResource extends RefundDomesticRefundsMobilePlus {}
 export class RefundDomesticRefundsParking {
-  readonly #executor: Executor
-  constructor(executor: Executor) {
+  readonly #executor: ClientPort
+  constructor(executor: ClientPort) {
     this.#executor = executor
     this.create = this.create.bind(this)
     this.get = this.get.bind(this)
@@ -160,21 +178,24 @@ export class RefundDomesticRefundsParking {
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/merchant/4012557131.md
    */
-  create(params: Types.RefundCreateParams, options?: RequestOptions) {
+  create(
+    params: Types.RefundCreateParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.TrafficRefund> {
     return this.#executor.request('refund.domestic.refunds.parking.create', params, options)
   }
   /** 支付分停车按商户退款单号查退款。普通商户，可显式开启瞬时故障重试。
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/merchant/4012557161.md
    */
-  get(params: Types.RefundGetParams, options?: RequestOptions) {
+  get(params: Types.RefundGetParams, options?: RequestOptions): APIPromise<Types.TrafficRefund> {
     return this.#executor.request('refund.domestic.refunds.parking.get', params, options)
   }
 }
 export interface RefundDomesticRefundsParkingResource extends RefundDomesticRefundsParking {}
 export class RefundDomesticRefunds {
-  readonly #executor: Executor
-  constructor(executor: Executor) {
+  readonly #executor: ClientPort
+  constructor(executor: ClientPort) {
     this.#executor = executor
     this.create = this.create.bind(this)
     this.get = this.get.bind(this)
@@ -184,21 +205,24 @@ export class RefundDomesticRefunds {
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.wechatpay.cn/doc/v3/merchant/4012791862
    */
-  create(params: Types.RefundCreateParams, options?: RequestOptions) {
+  create(params: Types.RefundCreateParams, options?: RequestOptions): APIPromise<Types.Refund> {
     return this.#executor.request('refund.domestic.refunds.create', params, options)
   }
   /** 按商户退款单号查询退款。普通商户，可显式开启瞬时故障重试。
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.wechatpay.cn/doc/v3/merchant/4012791863
    */
-  get(params: Types.RefundGetParams, options?: RequestOptions) {
+  get(params: Types.RefundGetParams, options?: RequestOptions): APIPromise<Types.Refund> {
     return this.#executor.request('refund.domestic.refunds.get', params, options)
   }
   /** 对异常退款单申请退至银行卡。普通商户，不自动重试。
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/merchant/4012791864.md
    */
-  applyAbnormalRefund(params: Types.AbnormalRefundParams, options?: RequestOptions) {
+  applyAbnormalRefund(
+    params: Types.AbnormalRefundParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.Refund> {
     return this.#executor.request('refund.domestic.refunds.applyAbnormalRefund', params, options)
   }
   #payScore?: RefundDomesticRefundsPayScore
@@ -216,8 +240,8 @@ export class RefundDomesticRefunds {
 }
 export interface RefundDomesticRefundsResource extends RefundDomesticRefunds {}
 export class RefundDomestic {
-  readonly #executor: Executor
-  constructor(executor: Executor) {
+  readonly #executor: ClientPort
+  constructor(executor: ClientPort) {
     this.#executor = executor
   }
   #refunds?: RefundDomesticRefunds
@@ -227,8 +251,8 @@ export class RefundDomestic {
 }
 export interface RefundDomesticResource extends RefundDomestic {}
 export class Refund {
-  readonly #executor: Executor
-  constructor(executor: Executor) {
+  readonly #executor: ClientPort
+  constructor(executor: ClientPort) {
     this.#executor = executor
   }
   #domestic?: RefundDomestic
@@ -238,8 +262,8 @@ export class Refund {
 }
 export interface RefundResource extends Refund {}
 export class CombineTransactions {
-  readonly #executor: Executor
-  constructor(executor: Executor) {
+  readonly #executor: ClientPort
+  constructor(executor: ClientPort) {
     this.#executor = executor
     this.invoke = this.invoke.bind(this)
     this.jsapi = this.jsapi.bind(this)
@@ -252,50 +276,65 @@ export class CombineTransactions {
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/merchant/4013421222.md
    */
-  invoke(params: Types.CombineTransactionGetParams, options?: RequestOptions) {
+  invoke(
+    params: Types.CombineTransactionGetParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.CombineTransaction> {
     return this.#executor.request('combineTransactions', params, options)
   }
   /** JSAPI 或小程序合单下单。普通商户，不自动重试。
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/merchant/4012556926.md
    */
-  jsapi(params: Types.CombineJsapiPrepayParams, options?: RequestOptions) {
+  jsapi(
+    params: Types.CombineJsapiPrepayParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.JsapiPrepayResponse> {
     return this.#executor.request('combineTransactions.jsapi', params, options)
   }
   /** APP 合单下单。普通商户，不自动重试。
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/merchant/4012556944.md
    */
-  app(params: Types.CombineAppPrepayParams, options?: RequestOptions) {
+  app(
+    params: Types.CombineAppPrepayParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.AppPrepayResponse> {
     return this.#executor.request('combineTransactions.app', params, options)
   }
   /** Native 合单下单。普通商户，不自动重试。
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/merchant/4012556982.md
    */
-  native(params: Types.CombineNativePrepayParams, options?: RequestOptions) {
+  native(
+    params: Types.CombineNativePrepayParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.NativePrepayResponse> {
     return this.#executor.request('combineTransactions.native', params, options)
   }
   /** H5 合单下单。普通商户，不自动重试。
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/merchant/4012556961.md
    */
-  h5(params: Types.CombineH5PrepayParams, options?: RequestOptions) {
+  h5(
+    params: Types.CombineH5PrepayParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.H5PrepayResponse> {
     return this.#executor.request('combineTransactions.h5', params, options)
   }
   /** 关闭整笔未支付合单。普通商户，不自动重试。
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/merchant/4013421225.md
    */
-  close(params: Types.CombineTransactionCloseParams, options?: RequestOptions) {
+  close(params: Types.CombineTransactionCloseParams, options?: RequestOptions): APIPromise<void> {
     return this.#executor.request('combineTransactions.close', params, options)
   }
 }
 export type CombineTransactionsResource = CombineTransactions['invoke'] &
   Pick<CombineTransactions, 'jsapi' | 'app' | 'native' | 'h5' | 'close'>
 export class Bill {
-  readonly #executor: Executor
-  constructor(executor: Executor) {
+  readonly #executor: ClientPort
+  constructor(executor: ClientPort) {
     this.#executor = executor
     this.tradeBill = this.tradeBill.bind(this)
     this.fundFlowBill = this.fundFlowBill.bind(this)
@@ -306,21 +345,22 @@ export class Bill {
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/merchant/4013071227.md
    */
-  tradeBill(params: Types.TradeBillParams, options?: RequestOptions) {
+  tradeBill(params: Types.TradeBillParams, options?: RequestOptions): APIPromise<Types.Bill> {
     return this.#executor.request('bill.tradeBill', params, options)
   }
   /** 申请资金账单。普通商户，可显式开启瞬时故障重试。
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/merchant/4013071235.md
    */
-  fundFlowBill(params: Types.FundFlowBillParams, options?: RequestOptions) {
+  fundFlowBill(params: Types.FundFlowBillParams, options?: RequestOptions): APIPromise<Types.Bill> {
     return this.#executor.request('bill.fundFlowBill', params, options)
   }
-  /** 下载同一客户端申请的账单，按序解密、解压并校验摘要后返回原文。 */
+
+  /** 下载同一客户端申请的账单，按序解密、解压并校验摘要。返回文件原文。 */
   download(bill: Types.Bill, options?: BillDownloadOptions): APIPromise<Buffer> {
     return this.#executor.billDownloader.download(bill, options)
   }
-  /** 流式下载到本地，全部校验通过后创建目标文件并返回字节数。已有文件不会被覆盖。 */
+  /** 下载同一客户端申请的账单，按序解密、解压并校验摘要。流式校验通过后创建新文件并返回字节数，不覆盖已有文件。 */
   downloadToFile(
     bill: Types.Bill,
     path: string,
@@ -331,8 +371,8 @@ export class Bill {
 }
 export interface BillResource extends Bill {}
 export class Security {
-  readonly #executor: Executor
-  constructor(executor: Executor) {
+  readonly #executor: ClientPort
+  constructor(executor: ClientPort) {
     this.#executor = executor
     this.echo = this.echo.bind(this)
   }
@@ -340,14 +380,14 @@ export class Security {
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/merchant/4014551946.md
    */
-  echo(params: Types.SecurityEchoParams, options?: RequestOptions) {
+  echo(params: Types.SecurityEchoParams, options?: RequestOptions): APIPromise<Types.SecurityEcho> {
     return this.#executor.request('security.echo', params, options)
   }
 }
 export interface SecurityResource extends Security {}
 export class Certificates {
-  readonly #executor: Executor
-  constructor(executor: Executor) {
+  readonly #executor: ClientPort
+  constructor(executor: ClientPort) {
     this.#executor = executor
     this.list = this.list.bind(this)
   }
@@ -355,14 +395,17 @@ export class Certificates {
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/merchant/4012551764.md
    */
-  list(params: Types.CertificateListParams, options?: RequestOptions) {
+  list(
+    params: Types.CertificateListParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.PlatformCertificates> {
     return this.#executor.request('certificates.list', params, options)
   }
 }
 export interface CertificatesResource extends Certificates {}
 export class ProfitSharingTransactions {
-  readonly #executor: Executor
-  constructor(executor: Executor) {
+  readonly #executor: ClientPort
+  constructor(executor: ClientPort) {
     this.#executor = executor
     this.amounts = this.amounts.bind(this)
   }
@@ -370,14 +413,17 @@ export class ProfitSharingTransactions {
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/merchant/4012457939.md
    */
-  amounts(params: Types.ProfitSharingRemainingParams, options?: RequestOptions) {
+  amounts(
+    params: Types.ProfitSharingRemainingParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.ProfitSharingRemaining> {
     return this.#executor.request('profitSharing.transactions.amounts', params, options)
   }
 }
 export interface ProfitSharingTransactionsResource extends ProfitSharingTransactions {}
 export class ProfitSharingOrders {
-  readonly #executor: Executor
-  constructor(executor: Executor) {
+  readonly #executor: ClientPort
+  constructor(executor: ClientPort) {
     this.#executor = executor
     this.get = this.get.bind(this)
     this.create = this.create.bind(this)
@@ -387,28 +433,37 @@ export class ProfitSharingOrders {
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/merchant/4012525210.md
    */
-  get(params: Types.ProfitSharingGetParams, options?: RequestOptions) {
+  get(
+    params: Types.ProfitSharingGetParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.ProfitSharingOrder> {
     return this.#executor.request('profitSharing.orders.get', params, options)
   }
   /** 按接收方明细请求分账。普通商户，不自动重试。
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/merchant/4012524936.md
    */
-  create(params: Types.ProfitSharingCreateParams, options?: RequestOptions) {
+  create(
+    params: Types.ProfitSharingCreateParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.ProfitSharingOrder> {
     return this.#executor.request('profitSharing.orders.create', params, options)
   }
   /** 解冻订单剩余待分资金。普通商户，不自动重试。
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/merchant/4012526374.md
    */
-  unfreeze(params: Types.ProfitSharingUnfreezeParams, options?: RequestOptions) {
+  unfreeze(
+    params: Types.ProfitSharingUnfreezeParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.ProfitSharingOrder> {
     return this.#executor.request('profitSharing.orders.unfreeze', params, options)
   }
 }
 export interface ProfitSharingOrdersResource extends ProfitSharingOrders {}
 export class ProfitSharingReceivers {
-  readonly #executor: Executor
-  constructor(executor: Executor) {
+  readonly #executor: ClientPort
+  constructor(executor: ClientPort) {
     this.#executor = executor
     this.add = this.add.bind(this)
     this.delete = this.delete.bind(this)
@@ -417,21 +472,27 @@ export class ProfitSharingReceivers {
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/merchant/4012528995.md
    */
-  add(params: Types.ProfitSharingReceiverAddParams, options?: RequestOptions) {
+  add(
+    params: Types.ProfitSharingReceiverAddParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.ProfitSharingReceiverAddResponse> {
     return this.#executor.request('profitSharing.receivers.add', params, options)
   }
   /** 删除分账接收方。普通商户，不自动重试。
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/merchant/4012529590.md
    */
-  delete(params: Types.ProfitSharingReceiverDeleteParams, options?: RequestOptions) {
+  delete(
+    params: Types.ProfitSharingReceiverDeleteParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.ProfitSharingReceiverDeleteResponse> {
     return this.#executor.request('profitSharing.receivers.delete', params, options)
   }
 }
 export interface ProfitSharingReceiversResource extends ProfitSharingReceivers {}
 export class ProfitSharingReturnOrders {
-  readonly #executor: Executor
-  constructor(executor: Executor) {
+  readonly #executor: ClientPort
+  constructor(executor: ClientPort) {
     this.#executor = executor
     this.create = this.create.bind(this)
     this.get = this.get.bind(this)
@@ -440,21 +501,27 @@ export class ProfitSharingReturnOrders {
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/merchant/4012525287.md
    */
-  create(params: Types.ProfitSharingReturnCreateParams, options?: RequestOptions) {
+  create(
+    params: Types.ProfitSharingReturnCreateParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.ProfitSharingReturn> {
     return this.#executor.request('profitSharing.returnOrders.create', params, options)
   }
   /** 按商户回退单号和商户分账单号查询分账回退结果。普通商户，可显式开启瞬时故障重试。
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/merchant/4012526279.md
    */
-  get(params: Types.ProfitSharingReturnGetParams, options?: RequestOptions) {
+  get(
+    params: Types.ProfitSharingReturnGetParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.ProfitSharingReturn> {
     return this.#executor.request('profitSharing.returnOrders.get', params, options)
   }
 }
 export interface ProfitSharingReturnOrdersResource extends ProfitSharingReturnOrders {}
 export class ProfitSharing {
-  readonly #executor: Executor
-  constructor(executor: Executor) {
+  readonly #executor: ClientPort
+  constructor(executor: ClientPort) {
     this.#executor = executor
     this.bills = this.bills.bind(this)
   }
@@ -470,7 +537,10 @@ export class ProfitSharing {
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/merchant/4012529628.md
    */
-  bills(params: Types.ProfitSharingBillParams, options?: RequestOptions) {
+  bills(
+    params: Types.ProfitSharingBillParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.ProfitSharingBill> {
     return this.#executor.request('profitSharing.bills', params, options)
   }
   #receivers?: ProfitSharingReceivers
@@ -484,8 +554,8 @@ export class ProfitSharing {
 }
 export interface ProfitSharingResource extends ProfitSharing {}
 export class FundAppMchTransferTransferBills {
-  readonly #executor: Executor
-  constructor(executor: Executor) {
+  readonly #executor: ClientPort
+  constructor(executor: ClientPort) {
     this.#executor = executor
     this.get = this.get.bind(this)
     this.create = this.create.bind(this)
@@ -513,21 +583,27 @@ export class FundAppMchTransferTransferBills {
    * @see https://pay.weixin.qq.com/doc/v3/merchant/4012716457.md
    */
   get(params: Types.TransferGetParams, options?: RequestOptions): APIPromise<Types.Transfer>
-  get(params: Types.TransferGetParams, options?: RequestOptions) {
+  get(params: Types.TransferGetParams, options?: RequestOptions): APIPromise<Types.Transfer> {
     return this.#executor.request('fundApp.mchTransfer.transferBills.get', params, options)
   }
   /** 发起用户确认收款的转账。普通商户，不自动重试。
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/merchant/4012716434.md
    */
-  create(params: Types.TransferCreateParams, options?: RequestOptions) {
+  create(
+    params: Types.TransferCreateParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.TransferCreateResponse> {
     return this.#executor.request('fundApp.mchTransfer.transferBills.create', params, options)
   }
   /** 撤销待用户确认的转账。普通商户，不自动重试。
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/merchant/4012716458.md
    */
-  cancel(params: Types.TransferCancelParams, options?: RequestOptions) {
+  cancel(
+    params: Types.TransferCancelParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.TransferCancelResponse> {
     return this.#executor.request('fundApp.mchTransfer.transferBills.cancel', params, options)
   }
   /** 发起转账并引导用户授权免确认收款。普通商户，不自动重试。
@@ -537,7 +613,7 @@ export class FundAppMchTransferTransferBills {
   preTransferWithAuthorization(
     params: Types.TransferCreateWithAuthorizationParams,
     options?: RequestOptions,
-  ) {
+  ): APIPromise<Types.TransferCreateWithAuthorizationResponse> {
     return this.#executor.request(
       'fundApp.mchTransfer.transferBills.preTransferWithAuthorization',
       params,
@@ -548,14 +624,17 @@ export class FundAppMchTransferTransferBills {
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/merchant/4014399371.md
    */
-  transfer(params: Types.TransferCreateAuthorizedParams, options?: RequestOptions) {
+  transfer(
+    params: Types.TransferCreateAuthorizedParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.AuthorizedTransfer> {
     return this.#executor.request('fundApp.mchTransfer.transferBills.transfer', params, options)
   }
 }
 export interface FundAppMchTransferTransferBillsResource extends FundAppMchTransferTransferBills {}
 export class FundAppMchTransferUserConfirmAuthorization {
-  readonly #executor: Executor
-  constructor(executor: Executor) {
+  readonly #executor: ClientPort
+  constructor(executor: ClientPort) {
     this.#executor = executor
     this.create = this.create.bind(this)
     this.get = this.get.bind(this)
@@ -565,7 +644,10 @@ export class FundAppMchTransferUserConfirmAuthorization {
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/merchant/4015901167.md
    */
-  create(params: Types.TransferAuthorizationCreateParams, options?: RequestOptions) {
+  create(
+    params: Types.TransferAuthorizationCreateParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.TransferAuthorizationCreateResponse> {
     return this.#executor.request(
       'fundApp.mchTransfer.userConfirmAuthorization.create',
       params,
@@ -576,7 +658,10 @@ export class FundAppMchTransferUserConfirmAuthorization {
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/merchant/4014399423.md
    */
-  get(params: Types.TransferAuthorizationGetParams, options?: RequestOptions) {
+  get(
+    params: Types.TransferAuthorizationGetParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.TransferAuthorization> {
     return this.#executor.request(
       'fundApp.mchTransfer.userConfirmAuthorization.get',
       params,
@@ -587,7 +672,10 @@ export class FundAppMchTransferUserConfirmAuthorization {
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/merchant/4015653811.md
    */
-  close(params: Types.TransferAuthorizationCloseParams, options?: RequestOptions) {
+  close(
+    params: Types.TransferAuthorizationCloseParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.ClosedTransferAuthorization> {
     return this.#executor.request(
       'fundApp.mchTransfer.userConfirmAuthorization.close',
       params,
@@ -597,8 +685,8 @@ export class FundAppMchTransferUserConfirmAuthorization {
 }
 export interface FundAppMchTransferUserConfirmAuthorizationResource extends FundAppMchTransferUserConfirmAuthorization {}
 export class FundAppMchTransferElecSign {
-  readonly #executor: Executor
-  constructor(executor: Executor) {
+  readonly #executor: ClientPort
+  constructor(executor: ClientPort) {
     this.#executor = executor
     this.apply = this.apply.bind(this)
     this.get = this.get.bind(this)
@@ -628,7 +716,10 @@ export class FundAppMchTransferElecSign {
     params: Types.TransferReceiptParams,
     options?: RequestOptions,
   ): APIPromise<Types.TransferReceiptApplication>
-  apply(params: Types.TransferReceiptParams, options?: RequestOptions) {
+  apply(
+    params: Types.TransferReceiptParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.TransferReceiptApplication> {
     return this.#executor.request('fundApp.mchTransfer.elecSign.apply', params, options)
   }
   /** 按商户转账单号查询电子回单。可显式开启瞬时故障重试。
@@ -654,14 +745,18 @@ export class FundAppMchTransferElecSign {
     params: Types.TransferReceiptParams,
     options?: RequestOptions,
   ): APIPromise<Types.TransferReceipt>
-  get(params: Types.TransferReceiptParams, options?: RequestOptions) {
+  get(
+    params: Types.TransferReceiptParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.TransferReceipt> {
     return this.#executor.request('fundApp.mchTransfer.elecSign.get', params, options)
   }
-  /** 在十分钟内下载同一客户端查询到的电子回单，核对摘要后返回文件原文。 */
+
+  /** 在十分钟内下载同一客户端查询到的电子回单并核对摘要。返回文件原文。 */
   download(receipt: Types.TransferReceipt, options?: BillDownloadOptions): APIPromise<Buffer> {
     return this.#executor.billDownloader.downloadReceipt(receipt, options)
   }
-  /** 下载电子回单到新文件，校验通过后返回字节数。 */
+  /** 在十分钟内下载同一客户端查询到的电子回单并核对摘要。流式校验通过后创建新文件并返回字节数，不覆盖已有文件。 */
   downloadToFile(
     receipt: Types.TransferReceipt,
     path: string,
@@ -672,8 +767,8 @@ export class FundAppMchTransferElecSign {
 }
 export interface FundAppMchTransferElecSignResource extends FundAppMchTransferElecSign {}
 export class FundAppMchTransfer {
-  readonly #executor: Executor
-  constructor(executor: Executor) {
+  readonly #executor: ClientPort
+  constructor(executor: ClientPort) {
     this.#executor = executor
   }
   #transferBills?: FundAppMchTransferTransferBills
@@ -693,8 +788,8 @@ export class FundAppMchTransfer {
 }
 export interface FundAppMchTransferResource extends FundAppMchTransfer {}
 export class FundApp {
-  readonly #executor: Executor
-  constructor(executor: Executor) {
+  readonly #executor: ClientPort
+  constructor(executor: ClientPort) {
     this.#executor = executor
   }
   #mchTransfer?: FundAppMchTransfer
@@ -704,8 +799,8 @@ export class FundApp {
 }
 export interface FundAppResource extends FundApp {}
 export class MerchantServiceComplaintsV2 {
-  readonly #executor: Executor
-  constructor(executor: Executor) {
+  readonly #executor: ClientPort
+  constructor(executor: ClientPort) {
     this.#executor = executor
     this.list = this.list.bind(this)
     this.get = this.get.bind(this)
@@ -719,21 +814,27 @@ export class MerchantServiceComplaintsV2 {
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/merchant/4012533431.md
    */
-  list(params: Types.ComplaintListParams, options?: RequestOptions) {
+  list(
+    params: Types.ComplaintListParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.ComplaintList> {
     return this.#executor.request('merchantService.complaintsV2.list', params, options)
   }
   /** 查询投诉单详情。普通商户，可显式开启瞬时故障重试。
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/merchant/4012533436.md
    */
-  get(params: Types.ComplaintGetParams, options?: RequestOptions) {
+  get(params: Types.ComplaintGetParams, options?: RequestOptions): APIPromise<Types.Complaint> {
     return this.#executor.request('merchantService.complaintsV2.get', params, options)
   }
   /** 查询投诉单协商历史。普通商户，可显式开启瞬时故障重试。
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/merchant/4012533439.md
    */
-  negotiationHistorys(params: Types.ComplaintHistoryParams, options?: RequestOptions) {
+  negotiationHistorys(
+    params: Types.ComplaintHistoryParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.ComplaintHistory> {
     return this.#executor.request(
       'merchantService.complaintsV2.negotiationHistorys',
       params,
@@ -744,14 +845,14 @@ export class MerchantServiceComplaintsV2 {
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/merchant/4012467254.md
    */
-  response(params: Types.ComplaintRespondParams, options?: RequestOptions) {
+  response(params: Types.ComplaintRespondParams, options?: RequestOptions): APIPromise<void> {
     return this.#executor.request('merchantService.complaintsV2.response', params, options)
   }
   /** 反馈投诉处理完成。普通商户，不自动重试。
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/merchant/4012467255.md
    */
-  complete(params: Types.ComplaintCompleteParams, options?: RequestOptions) {
+  complete(params: Types.ComplaintCompleteParams, options?: RequestOptions): APIPromise<void> {
     return this.#executor.request('merchantService.complaintsV2.complete', params, options)
   }
   /** 更新退款审批结果。普通商户，不自动重试。
@@ -761,7 +862,7 @@ export class MerchantServiceComplaintsV2 {
   updateRefundProgress(
     params: Types.ComplaintUpdateRefundProgressParams,
     options?: RequestOptions,
-  ) {
+  ): APIPromise<void> {
     return this.#executor.request(
       'merchantService.complaintsV2.updateRefundProgress',
       params,
@@ -775,7 +876,7 @@ export class MerchantServiceComplaintsV2 {
   responseImmediateService(
     params: Types.ComplaintRespondImmediateParams,
     options?: RequestOptions,
-  ) {
+  ): APIPromise<Types.ComplaintImmediateResponse> {
     return this.#executor.request(
       'merchantService.complaintsV2.responseImmediateService',
       params,
@@ -785,8 +886,8 @@ export class MerchantServiceComplaintsV2 {
 }
 export interface MerchantServiceComplaintsV2Resource extends MerchantServiceComplaintsV2 {}
 export class MerchantServiceComplaintNotifications {
-  readonly #executor: Executor
-  constructor(executor: Executor) {
+  readonly #executor: ClientPort
+  constructor(executor: ClientPort) {
     this.#executor = executor
     this.create = this.create.bind(this)
     this.get = this.get.bind(this)
@@ -797,35 +898,47 @@ export class MerchantServiceComplaintNotifications {
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/merchant/4012458679.md
    */
-  create(params: Types.ComplaintNotificationAddressParams, options?: RequestOptions) {
+  create(
+    params: Types.ComplaintNotificationAddressParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.ComplaintNotificationAddress> {
     return this.#executor.request('merchantService.complaintNotifications.create', params, options)
   }
   /** 查询投诉通知回调地址。普通商户，可显式开启瞬时故障重试。
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/merchant/4012459014.md
    */
-  get(params: Types.ComplaintNotificationEmptyParams, options?: RequestOptions) {
+  get(
+    params: Types.ComplaintNotificationEmptyParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.ComplaintNotificationAddress> {
     return this.#executor.request('merchantService.complaintNotifications.get', params, options)
   }
   /** 更新投诉通知回调地址。普通商户，不自动重试。
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/merchant/4012459282.md
    */
-  update(params: Types.ComplaintNotificationAddressParams, options?: RequestOptions) {
+  update(
+    params: Types.ComplaintNotificationAddressParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.ComplaintNotificationAddress> {
     return this.#executor.request('merchantService.complaintNotifications.update', params, options)
   }
   /** 删除投诉通知回调地址。普通商户，不自动重试。
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/merchant/4012460452.md
    */
-  delete(params: Types.ComplaintNotificationEmptyParams, options?: RequestOptions) {
+  delete(
+    params: Types.ComplaintNotificationEmptyParams,
+    options?: RequestOptions,
+  ): APIPromise<void> {
     return this.#executor.request('merchantService.complaintNotifications.delete', params, options)
   }
 }
 export interface MerchantServiceComplaintNotificationsResource extends MerchantServiceComplaintNotifications {}
 export class MerchantServiceImages {
-  readonly #executor: Executor
-  constructor(executor: Executor) {
+  readonly #executor: ClientPort
+  constructor(executor: ClientPort) {
     this.#executor = executor
     this.upload = this.upload.bind(this)
     this.download = this.download.bind(this)
@@ -834,7 +947,10 @@ export class MerchantServiceImages {
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/merchant/4012467250.md
    */
-  upload(params: Types.ComplaintImageUploadParams, options?: RequestOptions) {
+  upload(
+    params: Types.ComplaintImageUploadParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.ComplaintImageUploaded> {
     return this.#executor.request('merchantService.images.upload', params, options)
   }
   /** 下载投诉图片凭证。普通商户，可显式开启瞬时故障重试。
@@ -842,14 +958,17 @@ export class MerchantServiceImages {
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/merchant/4012467251.md
    */
-  download(params: Types.ComplaintImageDownloadParams, options?: RequestOptions) {
+  download(
+    params: Types.ComplaintImageDownloadParams,
+    options?: RequestOptions,
+  ): APIPromise<Buffer> {
     return this.#executor.request('merchantService.images.download', params, options)
   }
 }
 export interface MerchantServiceImagesResource extends MerchantServiceImages {}
 export class MerchantService {
-  readonly #executor: Executor
-  constructor(executor: Executor) {
+  readonly #executor: ClientPort
+  constructor(executor: ClientPort) {
     this.#executor = executor
   }
   #complaintsV2?: MerchantServiceComplaintsV2
@@ -869,8 +988,8 @@ export class MerchantService {
 }
 export interface MerchantServiceResource extends MerchantService {}
 export class PapayContracts {
-  readonly #executor: Executor
-  constructor(executor: Executor) {
+  readonly #executor: ClientPort
+  constructor(executor: ClientPort) {
     this.#executor = executor
     this.notify = this.notify.bind(this)
   }
@@ -878,14 +997,14 @@ export class PapayContracts {
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v2/merchant/4011987402.md
    */
-  notify(params: Types.PapayNotifyParams, options?: RequestOptions) {
+  notify(params: Types.PapayNotifyParams, options?: RequestOptions): APIPromise<void> {
     return this.#executor.request('papay.contracts.notify', params, options)
   }
 }
 export interface PapayContractsResource extends PapayContracts {}
 export class Papay {
-  readonly #executor: Executor
-  constructor(executor: Executor) {
+  readonly #executor: ClientPort
+  constructor(executor: ClientPort) {
     this.#executor = executor
   }
   #contracts?: PapayContracts
@@ -895,8 +1014,8 @@ export class Papay {
 }
 export interface PapayResource extends Papay {}
 export class MarketingFavorStocks {
-  readonly #executor: Executor
-  constructor(executor: Executor) {
+  readonly #executor: ClientPort
+  constructor(executor: ClientPort) {
     this.#executor = executor
     this.start = this.start.bind(this)
     this.pause = this.pause.bind(this)
@@ -914,70 +1033,89 @@ export class MarketingFavorStocks {
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/merchant/4012460137.md
    */
-  start(params: Types.FavorStockParams, options?: RequestOptions) {
+  start(
+    params: Types.FavorStockParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.FavorStockStarted> {
     return this.#executor.request('marketing.favor.stocks.start', params, options)
   }
   /** 暂停代金券批次。普通商户，不自动重试。
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/merchant/4012460305.md
    */
-  pause(params: Types.FavorStockParams, options?: RequestOptions) {
+  pause(
+    params: Types.FavorStockParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.FavorStockPaused> {
     return this.#executor.request('marketing.favor.stocks.pause', params, options)
   }
   /** 重启代金券批次。普通商户，不自动重试。
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/merchant/4012460411.md
    */
-  restart(params: Types.FavorStockParams, options?: RequestOptions) {
+  restart(
+    params: Types.FavorStockParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.FavorStockRestarted> {
     return this.#executor.request('marketing.favor.stocks.restart', params, options)
   }
   /** 条件查询批次列表。普通商户，可显式开启瞬时故障重试。
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/merchant/4012460489.md
    */
-  list(params: Types.FavorStockListParams, options?: RequestOptions) {
+  list(
+    params: Types.FavorStockListParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.FavorStockPage> {
     return this.#executor.request('marketing.favor.stocks.list', params, options)
   }
   /** 查询批次详情。普通商户，可显式开启瞬时故障重试。
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/merchant/4012460564.md
    */
-  get(params: Types.FavorStockParams, options?: RequestOptions) {
+  get(params: Types.FavorStockParams, options?: RequestOptions): APIPromise<Types.FavorStock> {
     return this.#executor.request('marketing.favor.stocks.get', params, options)
   }
   /** 查询代金券可用商户。普通商户，可显式开启瞬时故障重试。
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/merchant/4012463358.md
    */
-  merchants(params: Types.FavorStockScopeParams, options?: RequestOptions) {
+  merchants(
+    params: Types.FavorStockScopeParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.FavorStockMerchants> {
     return this.#executor.request('marketing.favor.stocks.merchants', params, options)
   }
   /** 查询代金券可用单品。普通商户，可显式开启瞬时故障重试。
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/merchant/4012463442.md
    */
-  items(params: Types.FavorStockScopeParams, options?: RequestOptions) {
+  items(
+    params: Types.FavorStockScopeParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.FavorStockItems> {
     return this.#executor.request('marketing.favor.stocks.items', params, options)
   }
   /** 申请批次核销明细，下载链接 30 秒有效。普通商户，可显式开启瞬时故障重试。
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/merchant/4012463585.md
    */
-  useFlow(params: Types.FavorFlowParams, options?: RequestOptions) {
+  useFlow(params: Types.FavorFlowParams, options?: RequestOptions): APIPromise<Types.FavorFlow> {
     return this.#executor.request('marketing.favor.stocks.useFlow', params, options)
   }
   /** 申请批次退款明细，下载链接 30 秒有效。普通商户，可显式开启瞬时故障重试。
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/merchant/4012463523.md
    */
-  refundFlow(params: Types.FavorFlowParams, options?: RequestOptions) {
+  refundFlow(params: Types.FavorFlowParams, options?: RequestOptions): APIPromise<Types.FavorFlow> {
     return this.#executor.request('marketing.favor.stocks.refundFlow', params, options)
   }
-  /** 在 30 秒内下载本客户端申请的代金券明细，校验文件摘要后返回原文。 */
+
+  /** 在 30 秒内下载本客户端申请的代金券明细并校验文件摘要。返回文件原文。 */
   download(flow: Types.FavorFlow, options?: BillDownloadOptions): APIPromise<Buffer> {
     return this.#executor.billDownloader.downloadFlow(flow, options)
   }
-  /** 流式校验明细后创建文件，返回字节数，拒绝覆盖已有文件。 */
+  /** 在 30 秒内下载本客户端申请的代金券明细并校验文件摘要。流式校验通过后创建新文件并返回字节数，不覆盖已有文件。 */
   downloadToFile(
     flow: Types.FavorFlow,
     path: string,
@@ -988,8 +1126,8 @@ export class MarketingFavorStocks {
 }
 export interface MarketingFavorStocksResource extends MarketingFavorStocks {}
 export class MarketingFavorUsersCoupons {
-  readonly #executor: Executor
-  constructor(executor: Executor) {
+  readonly #executor: ClientPort
+  constructor(executor: ClientPort) {
     this.#executor = executor
     this.list = this.list.bind(this)
     this.send = this.send.bind(this)
@@ -999,28 +1137,34 @@ export class MarketingFavorUsersCoupons {
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/merchant/4012534690.md
    */
-  list(params: Types.FavorCouponListParams, options?: RequestOptions) {
+  list(
+    params: Types.FavorCouponListParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.FavorCouponPage> {
     return this.#executor.request('marketing.favor.users.coupons.list', params, options)
   }
   /** 发放指定批次代金券，可由授权发券方跨商户发放。普通商户，不自动重试。
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/merchant/4012463767.md
    */
-  send(params: Types.FavorCouponSendParams, options?: RequestOptions) {
+  send(
+    params: Types.FavorCouponSendParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.FavorCouponSent> {
     return this.#executor.request('marketing.favor.users.coupons.send', params, options)
   }
   /** 查询代金券详情。普通商户，可显式开启瞬时故障重试。
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/merchant/4012486942.md
    */
-  get(params: Types.FavorCouponGetParams, options?: RequestOptions) {
+  get(params: Types.FavorCouponGetParams, options?: RequestOptions): APIPromise<Types.FavorCoupon> {
     return this.#executor.request('marketing.favor.users.coupons.get', params, options)
   }
 }
 export interface MarketingFavorUsersCouponsResource extends MarketingFavorUsersCoupons {}
 export class MarketingFavorUsers {
-  readonly #executor: Executor
-  constructor(executor: Executor) {
+  readonly #executor: ClientPort
+  constructor(executor: ClientPort) {
     this.#executor = executor
   }
   #coupons?: MarketingFavorUsersCoupons
@@ -1030,8 +1174,8 @@ export class MarketingFavorUsers {
 }
 export interface MarketingFavorUsersResource extends MarketingFavorUsers {}
 export class MarketingFavorCallbacks {
-  readonly #executor: Executor
-  constructor(executor: Executor) {
+  readonly #executor: ClientPort
+  constructor(executor: ClientPort) {
     this.#executor = executor
     this.get = this.get.bind(this)
     this.set = this.set.bind(this)
@@ -1040,21 +1184,27 @@ export class MarketingFavorCallbacks {
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/merchant/4012464070.md
    */
-  get(params: Types.FavorCallbackGetParams, options?: RequestOptions) {
+  get(
+    params: Types.FavorCallbackGetParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.FavorCallback> {
     return this.#executor.request('marketing.favor.callbacks.get', params, options)
   }
   /** 设置代金券核销通知地址和回传 OpenID 的应用。普通商户，不自动重试。
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/merchant/4012464198.md
    */
-  set(params: Types.FavorCallbackSetParams, options?: RequestOptions) {
+  set(
+    params: Types.FavorCallbackSetParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.FavorCallbackUpdated> {
     return this.#executor.request('marketing.favor.callbacks.set', params, options)
   }
 }
 export interface MarketingFavorCallbacksResource extends MarketingFavorCallbacks {}
 export class MarketingFavorMedia {
-  readonly #executor: Executor
-  constructor(executor: Executor) {
+  readonly #executor: ClientPort
+  constructor(executor: ClientPort) {
     this.#executor = executor
     this.imageUpload = this.imageUpload.bind(this)
   }
@@ -1063,14 +1213,17 @@ export class MarketingFavorMedia {
    * @see https://pay.weixin.qq.com/doc/v3/merchant/4012557233.md
    * @see https://pay.weixin.qq.com/doc/v3/merchant/4012557248.md
    */
-  imageUpload(params: Types.MarketingImageParams, options?: RequestOptions) {
+  imageUpload(
+    params: Types.MarketingImageParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.MarketingImage> {
     return this.#executor.request('marketing.favor.media.imageUpload', params, options)
   }
 }
 export interface MarketingFavorMediaResource extends MarketingFavorMedia {}
 export class MarketingFavor {
-  readonly #executor: Executor
-  constructor(executor: Executor) {
+  readonly #executor: ClientPort
+  constructor(executor: ClientPort) {
     this.#executor = executor
     this.couponStocks = this.couponStocks.bind(this)
   }
@@ -1078,7 +1231,10 @@ export class MarketingFavor {
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/merchant/4012534633.md
    */
-  couponStocks(params: Types.FavorStockCreateParams, options?: RequestOptions) {
+  couponStocks(
+    params: Types.FavorStockCreateParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.FavorStockCreated> {
     return this.#executor.request('marketing.favor.couponStocks', params, options)
   }
   #stocks?: MarketingFavorStocks
@@ -1100,8 +1256,8 @@ export class MarketingFavor {
 }
 export interface MarketingFavorResource extends MarketingFavor {}
 export class MarketingPartnerships {
-  readonly #executor: Executor
-  constructor(executor: Executor) {
+  readonly #executor: ClientPort
+  constructor(executor: ClientPort) {
     this.#executor = executor
     this.build = this.build.bind(this)
     this.list = this.list.bind(this)
@@ -1110,21 +1266,27 @@ export class MarketingPartnerships {
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/merchant/4012380498.md
    */
-  build(params: Types.MarketingPartnershipBuildParams, options?: RequestOptions) {
+  build(
+    params: Types.MarketingPartnershipBuildParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.MarketingPartnership> {
     return this.#executor.request('marketing.partnerships.build', params, options)
   }
   /** 按批次及合作方查询营销合作关系。普通商户，可显式开启瞬时故障重试。
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/merchant/4012380536.md
    */
-  list(params: Types.MarketingPartnershipListParams, options?: RequestOptions) {
+  list(
+    params: Types.MarketingPartnershipListParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.MarketingPartnershipPage> {
     return this.#executor.request('marketing.partnerships.list', params, options)
   }
 }
 export interface MarketingPartnershipsResource extends MarketingPartnerships {}
 export class MarketingBusiFavorStocks {
-  readonly #executor: Executor
-  constructor(executor: Executor) {
+  readonly #executor: ClientPort
+  constructor(executor: ClientPort) {
     this.#executor = executor
     this.create = this.create.bind(this)
   }
@@ -1132,14 +1294,17 @@ export class MarketingBusiFavorStocks {
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/merchant/4012534855.md
    */
-  create(params: Types.BusiFavorStockCreateParams, options?: RequestOptions) {
+  create(
+    params: Types.BusiFavorStockCreateParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.BusiFavorStockCreated> {
     return this.#executor.request('marketing.busiFavor.stocks.create', params, options)
   }
 }
 export interface MarketingBusiFavorStocksResource extends MarketingBusiFavorStocks {}
 export class MarketingBusiFavorUsersCouponsAppids {
-  readonly #executor: Executor
-  constructor(executor: Executor) {
+  readonly #executor: ClientPort
+  constructor(executor: ClientPort) {
     this.#executor = executor
     this.get = this.get.bind(this)
   }
@@ -1147,14 +1312,17 @@ export class MarketingBusiFavorUsersCouponsAppids {
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/merchant/4012535011.md
    */
-  get(params: Types.BusiFavorCouponGetParams, options?: RequestOptions) {
+  get(
+    params: Types.BusiFavorCouponGetParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.BusiFavorCoupon> {
     return this.#executor.request('marketing.busiFavor.users.coupons.appids.get', params, options)
   }
 }
 export interface MarketingBusiFavorUsersCouponsAppidsResource extends MarketingBusiFavorUsersCouponsAppids {}
 export class MarketingBusiFavorUsersCoupons {
-  readonly #executor: Executor
-  constructor(executor: Executor) {
+  readonly #executor: ClientPort
+  constructor(executor: ClientPort) {
     this.#executor = executor
     this.list = this.list.bind(this)
   }
@@ -1162,7 +1330,10 @@ export class MarketingBusiFavorUsersCoupons {
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/merchant/4012534963.md
    */
-  list(params: Types.BusiFavorCouponListParams, options?: RequestOptions) {
+  list(
+    params: Types.BusiFavorCouponListParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.BusiFavorCouponPage> {
     return this.#executor.request('marketing.busiFavor.users.coupons.list', params, options)
   }
   #appids?: MarketingBusiFavorUsersCouponsAppids
@@ -1172,8 +1343,8 @@ export class MarketingBusiFavorUsersCoupons {
 }
 export interface MarketingBusiFavorUsersCouponsResource extends MarketingBusiFavorUsersCoupons {}
 export class MarketingBusiFavorUsers {
-  readonly #executor: Executor
-  constructor(executor: Executor) {
+  readonly #executor: ClientPort
+  constructor(executor: ClientPort) {
     this.#executor = executor
   }
   #coupons?: MarketingBusiFavorUsersCoupons
@@ -1183,8 +1354,8 @@ export class MarketingBusiFavorUsers {
 }
 export interface MarketingBusiFavorUsersResource extends MarketingBusiFavorUsers {}
 export class MarketingBusiFavor {
-  readonly #executor: Executor
-  constructor(executor: Executor) {
+  readonly #executor: ClientPort
+  constructor(executor: ClientPort) {
     this.#executor = executor
   }
   #stocks?: MarketingBusiFavorStocks
@@ -1198,8 +1369,8 @@ export class MarketingBusiFavor {
 }
 export interface MarketingBusiFavorResource extends MarketingBusiFavor {}
 export class MarketingMemberCardOpenCardsCodes {
-  readonly #executor: Executor
-  constructor(executor: Executor) {
+  readonly #executor: ClientPort
+  constructor(executor: ClientPort) {
     this.#executor = executor
     this.rights = this.rights.bind(this)
   }
@@ -1207,14 +1378,14 @@ export class MarketingMemberCardOpenCardsCodes {
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/merchant/4012551213.md
    */
-  rights(params: Types.MemberCardRightsParams, options?: RequestOptions) {
+  rights(params: Types.MemberCardRightsParams, options?: RequestOptions): APIPromise<void> {
     return this.#executor.request('marketing.memberCardOpen.cards.codes.rights', params, options)
   }
 }
 export interface MarketingMemberCardOpenCardsCodesResource extends MarketingMemberCardOpenCardsCodes {}
 export class MarketingMemberCardOpenCards {
-  readonly #executor: Executor
-  constructor(executor: Executor) {
+  readonly #executor: ClientPort
+  constructor(executor: ClientPort) {
     this.#executor = executor
   }
   #codes?: MarketingMemberCardOpenCardsCodes
@@ -1224,8 +1395,8 @@ export class MarketingMemberCardOpenCards {
 }
 export interface MarketingMemberCardOpenCardsResource extends MarketingMemberCardOpenCards {}
 export class MarketingMemberCardOpen {
-  readonly #executor: Executor
-  constructor(executor: Executor) {
+  readonly #executor: ClientPort
+  constructor(executor: ClientPort) {
     this.#executor = executor
   }
   #cards?: MarketingMemberCardOpenCards
@@ -1235,8 +1406,8 @@ export class MarketingMemberCardOpen {
 }
 export interface MarketingMemberCardOpenResource extends MarketingMemberCardOpen {}
 export class MarketingPayGiftActivityActivitiesMerchants {
-  readonly #executor: Executor
-  constructor(executor: Executor) {
+  readonly #executor: ClientPort
+  constructor(executor: ClientPort) {
     this.#executor = executor
     this.list = this.list.bind(this)
     this.add = this.add.bind(this)
@@ -1247,7 +1418,10 @@ export class MarketingPayGiftActivityActivitiesMerchants {
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/merchant/4012466149.md
    */
-  list(params: Types.PayGiftMembersParams, options?: RequestOptions) {
+  list(
+    params: Types.PayGiftMembersParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.PayGiftMerchantPage> {
     return this.#executor.request(
       'marketing.payGiftActivity.activities.merchants.list',
       params,
@@ -1259,7 +1433,10 @@ export class MarketingPayGiftActivityActivitiesMerchants {
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/merchant/4012466671.md
    */
-  add(params: Types.PayGiftAddParams, options?: RequestOptions) {
+  add(
+    params: Types.PayGiftAddParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.PayGiftMerchantsAdded> {
     return this.#executor.request(
       'marketing.payGiftActivity.activities.merchants.add',
       params,
@@ -1271,7 +1448,10 @@ export class MarketingPayGiftActivityActivitiesMerchants {
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/merchant/4012466787.md
    */
-  delete(params: Types.PayGiftRemoveParams, options?: RequestOptions) {
+  delete(
+    params: Types.PayGiftRemoveParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.PayGiftMerchantsRemoved> {
     return this.#executor.request(
       'marketing.payGiftActivity.activities.merchants.delete',
       params,
@@ -1281,8 +1461,8 @@ export class MarketingPayGiftActivityActivitiesMerchants {
 }
 export interface MarketingPayGiftActivityActivitiesMerchantsResource extends MarketingPayGiftActivityActivitiesMerchants {}
 export class MarketingPayGiftActivityActivitiesGoods {
-  readonly #executor: Executor
-  constructor(executor: Executor) {
+  readonly #executor: ClientPort
+  constructor(executor: ClientPort) {
     this.#executor = executor
     this.list = this.list.bind(this)
   }
@@ -1291,7 +1471,10 @@ export class MarketingPayGiftActivityActivitiesGoods {
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/merchant/4012466448.md
    */
-  list(params: Types.PayGiftMembersParams, options?: RequestOptions) {
+  list(
+    params: Types.PayGiftMembersParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.PayGiftGoodsPage> {
     return this.#executor.request(
       'marketing.payGiftActivity.activities.goods.list',
       params,
@@ -1301,8 +1484,8 @@ export class MarketingPayGiftActivityActivitiesGoods {
 }
 export interface MarketingPayGiftActivityActivitiesGoodsResource extends MarketingPayGiftActivityActivitiesGoods {}
 export class MarketingPayGiftActivityActivities {
-  readonly #executor: Executor
-  constructor(executor: Executor) {
+  readonly #executor: ClientPort
+  constructor(executor: ClientPort) {
     this.#executor = executor
     this.get = this.get.bind(this)
     this.list = this.list.bind(this)
@@ -1313,7 +1496,7 @@ export class MarketingPayGiftActivityActivities {
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/merchant/4012487971.md
    */
-  get(params: Types.PayGiftGetParams, options?: RequestOptions) {
+  get(params: Types.PayGiftGetParams, options?: RequestOptions): APIPromise<Types.PayGiftActivity> {
     return this.#executor.request('marketing.payGiftActivity.activities.get', params, options)
   }
   /** 分页查询存量支付有礼活动，页码从零开始。普通商户，可显式开启瞬时故障重试。
@@ -1321,7 +1504,7 @@ export class MarketingPayGiftActivityActivities {
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/merchant/4012489126.md
    */
-  list(params: Types.PayGiftListParams, options?: RequestOptions) {
+  list(params: Types.PayGiftListParams, options?: RequestOptions): APIPromise<Types.PayGiftPage> {
     return this.#executor.request('marketing.payGiftActivity.activities.list', params, options)
   }
   /** 终止存量支付有礼活动，签名正文为空。普通商户，不自动重试。
@@ -1329,7 +1512,10 @@ export class MarketingPayGiftActivityActivities {
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/merchant/4012466523.md
    */
-  terminate(params: Types.PayGiftGetParams, options?: RequestOptions) {
+  terminate(
+    params: Types.PayGiftGetParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.PayGiftTerminated> {
     return this.#executor.request('marketing.payGiftActivity.activities.terminate', params, options)
   }
   #merchants?: MarketingPayGiftActivityActivitiesMerchants
@@ -1343,8 +1529,8 @@ export class MarketingPayGiftActivityActivities {
 }
 export interface MarketingPayGiftActivityActivitiesResource extends MarketingPayGiftActivityActivities {}
 export class MarketingPayGiftActivity {
-  readonly #executor: Executor
-  constructor(executor: Executor) {
+  readonly #executor: ClientPort
+  constructor(executor: ClientPort) {
     this.#executor = executor
     this.uniqueThresholdActivity = this.uniqueThresholdActivity.bind(this)
   }
@@ -1355,7 +1541,10 @@ export class MarketingPayGiftActivity {
    * @see https://pay.weixin.qq.com/doc/v3/merchant/4012064295.md
    * @see https://pay.weixin.qq.com/doc/v3/merchant/4012064366.md
    */
-  uniqueThresholdActivity(params: Types.PayGiftCreateParams, options?: RequestOptions) {
+  uniqueThresholdActivity(
+    params: Types.PayGiftCreateParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.PayGiftCreated> {
     return this.#executor.request(
       'marketing.payGiftActivity.uniqueThresholdActivity',
       params,
@@ -1369,8 +1558,8 @@ export class MarketingPayGiftActivity {
 }
 export interface MarketingPayGiftActivityResource extends MarketingPayGiftActivity {}
 export class Marketing {
-  readonly #executor: Executor
-  constructor(executor: Executor) {
+  readonly #executor: ClientPort
+  constructor(executor: ClientPort) {
     this.#executor = executor
   }
   #favor?: MarketingFavor
@@ -1396,8 +1585,8 @@ export class Marketing {
 }
 export interface MarketingResource extends Marketing {}
 export class BusinessCirclePoints {
-  readonly #executor: Executor
-  constructor(executor: Executor) {
+  readonly #executor: ClientPort
+  constructor(executor: ClientPort) {
     this.#executor = executor
     this.notify = this.notify.bind(this)
   }
@@ -1405,14 +1594,17 @@ export class BusinessCirclePoints {
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/merchant/4012534698.md
    */
-  notify(params: Types.BusinessCircleNotifyPointsParams, options?: RequestOptions) {
+  notify(
+    params: Types.BusinessCircleNotifyPointsParams,
+    options?: RequestOptions,
+  ): APIPromise<void> {
     return this.#executor.request('businessCircle.points.notify', params, options)
   }
 }
 export interface BusinessCirclePointsResource extends BusinessCirclePoints {}
 export class BusinessCircleUsersPoints {
-  readonly #executor: Executor
-  constructor(executor: Executor) {
+  readonly #executor: ClientPort
+  constructor(executor: ClientPort) {
     this.#executor = executor
     this.commitStatus = this.commitStatus.bind(this)
   }
@@ -1420,14 +1612,17 @@ export class BusinessCircleUsersPoints {
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/merchant/4012534994.md
    */
-  commitStatus(params: Types.BusinessCircleGetPointsStatusParams, options?: RequestOptions) {
+  commitStatus(
+    params: Types.BusinessCircleGetPointsStatusParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.BusinessCirclePointsStatus> {
     return this.#executor.request('businessCircle.users.points.commitStatus', params, options)
   }
 }
 export interface BusinessCircleUsersPointsResource extends BusinessCircleUsersPoints {}
 export class BusinessCircleUsers {
-  readonly #executor: Executor
-  constructor(executor: Executor) {
+  readonly #executor: ClientPort
+  constructor(executor: ClientPort) {
     this.#executor = executor
   }
   #points?: BusinessCircleUsersPoints
@@ -1437,8 +1632,8 @@ export class BusinessCircleUsers {
 }
 export interface BusinessCircleUsersResource extends BusinessCircleUsers {}
 export class BusinessCircle {
-  readonly #executor: Executor
-  constructor(executor: Executor) {
+  readonly #executor: ClientPort
+  constructor(executor: ClientPort) {
     this.#executor = executor
     this.userAuthorizations = this.userAuthorizations.bind(this)
     this.parkings = this.parkings.bind(this)
@@ -1451,7 +1646,10 @@ export class BusinessCircle {
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/merchant/4012534848.md
    */
-  userAuthorizations(params: Types.BusinessCircleGetAuthorizationParams, options?: RequestOptions) {
+  userAuthorizations(
+    params: Types.BusinessCircleGetAuthorizationParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.BusinessCircleAuthorization> {
     return this.#executor.request('businessCircle.userAuthorizations', params, options)
   }
   #users?: BusinessCircleUsers
@@ -1462,14 +1660,17 @@ export class BusinessCircle {
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/merchant/4012535502.md
    */
-  parkings(params: Types.BusinessCircleSyncParkingParams, options?: RequestOptions) {
+  parkings(
+    params: Types.BusinessCircleSyncParkingParams,
+    options?: RequestOptions,
+  ): APIPromise<void> {
     return this.#executor.request('businessCircle.parkings', params, options)
   }
 }
 export interface BusinessCircleResource extends BusinessCircle {}
 export class SmartGuideGuides {
-  readonly #executor: Executor
-  constructor(executor: Executor) {
+  readonly #executor: ClientPort
+  constructor(executor: ClientPort) {
     this.#executor = executor
     this.list = this.list.bind(this)
     this.create = this.create.bind(this)
@@ -1480,35 +1681,41 @@ export class SmartGuideGuides {
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/merchant/4012535123.md
    */
-  list(params: Types.SmartGuideListParams, options?: RequestOptions) {
+  list(
+    params: Types.SmartGuideListParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.SmartGuidePage> {
     return this.#executor.request('smartGuide.guides.list', params, options)
   }
   /** 注册企业微信服务人员。普通商户，不自动重试。
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/merchant/4012535138.md
    */
-  create(params: Types.SmartGuideCreateParams, options?: RequestOptions) {
+  create(
+    params: Types.SmartGuideCreateParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.SmartGuideCreated> {
     return this.#executor.request('smartGuide.guides.create', params, options)
   }
   /** 更新服务人员资料，至少指定一个修改字段。普通商户，不自动重试。
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/merchant/4012535160.md
    */
-  update(params: Types.SmartGuideUpdateParams, options?: RequestOptions) {
+  update(params: Types.SmartGuideUpdateParams, options?: RequestOptions): APIPromise<void> {
     return this.#executor.request('smartGuide.guides.update', params, options)
   }
   /** 顾客下单后、支付完成前分配服务人员。普通商户，不自动重试。
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/merchant/4012535161.md
    */
-  assign(params: Types.SmartGuideAssignParams, options?: RequestOptions) {
+  assign(params: Types.SmartGuideAssignParams, options?: RequestOptions): APIPromise<void> {
     return this.#executor.request('smartGuide.guides.assign', params, options)
   }
 }
 export interface SmartGuideGuidesResource extends SmartGuideGuides {}
 export class SmartGuide {
-  readonly #executor: Executor
-  constructor(executor: Executor) {
+  readonly #executor: ClientPort
+  constructor(executor: ClientPort) {
     this.#executor = executor
   }
   #guides?: SmartGuideGuides
@@ -1518,8 +1725,8 @@ export class SmartGuide {
 }
 export interface SmartGuideResource extends SmartGuide {}
 export class PayScoreServiceOrder {
-  readonly #executor: Executor
-  constructor(executor: Executor) {
+  readonly #executor: ClientPort
+  constructor(executor: ClientPort) {
     this.#executor = executor
     this.create = this.create.bind(this)
     this.get = this.get.bind(this)
@@ -1532,49 +1739,67 @@ export class PayScoreServiceOrder {
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/merchant/4012587900.md
    */
-  create(params: Types.PayScoreOrderCreateParams, options?: RequestOptions) {
+  create(
+    params: Types.PayScoreOrderCreateParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.PayScoreOrderCreated> {
     return this.#executor.request('payScore.serviceOrder.create', params, options)
   }
   /** 按商户服务订单号或确认页查单 ID 查询支付分订单。普通商户，可显式开启瞬时故障重试。
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/merchant/4012587902.md
    */
-  get(params: Types.PayScoreOrderGetParams, options?: RequestOptions) {
+  get(
+    params: Types.PayScoreOrderGetParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.PayScoreOrderDetail> {
     return this.#executor.request('payScore.serviceOrder.get', params, options)
   }
   /** 取消未完成的支付分订单。普通商户，不自动重试。
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/merchant/4012587905.md
    */
-  cancel(params: Types.PayScoreOrderCancelParams, options?: RequestOptions) {
+  cancel(
+    params: Types.PayScoreOrderCancelParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.PayScoreOrderCanceled> {
     return this.#executor.request('payScore.serviceOrder.cancel', params, options)
   }
   /** 完结支付分订单并按实际明细收款。普通商户，不自动重试。
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/merchant/4012587955.md
    */
-  complete(params: Types.PayScoreOrderCompleteParams, options?: RequestOptions) {
+  complete(
+    params: Types.PayScoreOrderCompleteParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.PayScoreOrderCompleted> {
     return this.#executor.request('payScore.serviceOrder.complete', params, options)
   }
   /** 下调待支付的支付分订单金额。普通商户，不自动重试。
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/merchant/4012587957.md
    */
-  modify(params: Types.PayScoreOrderModifyParams, options?: RequestOptions) {
+  modify(
+    params: Types.PayScoreOrderModifyParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.PayScoreOrderModified> {
     return this.#executor.request('payScore.serviceOrder.modify', params, options)
   }
   /** 同步已在其他渠道收款的支付分订单。普通商户，不自动重试。
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/merchant/4012587962.md
    */
-  sync(params: Types.PayScoreOrderSyncParams, options?: RequestOptions) {
+  sync(
+    params: Types.PayScoreOrderSyncParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.PayScoreOrderSynced> {
     return this.#executor.request('payScore.serviceOrder.sync', params, options)
   }
 }
 export interface PayScoreServiceOrderResource extends PayScoreServiceOrder {}
 export class PayScore {
-  readonly #executor: Executor
-  constructor(executor: Executor) {
+  readonly #executor: ClientPort
+  constructor(executor: ClientPort) {
     this.#executor = executor
   }
   #serviceOrder?: PayScoreServiceOrder
@@ -1584,8 +1809,8 @@ export class PayScore {
 }
 export interface PayScoreResource extends PayScore {}
 export class MobilePlusContract {
-  readonly #executor: Executor
-  constructor(executor: Executor) {
+  readonly #executor: ClientPort
+  constructor(executor: ClientPort) {
     this.#executor = executor
     this.presign = this.presign.bind(this)
     this.queryContractByContractNo = this.queryContractByContractNo.bind(this)
@@ -1596,14 +1821,20 @@ export class MobilePlusContract {
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/merchant/4070039012.md
    */
-  presign(params: Types.MobilePlusPresignParams, options?: RequestOptions) {
+  presign(
+    params: Types.MobilePlusPresignParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.MobilePlusPresignToken> {
     return this.#executor.request('mobilePlus.contract.presign', params, options)
   }
   /** 按微信协议号查约，须核对本地签约记录。普通商户，可显式开启瞬时故障重试。
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/merchant/4070039016.md
    */
-  queryContractByContractNo(params: Types.MobilePlusContractGetParams, options?: RequestOptions) {
+  queryContractByContractNo(
+    params: Types.MobilePlusContractGetParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.MobilePlusContract> {
     return this.#executor.request('mobilePlus.contract.queryContractByContractNo', params, options)
   }
   /** 按方案和商户签约号查约，须传签约用户 OpenID。普通商户，可显式开启瞬时故障重试。
@@ -1613,7 +1844,7 @@ export class MobilePlusContract {
   queryContractByOutContractNo(
     params: Types.MobilePlusContractGetByOutContractNoParams,
     options?: RequestOptions,
-  ) {
+  ): APIPromise<Types.MobilePlusContract> {
     return this.#executor.request(
       'mobilePlus.contract.queryContractByOutContractNo',
       params,
@@ -1624,14 +1855,17 @@ export class MobilePlusContract {
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/merchant/4070039052.md
    */
-  terminateContract(params: Types.MobilePlusTerminateParams, options?: RequestOptions) {
+  terminateContract(
+    params: Types.MobilePlusTerminateParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.MobilePlusTermination> {
     return this.#executor.request('mobilePlus.contract.terminateContract', params, options)
   }
 }
 export interface MobilePlusContractResource extends MobilePlusContract {}
 export class MobilePlusOrders {
-  readonly #executor: Executor
-  constructor(executor: Executor) {
+  readonly #executor: ClientPort
+  constructor(executor: ClientPort) {
     this.#executor = executor
     this.create = this.create.bind(this)
     this.get = this.get.bind(this)
@@ -1640,21 +1874,27 @@ export class MobilePlusOrders {
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/merchant/4070039068.md
    */
-  create(params: Types.MobilePlusOrderCreateParams, options?: RequestOptions) {
+  create(
+    params: Types.MobilePlusOrderCreateParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.MobilePlusOrderAcceptance> {
     return this.#executor.request('mobilePlus.orders.create', params, options)
   }
   /** 按商户订单号查询高速手机+代扣结果。普通商户，可显式开启瞬时故障重试。
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/merchant/4070042584.md
    */
-  get(params: Types.MobilePlusOrderGetParams, options?: RequestOptions) {
+  get(
+    params: Types.MobilePlusOrderGetParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.MobilePlusOrder> {
     return this.#executor.request('mobilePlus.orders.get', params, options)
   }
 }
 export interface MobilePlusOrdersResource extends MobilePlusOrders {}
 export class MobilePlus {
-  readonly #executor: Executor
-  constructor(executor: Executor) {
+  readonly #executor: ClientPort
+  constructor(executor: ClientPort) {
     this.#executor = executor
   }
   #contract?: MobilePlusContract
@@ -1668,8 +1908,8 @@ export class MobilePlus {
 }
 export interface MobilePlusResource extends MobilePlus {}
 export class VehicleParkingParkings {
-  readonly #executor: Executor
-  constructor(executor: Executor) {
+  readonly #executor: ClientPort
+  constructor(executor: ClientPort) {
     this.#executor = executor
     this.create = this.create.bind(this)
   }
@@ -1677,14 +1917,17 @@ export class VehicleParkingParkings {
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/merchant/4012533937.md
    */
-  create(params: Types.ParkingEntryCreateParams, options?: RequestOptions) {
+  create(
+    params: Types.ParkingEntryCreateParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.ParkingEntry> {
     return this.#executor.request('vehicle.parking.parkings.create', params, options)
   }
 }
 export interface VehicleParkingParkingsResource extends VehicleParkingParkings {}
 export class VehicleParkingServices {
-  readonly #executor: Executor
-  constructor(executor: Executor) {
+  readonly #executor: ClientPort
+  constructor(executor: ClientPort) {
     this.#executor = executor
     this.find = this.find.bind(this)
   }
@@ -1692,14 +1935,17 @@ export class VehicleParkingServices {
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/merchant/4012534043.md
    */
-  find(params: Types.ParkingServiceFindParams, options?: RequestOptions) {
+  find(
+    params: Types.ParkingServiceFindParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.ParkingService> {
     return this.#executor.request('vehicle.parking.services.find', params, options)
   }
 }
 export interface VehicleParkingServicesResource extends VehicleParkingServices {}
 export class VehicleParking {
-  readonly #executor: Executor
-  constructor(executor: Executor) {
+  readonly #executor: ClientPort
+  constructor(executor: ClientPort) {
     this.#executor = executor
   }
   #parkings?: VehicleParkingParkings
@@ -1713,8 +1959,8 @@ export class VehicleParking {
 }
 export interface VehicleParkingResource extends VehicleParking {}
 export class VehicleTransactions {
-  readonly #executor: Executor
-  constructor(executor: Executor) {
+  readonly #executor: ClientPort
+  constructor(executor: ClientPort) {
     this.#executor = executor
     this.get = this.get.bind(this)
     this.parking = this.parking.bind(this)
@@ -1723,21 +1969,27 @@ export class VehicleTransactions {
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/merchant/4012534308.md
    */
-  get(params: Types.ParkingOrderGetParams, options?: RequestOptions) {
+  get(
+    params: Types.ParkingOrderGetParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.ParkingOrder> {
     return this.#executor.request('vehicle.transactions.get', params, options)
   }
   /** 提交异步停车扣费，核对原入场 ID 与受理状态。普通商户，不自动重试。
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/merchant/4012534352.md
    */
-  parking(params: Types.ParkingOrderCreateParams, options?: RequestOptions) {
+  parking(
+    params: Types.ParkingOrderCreateParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.ParkingOrderAcceptance> {
     return this.#executor.request('vehicle.transactions.parking', params, options)
   }
 }
 export interface VehicleTransactionsResource extends VehicleTransactions {}
 export class Vehicle {
-  readonly #executor: Executor
-  constructor(executor: Executor) {
+  readonly #executor: ClientPort
+  constructor(executor: ClientPort) {
     this.#executor = executor
   }
   #parking?: VehicleParking
@@ -1751,8 +2003,8 @@ export class Vehicle {
 }
 export interface VehicleResource extends Vehicle {}
 export class MedInsOrders {
-  readonly #executor: Executor
-  constructor(executor: Executor) {
+  readonly #executor: ClientPort
+  constructor(executor: ClientPort) {
     this.#executor = executor
     this.create = this.create.bind(this)
     this.get = this.get.bind(this)
@@ -1761,7 +2013,10 @@ export class MedInsOrders {
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/merchant/4016781466.md
    */
-  create(params: Types.MedicalOrderCreateParams, options?: RequestOptions) {
+  create(
+    params: Types.MedicalOrderCreateParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.MedicalOrder> {
     return this.#executor.request('medIns.orders.create', params, options)
   }
   /** 按医保自费混合订单号查单。可显式开启瞬时故障重试。
@@ -1784,14 +2039,17 @@ export class MedInsOrders {
    * @see https://pay.weixin.qq.com/doc/v3/merchant/4016781490.md
    */
   get(params: Types.MedicalOrderGetParams, options?: RequestOptions): APIPromise<Types.MedicalOrder>
-  get(params: Types.MedicalOrderGetParams, options?: RequestOptions) {
+  get(
+    params: Types.MedicalOrderGetParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.MedicalOrder> {
     return this.#executor.request('medIns.orders.get', params, options)
   }
 }
 export interface MedInsOrdersResource extends MedInsOrders {}
 export class MedInsRefunds {
-  readonly #executor: Executor
-  constructor(executor: Executor) {
+  readonly #executor: ClientPort
+  constructor(executor: ClientPort) {
     this.#executor = executor
     this.notify = this.notify.bind(this)
   }
@@ -1799,14 +2057,14 @@ export class MedInsRefunds {
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/merchant/4016781561.md
    */
-  notify(params: Types.MedicalRefundNotifyParams, options?: RequestOptions) {
+  notify(params: Types.MedicalRefundNotifyParams, options?: RequestOptions): APIPromise<void> {
     return this.#executor.request('medIns.refunds.notify', params, options)
   }
 }
 export interface MedInsRefundsResource extends MedInsRefunds {}
 export class MedIns {
-  readonly #executor: Executor
-  constructor(executor: Executor) {
+  readonly #executor: ClientPort
+  constructor(executor: ClientPort) {
     this.#executor = executor
   }
   #orders?: MedInsOrders
@@ -1820,8 +2078,8 @@ export class MedIns {
 }
 export interface MedInsResource extends MedIns {}
 export class TransferBatchesDetails {
-  readonly #executor: Executor
-  constructor(executor: Executor) {
+  readonly #executor: ClientPort
+  constructor(executor: ClientPort) {
     this.#executor = executor
     this.get = this.get.bind(this)
   }
@@ -1840,7 +2098,7 @@ export class TransferBatchesDetails {
     options?: RequestOptions,
   ): APIPromise<Types.LegacyBatchDetail>
   /** 按微信批次和明细单号查询或按商家批次和明细单号查询。普通商户，可显式开启瞬时故障重试。
-   * @deprecated 仅限保有旧版权限的普通商户。新转账请使用 fundApp.mchTransfer.transferBills。
+   * @deprecated 仅限保有旧版权限的普通商户。新转账请使用 transfer 的 OrderAPI 或路径 fundApp.mchTransfer.transferBills。
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/merchant/4012458886.md
    * @see https://pay.weixin.qq.com/doc/v3/merchant/4012458902.md
@@ -1849,24 +2107,30 @@ export class TransferBatchesDetails {
     params: Types.LegacyBatchDetailParams,
     options?: RequestOptions,
   ): APIPromise<Types.LegacyBatchDetail>
-  get(params: Types.LegacyBatchDetailParams, options?: RequestOptions) {
+  get(
+    params: Types.LegacyBatchDetailParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.LegacyBatchDetail> {
     return this.#executor.request('transfer.batches.details.get', params, options)
   }
 }
 export interface TransferBatchesDetailsResource extends TransferBatchesDetails {}
 export class TransferBatches {
-  readonly #executor: Executor
-  constructor(executor: Executor) {
+  readonly #executor: ClientPort
+  constructor(executor: ClientPort) {
     this.#executor = executor
     this.create = this.create.bind(this)
     this.get = this.get.bind(this)
   }
   /** 发起存量商家批次转账。普通商户，不自动重试。
-   * @deprecated 仅限保有旧版权限的普通商户。新转账请使用 fundApp.mchTransfer.transferBills。
+   * @deprecated 仅限保有旧版权限的普通商户。新转账请使用 transfer 的 OrderAPI 或路径 fundApp.mchTransfer.transferBills。
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/merchant/4012458841.md
    */
-  create(params: Types.LegacyBatchCreateParams, options?: RequestOptions) {
+  create(
+    params: Types.LegacyBatchCreateParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.LegacyBatchCreated> {
     return this.#executor.request('transfer.batches.create', params, options)
   }
   /** 按微信批次单号查询。可显式开启瞬时故障重试。
@@ -1884,7 +2148,7 @@ export class TransferBatches {
     options?: RequestOptions,
   ): APIPromise<Types.LegacyBatchQuery>
   /** 按微信批次单号查询或按商家批次单号查询。普通商户，可显式开启瞬时故障重试。
-   * @deprecated 仅限保有旧版权限的普通商户。新转账请使用 fundApp.mchTransfer.transferBills。
+   * @deprecated 仅限保有旧版权限的普通商户。新转账请使用 transfer 的 OrderAPI 或路径 fundApp.mchTransfer.transferBills。
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/merchant/4012458868.md
    * @see https://pay.weixin.qq.com/doc/v3/merchant/4012458877.md
@@ -1893,7 +2157,10 @@ export class TransferBatches {
     params: Types.LegacyBatchGetParams,
     options?: RequestOptions,
   ): APIPromise<Types.LegacyBatchQuery>
-  get(params: Types.LegacyBatchGetParams, options?: RequestOptions) {
+  get(
+    params: Types.LegacyBatchGetParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.LegacyBatchQuery> {
     return this.#executor.request('transfer.batches.get', params, options)
   }
   #details?: TransferBatchesDetails
@@ -1903,8 +2170,8 @@ export class TransferBatches {
 }
 export interface TransferBatchesResource extends TransferBatches {}
 export class TransferBillReceipt {
-  readonly #executor: Executor
-  constructor(executor: Executor) {
+  readonly #executor: ClientPort
+  constructor(executor: ClientPort) {
     this.#executor = executor
     this.apply = this.apply.bind(this)
     this.get = this.get.bind(this)
@@ -1912,29 +2179,36 @@ export class TransferBillReceipt {
     this.downloadToFile = this.downloadToFile.bind(this)
   }
   /** 申请批次电子回单。普通商户，不自动重试。
-   * @deprecated 仅限保有旧版权限的普通商户。新转账请使用 fundApp.mchTransfer.transferBills。
+   * @deprecated 仅限保有旧版权限的普通商户。新转账请使用 transfer 的 OrderAPI 或路径 fundApp.mchTransfer.transferBills。
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/merchant/4012458946.md
    */
-  apply(params: Types.LegacyBatchReceiptParams, options?: RequestOptions) {
+  apply(
+    params: Types.LegacyBatchReceiptParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.LegacyBatchReceipt> {
     return this.#executor.request('transfer.billReceipt.apply', params, options)
   }
   /** 查询批次电子回单。普通商户，可显式开启瞬时故障重试。
-   * @deprecated 仅限保有旧版权限的普通商户。新转账请使用 fundApp.mchTransfer.transferBills。
+   * @deprecated 仅限保有旧版权限的普通商户。新转账请使用 transfer 的 OrderAPI 或路径 fundApp.mchTransfer.transferBills。
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/merchant/4012458950.md
    */
-  get(params: Types.LegacyBatchReceiptParams, options?: RequestOptions) {
+  get(
+    params: Types.LegacyBatchReceiptParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.LegacyBatchReceipt> {
     return this.#executor.request('transfer.billReceipt.get', params, options)
   }
-  /** 仅接收本客户端验签的已完成批次或明细回单，十分钟内校验原文摘要。 */
+
+  /** 仅接收本客户端验签的已完成批次或明细回单，十分钟内下载并校验原文摘要。返回文件原文。 */
   download(
     receipt: Types.LegacyBatchReceipt | Types.LegacyDetailReceipt,
     options?: BillDownloadOptions,
   ): APIPromise<Buffer> {
     return this.#executor.billDownloader.downloadBatchReceipt(receipt, options)
   }
-  /** 下载旧版回单到新文件，校验后返回字节数。 */
+  /** 仅接收本客户端验签的已完成批次或明细回单，十分钟内下载并校验原文摘要。流式校验通过后创建新文件并返回字节数，不覆盖已有文件。 */
   downloadToFile(
     receipt: Types.LegacyBatchReceipt | Types.LegacyDetailReceipt,
     path: string,
@@ -1945,8 +2219,8 @@ export class TransferBillReceipt {
 }
 export interface TransferBillReceiptResource extends TransferBillReceipt {}
 export class Transfer {
-  readonly #executor: Executor
-  constructor(executor: Executor) {
+  readonly #executor: ClientPort
+  constructor(executor: ClientPort) {
     this.#executor = executor
   }
   #batches?: TransferBatches
@@ -1960,33 +2234,39 @@ export class Transfer {
 }
 export interface TransferResource extends Transfer {}
 export class TransferDetailElectronicReceipts {
-  readonly #executor: Executor
-  constructor(executor: Executor) {
+  readonly #executor: ClientPort
+  constructor(executor: ClientPort) {
     this.#executor = executor
     this.apply = this.apply.bind(this)
     this.get = this.get.bind(this)
   }
   /** 申请转账明细电子回单。普通商户，不自动重试。
-   * @deprecated 仅限保有旧版权限的普通商户。新转账请使用 fundApp.mchTransfer.transferBills。
+   * @deprecated 仅限保有旧版权限的普通商户。新转账请使用 transfer 的 OrderAPI 或路径 fundApp.mchTransfer.transferBills。
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/merchant/4012458967.md
    */
-  apply(params: Types.LegacyBatchDetailReceiptParams, options?: RequestOptions) {
+  apply(
+    params: Types.LegacyBatchDetailReceiptParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.LegacyDetailReceipt> {
     return this.#executor.request('transferDetail.electronicReceipts.apply', params, options)
   }
   /** 查询转账明细电子回单。普通商户，可显式开启瞬时故障重试。
-   * @deprecated 仅限保有旧版权限的普通商户。新转账请使用 fundApp.mchTransfer.transferBills。
+   * @deprecated 仅限保有旧版权限的普通商户。新转账请使用 transfer 的 OrderAPI 或路径 fundApp.mchTransfer.transferBills。
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/merchant/4012458972.md
    */
-  get(params: Types.LegacyBatchDetailReceiptParams, options?: RequestOptions) {
+  get(
+    params: Types.LegacyBatchDetailReceiptParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.LegacyDetailReceipt> {
     return this.#executor.request('transferDetail.electronicReceipts.get', params, options)
   }
 }
 export interface TransferDetailElectronicReceiptsResource extends TransferDetailElectronicReceipts {}
 export class TransferDetail {
-  readonly #executor: Executor
-  constructor(executor: Executor) {
+  readonly #executor: ClientPort
+  constructor(executor: ClientPort) {
     this.#executor = executor
   }
   #electronicReceipts?: TransferDetailElectronicReceipts
@@ -1996,8 +2276,8 @@ export class TransferDetail {
 }
 export interface TransferDetailResource extends TransferDetail {}
 export class Resources {
-  readonly #executor: Executor
-  constructor(executor: Executor) {
+  readonly #executor: ClientPort
+  constructor(executor: ClientPort) {
     this.#executor = executor
   }
   #pay?: Pay
@@ -2087,8 +2367,8 @@ export class Resources {
   }
 }
 export class PartnerPayPartnerTransactionsEcommerce {
-  readonly #executor: Executor
-  constructor(executor: Executor) {
+  readonly #executor: ClientPort
+  constructor(executor: ClientPort) {
     this.#executor = executor
     this.invoke = this.invoke.bind(this)
     this.jsapi = this.jsapi.bind(this)
@@ -2120,14 +2400,20 @@ export class PartnerPayPartnerTransactionsEcommerce {
     params: Types.PartnerTransactionGetParams,
     options?: RequestOptions,
   ): APIPromise<Types.PartnerTransactionById | Types.PartnerTransaction>
-  invoke(params: Types.PartnerTransactionGetParams, options?: RequestOptions) {
+  invoke(
+    params: Types.PartnerTransactionGetParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.PartnerTransactionById | Types.PartnerTransaction> {
     return this.#executor.request('partner.pay.partner.transactions.ecommerce', params, options)
   }
   /** 平台普通支付JSAPI下单，支持指定补差金额。平台商户，不自动重试。
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/partner/4012714678.md
    */
-  jsapi(params: Types.EcommerceJsapiPrepayParams, options?: RequestOptions) {
+  jsapi(
+    params: Types.EcommerceJsapiPrepayParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.JsapiPrepayResponse> {
     return this.#executor.request(
       'partner.pay.partner.transactions.ecommerce.jsapi',
       params,
@@ -2138,21 +2424,30 @@ export class PartnerPayPartnerTransactionsEcommerce {
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/partner/4012714669.md
    */
-  app(params: Types.EcommerceAppPrepayParams, options?: RequestOptions) {
+  app(
+    params: Types.EcommerceAppPrepayParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.AppPrepayResponse> {
     return this.#executor.request('partner.pay.partner.transactions.ecommerce.app', params, options)
   }
   /** 平台普通支付H5下单，支持指定补差金额。平台商户，不自动重试。
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/partner/4012714759.md
    */
-  h5(params: Types.EcommerceH5PrepayParams, options?: RequestOptions) {
+  h5(
+    params: Types.EcommerceH5PrepayParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.H5PrepayResponse> {
     return this.#executor.request('partner.pay.partner.transactions.ecommerce.h5', params, options)
   }
   /** 平台普通支付NATIVE下单，支持指定补差金额。平台商户，不自动重试。
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/partner/4012714902.md
    */
-  native(params: Types.EcommerceNativePrepayParams, options?: RequestOptions) {
+  native(
+    params: Types.EcommerceNativePrepayParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.NativePrepayResponse> {
     return this.#executor.request(
       'partner.pay.partner.transactions.ecommerce.native',
       params,
@@ -2163,7 +2458,7 @@ export class PartnerPayPartnerTransactionsEcommerce {
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/partner/4012760574.md
    */
-  close(params: Types.PartnerTransactionCloseParams, options?: RequestOptions) {
+  close(params: Types.PartnerTransactionCloseParams, options?: RequestOptions): APIPromise<void> {
     return this.#executor.request(
       'partner.pay.partner.transactions.ecommerce.close',
       params,
@@ -2175,8 +2470,8 @@ export type PartnerPayPartnerTransactionsEcommerceResource =
   PartnerPayPartnerTransactionsEcommerce['invoke'] &
     Pick<PartnerPayPartnerTransactionsEcommerce, 'jsapi' | 'app' | 'h5' | 'native' | 'close'>
 export class PartnerPayPartnerTransactions {
-  readonly #executor: Executor
-  constructor(executor: Executor) {
+  readonly #executor: ClientPort
+  constructor(executor: ClientPort) {
     this.#executor = executor
     this.invoke = this.invoke.bind(this)
     this.app = this.app.bind(this)
@@ -2208,42 +2503,57 @@ export class PartnerPayPartnerTransactions {
     params: Types.PartnerTransactionGetParams,
     options?: RequestOptions,
   ): APIPromise<Types.PartnerTransaction | Types.PartnerTransactionById>
-  invoke(params: Types.PartnerTransactionGetParams, options?: RequestOptions) {
+  invoke(
+    params: Types.PartnerTransactionGetParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.PartnerTransaction | Types.PartnerTransactionById> {
     return this.#executor.request('partner.pay.partner.transactions', params, options)
   }
   /** APP 下单，获取预支付标识。普通服务商，不自动重试。
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/partner/4013080231.md
    */
-  app(params: Types.PartnerAppPrepayParams, options?: RequestOptions) {
+  app(
+    params: Types.PartnerAppPrepayParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.AppPrepayResponse> {
     return this.#executor.request('partner.pay.partner.transactions.app', params, options)
   }
   /** H5 下单，获取收银台跳转链接。普通服务商，不自动重试。
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/partner/4012738604.md
    */
-  h5(params: Types.PartnerH5PrepayParams, options?: RequestOptions) {
+  h5(
+    params: Types.PartnerH5PrepayParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.H5PrepayResponse> {
     return this.#executor.request('partner.pay.partner.transactions.h5', params, options)
   }
   /** 关闭未支付订单。普通服务商、平台商户，不自动重试。
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.wechatpay.cn/doc/v3/partner/4012739019
    */
-  close(params: Types.PartnerTransactionCloseParams, options?: RequestOptions) {
+  close(params: Types.PartnerTransactionCloseParams, options?: RequestOptions): APIPromise<void> {
     return this.#executor.request('partner.pay.partner.transactions.close', params, options)
   }
   /** Native 下单，获取二维码链接。普通服务商，不自动重试。
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.wechatpay.cn/doc/v3/partner/4012738659
    */
-  native(params: Types.PartnerNativePrepayParams, options?: RequestOptions) {
+  native(
+    params: Types.PartnerNativePrepayParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.NativePrepayResponse> {
     return this.#executor.request('partner.pay.partner.transactions.native', params, options)
   }
   /** JSAPI 或小程序下单，获取预支付标识。普通服务商，不自动重试。
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.wechatpay.cn/doc/v3/partner/4012738519
    */
-  jsapi(params: Types.PartnerJsapiPrepayParams, options?: RequestOptions) {
+  jsapi(
+    params: Types.PartnerJsapiPrepayParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.JsapiPrepayResponse> {
     return this.#executor.request('partner.pay.partner.transactions.jsapi', params, options)
   }
   #ecommerce?: PartnerPayPartnerTransactionsEcommerceResource
@@ -2263,8 +2573,8 @@ export class PartnerPayPartnerTransactions {
 export type PartnerPayPartnerTransactionsResource = PartnerPayPartnerTransactions['invoke'] &
   Pick<PartnerPayPartnerTransactions, 'app' | 'h5' | 'close' | 'native' | 'jsapi' | 'ecommerce'>
 export class PartnerPayPartner {
-  readonly #executor: Executor
-  constructor(executor: Executor) {
+  readonly #executor: ClientPort
+  constructor(executor: ClientPort) {
     this.#executor = executor
   }
   #transactions?: PartnerPayPartnerTransactionsResource
@@ -2284,8 +2594,8 @@ export class PartnerPayPartner {
 }
 export interface PartnerPayPartnerResource extends PartnerPayPartner {}
 export class PartnerPay {
-  readonly #executor: Executor
-  constructor(executor: Executor) {
+  readonly #executor: ClientPort
+  constructor(executor: ClientPort) {
     this.#executor = executor
   }
   #partner?: PartnerPayPartner
@@ -2295,8 +2605,8 @@ export class PartnerPay {
 }
 export interface PartnerPayResource extends PartnerPay {}
 export class PartnerRefundDomesticRefundsPayScore {
-  readonly #executor: Executor
-  constructor(executor: Executor) {
+  readonly #executor: ClientPort
+  constructor(executor: ClientPort) {
     this.#executor = executor
     this.create = this.create.bind(this)
     this.get = this.get.bind(this)
@@ -2305,7 +2615,10 @@ export class PartnerRefundDomesticRefundsPayScore {
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/partner/4013138987.md
    */
-  create(params: Types.PartnerPayScoreRefundCreateParams, options?: RequestOptions) {
+  create(
+    params: Types.PartnerPayScoreRefundCreateParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.PartnerPayScoreRefund> {
     return this.#executor.request(
       'partner.refund.domestic.refunds.payScore.create',
       params,
@@ -2316,14 +2629,17 @@ export class PartnerRefundDomesticRefundsPayScore {
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/partner/4013139077.md
    */
-  get(params: Types.PartnerRefundGetParams, options?: RequestOptions) {
+  get(
+    params: Types.PartnerRefundGetParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.PartnerPayScoreRefund> {
     return this.#executor.request('partner.refund.domestic.refunds.payScore.get', params, options)
   }
 }
 export interface PartnerRefundDomesticRefundsPayScoreResource extends PartnerRefundDomesticRefundsPayScore {}
 export class PartnerRefundDomesticRefundsMobilePlus {
-  readonly #executor: Executor
-  constructor(executor: Executor) {
+  readonly #executor: ClientPort
+  constructor(executor: ClientPort) {
     this.#executor = executor
     this.create = this.create.bind(this)
     this.get = this.get.bind(this)
@@ -2332,7 +2648,10 @@ export class PartnerRefundDomesticRefundsMobilePlus {
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/partner/4071039590.md
    */
-  create(params: Types.PartnerRefundCreateParams, options?: RequestOptions) {
+  create(
+    params: Types.PartnerRefundCreateParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.TrafficRefund> {
     return this.#executor.request(
       'partner.refund.domestic.refunds.mobilePlus.create',
       params,
@@ -2343,14 +2662,17 @@ export class PartnerRefundDomesticRefundsMobilePlus {
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/partner/4071039633.md
    */
-  get(params: Types.PartnerRefundGetParams, options?: RequestOptions) {
+  get(
+    params: Types.PartnerRefundGetParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.TrafficRefund> {
     return this.#executor.request('partner.refund.domestic.refunds.mobilePlus.get', params, options)
   }
 }
 export interface PartnerRefundDomesticRefundsMobilePlusResource extends PartnerRefundDomesticRefundsMobilePlus {}
 export class PartnerRefundDomesticRefundsParking {
-  readonly #executor: Executor
-  constructor(executor: Executor) {
+  readonly #executor: ClientPort
+  constructor(executor: ClientPort) {
     this.#executor = executor
     this.create = this.create.bind(this)
     this.get = this.get.bind(this)
@@ -2359,21 +2681,27 @@ export class PartnerRefundDomesticRefundsParking {
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/partner/4012760545.md
    */
-  create(params: Types.PartnerRefundCreateParams, options?: RequestOptions) {
+  create(
+    params: Types.PartnerRefundCreateParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.TrafficRefund> {
     return this.#executor.request('partner.refund.domestic.refunds.parking.create', params, options)
   }
   /** 支付分停车按商户退款单号查退款。普通服务商，可显式开启瞬时故障重试。
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/partner/4012760554.md
    */
-  get(params: Types.PartnerRefundGetParams, options?: RequestOptions) {
+  get(
+    params: Types.PartnerRefundGetParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.TrafficRefund> {
     return this.#executor.request('partner.refund.domestic.refunds.parking.get', params, options)
   }
 }
 export interface PartnerRefundDomesticRefundsParkingResource extends PartnerRefundDomesticRefundsParking {}
 export class PartnerRefundDomesticRefunds {
-  readonly #executor: Executor
-  constructor(executor: Executor) {
+  readonly #executor: ClientPort
+  constructor(executor: ClientPort) {
     this.#executor = executor
     this.create = this.create.bind(this)
     this.get = this.get.bind(this)
@@ -2383,21 +2711,27 @@ export class PartnerRefundDomesticRefunds {
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.wechatpay.cn/doc/v3/partner/4012739034
    */
-  create(params: Types.PartnerRefundCreateParams, options?: RequestOptions) {
+  create(
+    params: Types.PartnerRefundCreateParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.Refund> {
     return this.#executor.request('partner.refund.domestic.refunds.create', params, options)
   }
   /** 按商户退款单号查询退款。普通服务商，可显式开启瞬时故障重试。
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.wechatpay.cn/doc/v3/partner/4012739043
    */
-  get(params: Types.PartnerRefundGetParams, options?: RequestOptions) {
+  get(params: Types.PartnerRefundGetParams, options?: RequestOptions): APIPromise<Types.Refund> {
     return this.#executor.request('partner.refund.domestic.refunds.get', params, options)
   }
   /** 对异常退款单申请退至银行卡。普通服务商，不自动重试。
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/partner/4013335389.md
    */
-  applyAbnormalRefund(params: Types.PartnerAbnormalRefundParams, options?: RequestOptions) {
+  applyAbnormalRefund(
+    params: Types.PartnerAbnormalRefundParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.Refund> {
     return this.#executor.request(
       'partner.refund.domestic.refunds.applyAbnormalRefund',
       params,
@@ -2419,8 +2753,8 @@ export class PartnerRefundDomesticRefunds {
 }
 export interface PartnerRefundDomesticRefundsResource extends PartnerRefundDomesticRefunds {}
 export class PartnerRefundDomestic {
-  readonly #executor: Executor
-  constructor(executor: Executor) {
+  readonly #executor: ClientPort
+  constructor(executor: ClientPort) {
     this.#executor = executor
   }
   #refunds?: PartnerRefundDomesticRefunds
@@ -2430,8 +2764,8 @@ export class PartnerRefundDomestic {
 }
 export interface PartnerRefundDomesticResource extends PartnerRefundDomestic {}
 export class PartnerRefund {
-  readonly #executor: Executor
-  constructor(executor: Executor) {
+  readonly #executor: ClientPort
+  constructor(executor: ClientPort) {
     this.#executor = executor
   }
   #domestic?: PartnerRefundDomestic
@@ -2441,8 +2775,8 @@ export class PartnerRefund {
 }
 export interface PartnerRefundResource extends PartnerRefund {}
 export class PartnerCombineTransactionsEcommerce {
-  readonly #executor: Executor
-  constructor(executor: Executor) {
+  readonly #executor: ClientPort
+  constructor(executor: ClientPort) {
     this.#executor = executor
     this.invoke = this.invoke.bind(this)
     this.jsapi = this.jsapi.bind(this)
@@ -2455,42 +2789,60 @@ export class PartnerCombineTransactionsEcommerce {
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/partner/4012761049.md
    */
-  invoke(params: Types.CombineTransactionGetParams, options?: RequestOptions) {
+  invoke(
+    params: Types.CombineTransactionGetParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.PartnerEcommerceCombineTransaction> {
     return this.#executor.request('partner.combineTransactions.ecommerce', params, options)
   }
   /** 平台合单JSAPI下单，支持指定补差金额。普通服务商、平台商户，不自动重试。
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/partner/4012760615.md
    */
-  jsapi(params: Types.EcommerceCombineJsapiPrepayParams, options?: RequestOptions) {
+  jsapi(
+    params: Types.EcommerceCombineJsapiPrepayParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.JsapiPrepayResponse> {
     return this.#executor.request('partner.combineTransactions.ecommerce.jsapi', params, options)
   }
   /** 平台合单APP下单，支持指定补差金额。普通服务商、平台商户，不自动重试。
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/partner/4012760622.md
    */
-  app(params: Types.EcommerceCombineAppPrepayParams, options?: RequestOptions) {
+  app(
+    params: Types.EcommerceCombineAppPrepayParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.AppPrepayResponse> {
     return this.#executor.request('partner.combineTransactions.ecommerce.app', params, options)
   }
   /** 平台合单H5下单，支持指定补差金额。普通服务商、平台商户，不自动重试。
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/partner/4012760626.md
    */
-  h5(params: Types.EcommerceCombineH5PrepayParams, options?: RequestOptions) {
+  h5(
+    params: Types.EcommerceCombineH5PrepayParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.H5PrepayResponse> {
     return this.#executor.request('partner.combineTransactions.ecommerce.h5', params, options)
   }
   /** 平台合单NATIVE下单，支持指定补差金额。普通服务商、平台商户，不自动重试。
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/partner/4012760629.md
    */
-  native(params: Types.EcommerceCombineNativePrepayParams, options?: RequestOptions) {
+  native(
+    params: Types.EcommerceCombineNativePrepayParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.NativePrepayResponse> {
     return this.#executor.request('partner.combineTransactions.ecommerce.native', params, options)
   }
   /** 平台合单关闭订单。普通服务商、平台商户，不自动重试。
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/partner/4012761093.md
    */
-  close(params: Types.PartnerCombineTransactionCloseParams, options?: RequestOptions) {
+  close(
+    params: Types.PartnerCombineTransactionCloseParams,
+    options?: RequestOptions,
+  ): APIPromise<void> {
     return this.#executor.request('partner.combineTransactions.ecommerce.close', params, options)
   }
 }
@@ -2498,8 +2850,8 @@ export type PartnerCombineTransactionsEcommerceResource =
   PartnerCombineTransactionsEcommerce['invoke'] &
     Pick<PartnerCombineTransactionsEcommerce, 'jsapi' | 'app' | 'h5' | 'native' | 'close'>
 export class PartnerCombineTransactions {
-  readonly #executor: Executor
-  constructor(executor: Executor) {
+  readonly #executor: ClientPort
+  constructor(executor: ClientPort) {
     this.#executor = executor
     this.invoke = this.invoke.bind(this)
     this.jsapi = this.jsapi.bind(this)
@@ -2512,42 +2864,60 @@ export class PartnerCombineTransactions {
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/partner/4013462164.md
    */
-  invoke(params: Types.CombineTransactionGetParams, options?: RequestOptions) {
+  invoke(
+    params: Types.CombineTransactionGetParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.PartnerCombineTransaction> {
     return this.#executor.request('partner.combineTransactions', params, options)
   }
   /** JSAPI 或小程序合单下单。普通服务商，不自动重试。
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/partner/4012757938.md
    */
-  jsapi(params: Types.PartnerCombineJsapiPrepayParams, options?: RequestOptions) {
+  jsapi(
+    params: Types.PartnerCombineJsapiPrepayParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.JsapiPrepayResponse> {
     return this.#executor.request('partner.combineTransactions.jsapi', params, options)
   }
   /** APP 合单下单。普通服务商，不自动重试。
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/partner/4012758021.md
    */
-  app(params: Types.PartnerCombineAppPrepayParams, options?: RequestOptions) {
+  app(
+    params: Types.PartnerCombineAppPrepayParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.AppPrepayResponse> {
     return this.#executor.request('partner.combineTransactions.app', params, options)
   }
   /** Native 合单下单。普通服务商，不自动重试。
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/partner/4012758240.md
    */
-  native(params: Types.PartnerCombineNativePrepayParams, options?: RequestOptions) {
+  native(
+    params: Types.PartnerCombineNativePrepayParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.NativePrepayResponse> {
     return this.#executor.request('partner.combineTransactions.native', params, options)
   }
   /** H5 合单下单。普通服务商，不自动重试。
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/partner/4012758208.md
    */
-  h5(params: Types.PartnerCombineH5PrepayParams, options?: RequestOptions) {
+  h5(
+    params: Types.PartnerCombineH5PrepayParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.H5PrepayResponse> {
     return this.#executor.request('partner.combineTransactions.h5', params, options)
   }
   /** 关闭整笔未支付合单。普通服务商，不自动重试。
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/partner/4013462171.md
    */
-  close(params: Types.PartnerCombineTransactionCloseParams, options?: RequestOptions) {
+  close(
+    params: Types.PartnerCombineTransactionCloseParams,
+    options?: RequestOptions,
+  ): APIPromise<void> {
     return this.#executor.request('partner.combineTransactions.close', params, options)
   }
   #ecommerce?: PartnerCombineTransactionsEcommerceResource
@@ -2567,8 +2937,8 @@ export class PartnerCombineTransactions {
 export type PartnerCombineTransactionsResource = PartnerCombineTransactions['invoke'] &
   Pick<PartnerCombineTransactions, 'jsapi' | 'app' | 'native' | 'h5' | 'close' | 'ecommerce'>
 export class PartnerBillTradeBill {
-  readonly #executor: Executor
-  constructor(executor: Executor) {
+  readonly #executor: ClientPort
+  constructor(executor: ClientPort) {
     this.#executor = executor
     this.invoke = this.invoke.bind(this)
     this.ecommerce = this.ecommerce.bind(this)
@@ -2577,22 +2947,25 @@ export class PartnerBillTradeBill {
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/partner/4013080595.md
    */
-  invoke(params: Types.PartnerTradeBillParams, options?: RequestOptions) {
+  invoke(params: Types.PartnerTradeBillParams, options?: RequestOptions): APIPromise<Types.Bill> {
     return this.#executor.request('partner.bill.tradeBill', params, options)
   }
   /** 申请平台全部或指定二级商户的交易账单。普通服务商、平台商户，可显式开启瞬时故障重试。
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/partner/4012760667.md
    */
-  ecommerce(params: Types.PartnerTradeBillParams, options?: RequestOptions) {
+  ecommerce(
+    params: Types.PartnerTradeBillParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.Bill> {
     return this.#executor.request('partner.bill.tradeBill.ecommerce', params, options)
   }
 }
 export type PartnerBillTradeBillResource = PartnerBillTradeBill['invoke'] &
   Pick<PartnerBillTradeBill, 'ecommerce'>
 export class PartnerBillFundFlowBill {
-  readonly #executor: Executor
-  constructor(executor: Executor) {
+  readonly #executor: ClientPort
+  constructor(executor: ClientPort) {
     this.#executor = executor
     this.invoke = this.invoke.bind(this)
     this.ecommerce = this.ecommerce.bind(this)
@@ -2601,22 +2974,22 @@ export class PartnerBillFundFlowBill {
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/partner/4013080596.md
    */
-  invoke(params: Types.FundFlowBillParams, options?: RequestOptions) {
+  invoke(params: Types.FundFlowBillParams, options?: RequestOptions): APIPromise<Types.Bill> {
     return this.#executor.request('partner.bill.fundFlowBill', params, options)
   }
   /** 申请平台自身资金账单。普通服务商、平台商户，可显式开启瞬时故障重试。
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/partner/4012760672.md
    */
-  ecommerce(params: Types.FundFlowBillParams, options?: RequestOptions) {
+  ecommerce(params: Types.FundFlowBillParams, options?: RequestOptions): APIPromise<Types.Bill> {
     return this.#executor.request('partner.bill.fundFlowBill.ecommerce', params, options)
   }
 }
 export type PartnerBillFundFlowBillResource = PartnerBillFundFlowBill['invoke'] &
   Pick<PartnerBillFundFlowBill, 'ecommerce'>
 export class PartnerBill {
-  readonly #executor: Executor
-  constructor(executor: Executor) {
+  readonly #executor: ClientPort
+  constructor(executor: ClientPort) {
     this.#executor = executor
     this.subMerchantFundFlowBill = this.subMerchantFundFlowBill.bind(this)
     this.download = this.download.bind(this)
@@ -2640,17 +3013,21 @@ export class PartnerBill {
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/partner/4012760249.md
    */
-  subMerchantFundFlowBill(params: Types.SubMerchantFundFlowBillParams, options?: RequestOptions) {
+  subMerchantFundFlowBill(
+    params: Types.SubMerchantFundFlowBillParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.SubMerchantBill> {
     return this.#executor.request('partner.bill.subMerchantFundFlowBill', params, options)
   }
-  /** 下载同一客户端申请的账单，按序解密、解压并校验摘要后返回原文。 */
+
+  /** 下载同一客户端申请的账单，按序解密、解压并校验摘要。返回文件原文。 */
   download(
     bill: Types.Bill | Types.SubMerchantBill,
     options?: BillDownloadOptions,
   ): APIPromise<Buffer> {
     return this.#executor.billDownloader.download(bill, options)
   }
-  /** 流式下载到本地，全部校验通过后创建目标文件并返回字节数。已有文件不会被覆盖。 */
+  /** 下载同一客户端申请的账单，按序解密、解压并校验摘要。流式校验通过后创建新文件并返回字节数，不覆盖已有文件。 */
   downloadToFile(
     bill: Types.Bill | Types.SubMerchantBill,
     path: string,
@@ -2661,8 +3038,8 @@ export class PartnerBill {
 }
 export interface PartnerBillResource extends PartnerBill {}
 export class PartnerSecurity {
-  readonly #executor: Executor
-  constructor(executor: Executor) {
+  readonly #executor: ClientPort
+  constructor(executor: ClientPort) {
     this.#executor = executor
     this.echo = this.echo.bind(this)
   }
@@ -2670,14 +3047,14 @@ export class PartnerSecurity {
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/partner/4015139289.md
    */
-  echo(params: Types.SecurityEchoParams, options?: RequestOptions) {
+  echo(params: Types.SecurityEchoParams, options?: RequestOptions): APIPromise<Types.SecurityEcho> {
     return this.#executor.request('partner.security.echo', params, options)
   }
 }
 export interface PartnerSecurityResource extends PartnerSecurity {}
 export class PartnerCertificates {
-  readonly #executor: Executor
-  constructor(executor: Executor) {
+  readonly #executor: ClientPort
+  constructor(executor: ClientPort) {
     this.#executor = executor
     this.list = this.list.bind(this)
   }
@@ -2685,14 +3062,17 @@ export class PartnerCertificates {
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/partner/4012715700.md
    */
-  list(params: Types.CertificateListParams, options?: RequestOptions) {
+  list(
+    params: Types.CertificateListParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.PlatformCertificates> {
     return this.#executor.request('partner.certificates.list', params, options)
   }
 }
 export interface PartnerCertificatesResource extends PartnerCertificates {}
 export class PartnerProfitSharingTransactions {
-  readonly #executor: Executor
-  constructor(executor: Executor) {
+  readonly #executor: ClientPort
+  constructor(executor: ClientPort) {
     this.#executor = executor
     this.amounts = this.amounts.bind(this)
   }
@@ -2700,14 +3080,17 @@ export class PartnerProfitSharingTransactions {
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/partner/4012457927.md
    */
-  amounts(params: Types.ProfitSharingRemainingParams, options?: RequestOptions) {
+  amounts(
+    params: Types.ProfitSharingRemainingParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.ProfitSharingRemaining> {
     return this.#executor.request('partner.profitSharing.transactions.amounts', params, options)
   }
 }
 export interface PartnerProfitSharingTransactionsResource extends PartnerProfitSharingTransactions {}
 export class PartnerProfitSharingOrders {
-  readonly #executor: Executor
-  constructor(executor: Executor) {
+  readonly #executor: ClientPort
+  constructor(executor: ClientPort) {
     this.#executor = executor
     this.get = this.get.bind(this)
     this.create = this.create.bind(this)
@@ -2717,28 +3100,37 @@ export class PartnerProfitSharingOrders {
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/partner/4012466850.md
    */
-  get(params: Types.PartnerProfitSharingGetParams, options?: RequestOptions) {
+  get(
+    params: Types.PartnerProfitSharingGetParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.PartnerProfitSharingOrder> {
     return this.#executor.request('partner.profitSharing.orders.get', params, options)
   }
   /** 按接收方明细请求分账。普通服务商，不自动重试。
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/partner/4012690683.md
    */
-  create(params: Types.PartnerProfitSharingCreateParams, options?: RequestOptions) {
+  create(
+    params: Types.PartnerProfitSharingCreateParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.PartnerProfitSharingOrder> {
     return this.#executor.request('partner.profitSharing.orders.create', params, options)
   }
   /** 解冻订单剩余待分资金。普通服务商，不自动重试。
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/partner/4012466860.md
    */
-  unfreeze(params: Types.PartnerProfitSharingUnfreezeParams, options?: RequestOptions) {
+  unfreeze(
+    params: Types.PartnerProfitSharingUnfreezeParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.PartnerProfitSharingOrder> {
     return this.#executor.request('partner.profitSharing.orders.unfreeze', params, options)
   }
 }
 export interface PartnerProfitSharingOrdersResource extends PartnerProfitSharingOrders {}
 export class PartnerProfitSharingBills {
-  readonly #executor: Executor
-  constructor(executor: Executor) {
+  readonly #executor: ClientPort
+  constructor(executor: ClientPort) {
     this.#executor = executor
     this.invoke = this.invoke.bind(this)
     this.ecommerce = this.ecommerce.bind(this)
@@ -2747,22 +3139,28 @@ export class PartnerProfitSharingBills {
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/partner/4012761140.md
    */
-  invoke(params: Types.PartnerProfitSharingBillParams, options?: RequestOptions) {
+  invoke(
+    params: Types.PartnerProfitSharingBillParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.ProfitSharingBill> {
     return this.#executor.request('partner.profitSharing.bills', params, options)
   }
   /** 申请分账账单，限普通服务商，链接 30 秒内有效。普通服务商，可显式开启瞬时故障重试。
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/partner/4012761131.md
    */
-  ecommerce(params: Types.PartnerProfitSharingBillParams, options?: RequestOptions) {
+  ecommerce(
+    params: Types.PartnerProfitSharingBillParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.ProfitSharingBill> {
     return this.#executor.request('partner.profitSharing.bills.ecommerce', params, options)
   }
 }
 export type PartnerProfitSharingBillsResource = PartnerProfitSharingBills['invoke'] &
   Pick<PartnerProfitSharingBills, 'ecommerce'>
 export class PartnerProfitSharingReceivers {
-  readonly #executor: Executor
-  constructor(executor: Executor) {
+  readonly #executor: ClientPort
+  constructor(executor: ClientPort) {
     this.#executor = executor
     this.add = this.add.bind(this)
     this.delete = this.delete.bind(this)
@@ -2771,21 +3169,27 @@ export class PartnerProfitSharingReceivers {
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/partner/4012690944.md
    */
-  add(params: Types.PartnerProfitSharingReceiverAddParams, options?: RequestOptions) {
+  add(
+    params: Types.PartnerProfitSharingReceiverAddParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.PartnerProfitSharingReceiverAddResponse> {
     return this.#executor.request('partner.profitSharing.receivers.add', params, options)
   }
   /** 为特约商户删除分账接收方。普通服务商，不自动重试。
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/partner/4012466868.md
    */
-  delete(params: Types.PartnerProfitSharingReceiverDeleteParams, options?: RequestOptions) {
+  delete(
+    params: Types.PartnerProfitSharingReceiverDeleteParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.PartnerProfitSharingReceiverDeleteResponse> {
     return this.#executor.request('partner.profitSharing.receivers.delete', params, options)
   }
 }
 export interface PartnerProfitSharingReceiversResource extends PartnerProfitSharingReceivers {}
 export class PartnerProfitSharingReturnOrders {
-  readonly #executor: Executor
-  constructor(executor: Executor) {
+  readonly #executor: ClientPort
+  constructor(executor: ClientPort) {
     this.#executor = executor
     this.create = this.create.bind(this)
     this.get = this.get.bind(this)
@@ -2794,21 +3198,27 @@ export class PartnerProfitSharingReturnOrders {
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/partner/4012466854.md
    */
-  create(params: Types.PartnerProfitSharingReturnCreateParams, options?: RequestOptions) {
+  create(
+    params: Types.PartnerProfitSharingReturnCreateParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.PartnerProfitSharingReturn> {
     return this.#executor.request('partner.profitSharing.returnOrders.create', params, options)
   }
   /** 按特约商户号及原商户单号查询分账回退结果。普通服务商，可显式开启瞬时故障重试。
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/partner/4012466858.md
    */
-  get(params: Types.PartnerProfitSharingReturnGetParams, options?: RequestOptions) {
+  get(
+    params: Types.PartnerProfitSharingReturnGetParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.PartnerProfitSharingReturn> {
     return this.#executor.request('partner.profitSharing.returnOrders.get', params, options)
   }
 }
 export interface PartnerProfitSharingReturnOrdersResource extends PartnerProfitSharingReturnOrders {}
 export class PartnerProfitSharing {
-  readonly #executor: Executor
-  constructor(executor: Executor) {
+  readonly #executor: ClientPort
+  constructor(executor: ClientPort) {
     this.#executor = executor
     this.merchantConfigs = this.merchantConfigs.bind(this)
   }
@@ -2820,7 +3230,10 @@ export class PartnerProfitSharing {
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/partner/4012466864.md
    */
-  merchantConfigs(params: Types.ProfitSharingMaxRatioParams, options?: RequestOptions) {
+  merchantConfigs(
+    params: Types.ProfitSharingMaxRatioParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.ProfitSharingMaxRatio> {
     return this.#executor.request('partner.profitSharing.merchantConfigs', params, options)
   }
   #orders?: PartnerProfitSharingOrders
@@ -2845,8 +3258,8 @@ export class PartnerProfitSharing {
 }
 export interface PartnerProfitSharingResource extends PartnerProfitSharing {}
 export class PartnerMerchantMedia {
-  readonly #executor: Executor
-  constructor(executor: Executor) {
+  readonly #executor: ClientPort
+  constructor(executor: ClientPort) {
     this.#executor = executor
     this.upload = this.upload.bind(this)
     this.videoUpload = this.videoUpload.bind(this)
@@ -2858,21 +3271,27 @@ export class PartnerMerchantMedia {
    * @see https://pay.weixin.qq.com/doc/v3/partner/4012760509.md
    * @see https://pay.weixin.qq.com/doc/v3/partner/4012760432.md
    */
-  upload(params: Types.PartnerMediaUploadParams, options?: RequestOptions) {
+  upload(
+    params: Types.PartnerMediaUploadParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.PartnerMedia> {
     return this.#executor.request('partner.merchant.media.upload', params, options)
   }
   /** 上传视频。普通服务商，不自动重试。
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/partner/4012761084.md
    */
-  videoUpload(params: Types.PartnerMediaUploadParams, options?: RequestOptions) {
+  videoUpload(
+    params: Types.PartnerMediaUploadParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.PartnerMedia> {
     return this.#executor.request('partner.merchant.media.videoUpload', params, options)
   }
 }
 export interface PartnerMerchantMediaResource extends PartnerMerchantMedia {}
 export class PartnerMerchantFundBalance {
-  readonly #executor: Executor
-  constructor(executor: Executor) {
+  readonly #executor: ClientPort
+  constructor(executor: ClientPort) {
     this.#executor = executor
     this.get = this.get.bind(this)
   }
@@ -2880,14 +3299,17 @@ export class PartnerMerchantFundBalance {
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/partner/4012476700.md
    */
-  get(params: Types.EcommerceBalanceGetParams, options?: RequestOptions) {
+  get(
+    params: Types.EcommerceBalanceGetParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.EcommerceBalance> {
     return this.#executor.request('partner.merchant.fund.balance.get', params, options)
   }
 }
 export interface PartnerMerchantFundBalanceResource extends PartnerMerchantFundBalance {}
 export class PartnerMerchantFundWithdraw {
-  readonly #executor: Executor
-  constructor(executor: Executor) {
+  readonly #executor: ClientPort
+  constructor(executor: ClientPort) {
     this.#executor = executor
     this.create = this.create.bind(this)
     this.get = this.get.bind(this)
@@ -2897,7 +3319,10 @@ export class PartnerMerchantFundWithdraw {
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/partner/4012476670.md
    */
-  create(params: Types.EcommerceWithdrawalCreateParams, options?: RequestOptions) {
+  create(
+    params: Types.EcommerceWithdrawalCreateParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.EcommerceWithdrawalCreated> {
     return this.#executor.request('partner.merchant.fund.withdraw.create', params, options)
   }
   /** 按商户单号查询平台预约提现状态。可显式开启瞬时故障重试。
@@ -2923,21 +3348,27 @@ export class PartnerMerchantFundWithdraw {
     params: Types.EcommerceWithdrawalGetParams,
     options?: RequestOptions,
   ): APIPromise<Types.EcommerceWithdrawalDetail>
-  get(params: Types.EcommerceWithdrawalGetParams, options?: RequestOptions) {
+  get(
+    params: Types.EcommerceWithdrawalGetParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.EcommerceWithdrawalDetail> {
     return this.#executor.request('partner.merchant.fund.withdraw.get', params, options)
   }
   /** 申请平台与二级商户提现异常文件。平台商户，可显式开启瞬时故障重试。
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/partner/4012476678.md
    */
-  billType(params: Types.EcommerceExceptionBillParams, options?: RequestOptions) {
+  billType(
+    params: Types.EcommerceExceptionBillParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.Bill> {
     return this.#executor.request('partner.merchant.fund.withdraw.billType', params, options)
   }
 }
 export interface PartnerMerchantFundWithdrawResource extends PartnerMerchantFundWithdraw {}
 export class PartnerMerchantFund {
-  readonly #executor: Executor
-  constructor(executor: Executor) {
+  readonly #executor: ClientPort
+  constructor(executor: ClientPort) {
     this.#executor = executor
     this.dayEndBalance = this.dayEndBalance.bind(this)
   }
@@ -2949,7 +3380,10 @@ export class PartnerMerchantFund {
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/partner/4012476702.md
    */
-  dayEndBalance(params: Types.EcommerceBalanceDayEndParams, options?: RequestOptions) {
+  dayEndBalance(
+    params: Types.EcommerceBalanceDayEndParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.EcommerceBalance> {
     return this.#executor.request('partner.merchant.fund.dayEndBalance', params, options)
   }
   #withdraw?: PartnerMerchantFundWithdraw
@@ -2959,8 +3393,8 @@ export class PartnerMerchantFund {
 }
 export interface PartnerMerchantFundResource extends PartnerMerchantFund {}
 export class PartnerMerchant {
-  readonly #executor: Executor
-  constructor(executor: Executor) {
+  readonly #executor: ClientPort
+  constructor(executor: ClientPort) {
     this.#executor = executor
   }
   #media?: PartnerMerchantMedia
@@ -2974,8 +3408,8 @@ export class PartnerMerchant {
 }
 export interface PartnerMerchantResource extends PartnerMerchant {}
 export class PartnerComplianceInactiveMerchantIdentityVerificationMerchantsVerifications {
-  readonly #executor: Executor
-  constructor(executor: Executor) {
+  readonly #executor: ClientPort
+  constructor(executor: ClientPort) {
     this.#executor = executor
     this.get = this.get.bind(this)
   }
@@ -2983,7 +3417,10 @@ export class PartnerComplianceInactiveMerchantIdentityVerificationMerchantsVerif
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/partner/4012471359.md
    */
-  get(params: Types.InactiveVerificationGetParams, options?: RequestOptions) {
+  get(
+    params: Types.InactiveVerificationGetParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.InactiveVerification> {
     return this.#executor.request(
       'partner.compliance.inactiveMerchantIdentityVerification.merchants.verifications.get',
       params,
@@ -2993,8 +3430,8 @@ export class PartnerComplianceInactiveMerchantIdentityVerificationMerchantsVerif
 }
 export interface PartnerComplianceInactiveMerchantIdentityVerificationMerchantsVerificationsResource extends PartnerComplianceInactiveMerchantIdentityVerificationMerchantsVerifications {}
 export class PartnerComplianceInactiveMerchantIdentityVerificationMerchants {
-  readonly #executor: Executor
-  constructor(executor: Executor) {
+  readonly #executor: ClientPort
+  constructor(executor: ClientPort) {
     this.#executor = executor
     this.create = this.create.bind(this)
   }
@@ -3002,7 +3439,10 @@ export class PartnerComplianceInactiveMerchantIdentityVerificationMerchants {
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/partner/4012471357.md
    */
-  create(params: Types.InactiveVerificationCreateParams, options?: RequestOptions) {
+  create(
+    params: Types.InactiveVerificationCreateParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.InactiveVerificationCreated> {
     return this.#executor.request(
       'partner.compliance.inactiveMerchantIdentityVerification.merchants.create',
       params,
@@ -3019,8 +3459,8 @@ export class PartnerComplianceInactiveMerchantIdentityVerificationMerchants {
 }
 export interface PartnerComplianceInactiveMerchantIdentityVerificationMerchantsResource extends PartnerComplianceInactiveMerchantIdentityVerificationMerchants {}
 export class PartnerComplianceInactiveMerchantIdentityVerification {
-  readonly #executor: Executor
-  constructor(executor: Executor) {
+  readonly #executor: ClientPort
+  constructor(executor: ClientPort) {
     this.#executor = executor
   }
   #merchants?: PartnerComplianceInactiveMerchantIdentityVerificationMerchants
@@ -3032,8 +3472,8 @@ export class PartnerComplianceInactiveMerchantIdentityVerification {
 }
 export interface PartnerComplianceInactiveMerchantIdentityVerificationResource extends PartnerComplianceInactiveMerchantIdentityVerification {}
 export class PartnerCompliance {
-  readonly #executor: Executor
-  constructor(executor: Executor) {
+  readonly #executor: ClientPort
+  constructor(executor: ClientPort) {
     this.#executor = executor
   }
   #inactiveMerchantIdentityVerification?: PartnerComplianceInactiveMerchantIdentityVerification
@@ -3044,8 +3484,8 @@ export class PartnerCompliance {
 }
 export interface PartnerComplianceResource extends PartnerCompliance {}
 export class PartnerCapitalCapitalLhhBanks {
-  readonly #executor: Executor
-  constructor(executor: Executor) {
+  readonly #executor: ClientPort
+  constructor(executor: ClientPort) {
     this.#executor = executor
     this.personalBanking = this.personalBanking.bind(this)
     this.corporateBanking = this.corporateBanking.bind(this)
@@ -3055,7 +3495,10 @@ export class PartnerCapitalCapitalLhhBanks {
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/partner/4012697583.md
    */
-  personalBanking(params: Types.BankListParams, options?: RequestOptions) {
+  personalBanking(
+    params: Types.BankListParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.BankList> {
     return this.#executor.request(
       'partner.capital.capitalLhh.banks.personalBanking',
       params,
@@ -3066,7 +3509,10 @@ export class PartnerCapitalCapitalLhhBanks {
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/partner/4012697626.md
    */
-  corporateBanking(params: Types.BankListParams, options?: RequestOptions) {
+  corporateBanking(
+    params: Types.BankListParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.BankList> {
     return this.#executor.request(
       'partner.capital.capitalLhh.banks.corporateBanking',
       params,
@@ -3077,14 +3523,17 @@ export class PartnerCapitalCapitalLhhBanks {
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/partner/4012697673.md
    */
-  branches(params: Types.BankBranchListParams, options?: RequestOptions) {
+  branches(
+    params: Types.BankBranchListParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.BankBranchList> {
     return this.#executor.request('partner.capital.capitalLhh.banks.branches', params, options)
   }
 }
 export interface PartnerCapitalCapitalLhhBanksResource extends PartnerCapitalCapitalLhhBanks {}
 export class PartnerCapitalCapitalLhh {
-  readonly #executor: Executor
-  constructor(executor: Executor) {
+  readonly #executor: ClientPort
+  constructor(executor: ClientPort) {
     this.#executor = executor
   }
   #banks?: PartnerCapitalCapitalLhhBanks
@@ -3094,8 +3543,8 @@ export class PartnerCapitalCapitalLhh {
 }
 export interface PartnerCapitalCapitalLhhResource extends PartnerCapitalCapitalLhh {}
 export class PartnerCapital {
-  readonly #executor: Executor
-  constructor(executor: Executor) {
+  readonly #executor: ClientPort
+  constructor(executor: ClientPort) {
     this.#executor = executor
   }
   #capitalLhh?: PartnerCapitalCapitalLhh
@@ -3105,8 +3554,8 @@ export class PartnerCapital {
 }
 export interface PartnerCapitalResource extends PartnerCapital {}
 export class PartnerApplyment4subApplyment {
-  readonly #executor: Executor
-  constructor(executor: Executor) {
+  readonly #executor: ClientPort
+  constructor(executor: ClientPort) {
     this.#executor = executor
     this.create = this.create.bind(this)
     this.get = this.get.bind(this)
@@ -3115,7 +3564,10 @@ export class PartnerApplyment4subApplyment {
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/partner/4012719997.md
    */
-  create(params: Types.SubApplicationCreateParams, options?: RequestOptions) {
+  create(
+    params: Types.SubApplicationCreateParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.SubApplicationCreated> {
     return this.#executor.request('partner.applyment4sub.applyment.create', params, options)
   }
   /** 按申请单号查询特约商户申请状态。可显式开启瞬时故障重试。
@@ -3141,14 +3593,17 @@ export class PartnerApplyment4subApplyment {
     params: Types.SubApplicationGetParams,
     options?: RequestOptions,
   ): APIPromise<Types.SubApplication>
-  get(params: Types.SubApplicationGetParams, options?: RequestOptions) {
+  get(
+    params: Types.SubApplicationGetParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.SubApplication> {
     return this.#executor.request('partner.applyment4sub.applyment.get', params, options)
   }
 }
 export interface PartnerApplyment4subApplymentResource extends PartnerApplyment4subApplyment {}
 export class PartnerApplyment4sub {
-  readonly #executor: Executor
-  constructor(executor: Executor) {
+  readonly #executor: ClientPort
+  constructor(executor: ClientPort) {
     this.#executor = executor
   }
   #applyment?: PartnerApplyment4subApplyment
@@ -3158,8 +3613,8 @@ export class PartnerApplyment4sub {
 }
 export interface PartnerApplyment4subResource extends PartnerApplyment4sub {}
 export class PartnerApply4subSubMerchantsSettlement {
-  readonly #executor: Executor
-  constructor(executor: Executor) {
+  readonly #executor: ClientPort
+  constructor(executor: ClientPort) {
     this.#executor = executor
     this.get = this.get.bind(this)
   }
@@ -3168,14 +3623,17 @@ export class PartnerApply4subSubMerchantsSettlement {
    * @see https://pay.weixin.qq.com/doc/v3/partner/4012761113.md
    * @see https://pay.weixin.qq.com/doc/v3/partner/4012761142.md
    */
-  get(params: Types.SubSettlementGetParams, options?: RequestOptions) {
+  get(
+    params: Types.SubSettlementGetParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.SubSettlement> {
     return this.#executor.request('partner.apply4sub.subMerchants.settlement.get', params, options)
   }
 }
 export interface PartnerApply4subSubMerchantsSettlementResource extends PartnerApply4subSubMerchantsSettlement {}
 export class PartnerApply4subSubMerchantsApplication {
-  readonly #executor: Executor
-  constructor(executor: Executor) {
+  readonly #executor: ClientPort
+  constructor(executor: ClientPort) {
     this.#executor = executor
     this.get = this.get.bind(this)
   }
@@ -3184,14 +3642,17 @@ export class PartnerApply4subSubMerchantsApplication {
    * @see https://pay.weixin.qq.com/doc/v3/partner/4012761120.md
    * @see https://pay.weixin.qq.com/doc/v3/partner/4012761169.md
    */
-  get(params: Types.SubSettlementGetApplicationParams, options?: RequestOptions) {
+  get(
+    params: Types.SubSettlementGetApplicationParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.SubSettlementApplication> {
     return this.#executor.request('partner.apply4sub.subMerchants.application.get', params, options)
   }
 }
 export interface PartnerApply4subSubMerchantsApplicationResource extends PartnerApply4subSubMerchantsApplication {}
 export class PartnerApply4subSubMerchants {
-  readonly #executor: Executor
-  constructor(executor: Executor) {
+  readonly #executor: ClientPort
+  constructor(executor: ClientPort) {
     this.#executor = executor
     this.modifySettlement = this.modifySettlement.bind(this)
   }
@@ -3200,7 +3661,10 @@ export class PartnerApply4subSubMerchants {
    * @see https://pay.weixin.qq.com/doc/v3/partner/4012761102.md
    * @see https://pay.weixin.qq.com/doc/v3/partner/4012761138.md
    */
-  modifySettlement(params: Types.SubSettlementModifyParams, options?: RequestOptions) {
+  modifySettlement(
+    params: Types.SubSettlementModifyParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.SubSettlementModifyResponse> {
     return this.#executor.request(
       'partner.apply4sub.subMerchants.modifySettlement',
       params,
@@ -3218,8 +3682,8 @@ export class PartnerApply4subSubMerchants {
 }
 export interface PartnerApply4subSubMerchantsResource extends PartnerApply4subSubMerchants {}
 export class PartnerApply4sub {
-  readonly #executor: Executor
-  constructor(executor: Executor) {
+  readonly #executor: ClientPort
+  constructor(executor: ClientPort) {
     this.#executor = executor
   }
   #subMerchants?: PartnerApply4subSubMerchants
@@ -3229,8 +3693,8 @@ export class PartnerApply4sub {
 }
 export interface PartnerApply4subResource extends PartnerApply4sub {}
 export class PartnerMchOperationManageMerchantLimitations {
-  readonly #executor: Executor
-  constructor(executor: Executor) {
+  readonly #executor: ClientPort
+  constructor(executor: ClientPort) {
     this.#executor = executor
     this.get = this.get.bind(this)
   }
@@ -3238,7 +3702,10 @@ export class PartnerMchOperationManageMerchantLimitations {
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/partner/4012803072.md
    */
-  get(params: Types.SubMerchantLimitationsParams, options?: RequestOptions) {
+  get(
+    params: Types.SubMerchantLimitationsParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.SubMerchantLimitations> {
     return this.#executor.request(
       'partner.mchOperationManage.merchantLimitations.get',
       params,
@@ -3248,8 +3715,8 @@ export class PartnerMchOperationManageMerchantLimitations {
 }
 export interface PartnerMchOperationManageMerchantLimitationsResource extends PartnerMchOperationManageMerchantLimitations {}
 export class PartnerMchOperationManage {
-  readonly #executor: Executor
-  constructor(executor: Executor) {
+  readonly #executor: ClientPort
+  constructor(executor: ClientPort) {
     this.#executor = executor
   }
   #merchantLimitations?: PartnerMchOperationManageMerchantLimitations
@@ -3261,8 +3728,8 @@ export class PartnerMchOperationManage {
 }
 export interface PartnerMchOperationManageResource extends PartnerMchOperationManage {}
 export class PartnerMerchantServiceComplaintsV2 {
-  readonly #executor: Executor
-  constructor(executor: Executor) {
+  readonly #executor: ClientPort
+  constructor(executor: ClientPort) {
     this.#executor = executor
     this.list = this.list.bind(this)
     this.get = this.get.bind(this)
@@ -3276,21 +3743,30 @@ export class PartnerMerchantServiceComplaintsV2 {
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/partner/4012691285.md
    */
-  list(params: Types.ComplaintListParams, options?: RequestOptions) {
+  list(
+    params: Types.ComplaintListParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.PartnerComplaintList> {
     return this.#executor.request('partner.merchantService.complaintsV2.list', params, options)
   }
   /** 查询投诉单详情。普通服务商、银行、支付机构、渠道商、清算机构，可显式开启瞬时故障重试。
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/partner/4012691648.md
    */
-  get(params: Types.ComplaintGetParams, options?: RequestOptions) {
+  get(
+    params: Types.ComplaintGetParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.PartnerComplaint> {
     return this.#executor.request('partner.merchantService.complaintsV2.get', params, options)
   }
   /** 查询投诉单协商历史。普通服务商、银行、支付机构、渠道商、清算机构，可显式开启瞬时故障重试。
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/partner/4012691802.md
    */
-  negotiationHistorys(params: Types.ComplaintHistoryParams, options?: RequestOptions) {
+  negotiationHistorys(
+    params: Types.ComplaintHistoryParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.ComplaintHistory> {
     return this.#executor.request(
       'partner.merchantService.complaintsV2.negotiationHistorys',
       params,
@@ -3301,14 +3777,14 @@ export class PartnerMerchantServiceComplaintsV2 {
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/partner/4012467213.md
    */
-  response(params: Types.ComplaintRespondParams, options?: RequestOptions) {
+  response(params: Types.ComplaintRespondParams, options?: RequestOptions): APIPromise<void> {
     return this.#executor.request('partner.merchantService.complaintsV2.response', params, options)
   }
   /** 反馈投诉处理完成。普通服务商、银行、支付机构、渠道商、清算机构，不自动重试。
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/partner/4012467217.md
    */
-  complete(params: Types.ComplaintCompleteParams, options?: RequestOptions) {
+  complete(params: Types.ComplaintCompleteParams, options?: RequestOptions): APIPromise<void> {
     return this.#executor.request('partner.merchantService.complaintsV2.complete', params, options)
   }
   /** 更新退款审批结果。普通服务商、银行、支付机构、渠道商、清算机构，不自动重试。
@@ -3318,7 +3794,7 @@ export class PartnerMerchantServiceComplaintsV2 {
   updateRefundProgress(
     params: Types.ComplaintUpdateRefundProgressParams,
     options?: RequestOptions,
-  ) {
+  ): APIPromise<void> {
     return this.#executor.request(
       'partner.merchantService.complaintsV2.updateRefundProgress',
       params,
@@ -3332,7 +3808,7 @@ export class PartnerMerchantServiceComplaintsV2 {
   responseImmediateService(
     params: Types.ComplaintRespondImmediateParams,
     options?: RequestOptions,
-  ) {
+  ): APIPromise<Types.ComplaintImmediateResponse> {
     return this.#executor.request(
       'partner.merchantService.complaintsV2.responseImmediateService',
       params,
@@ -3342,8 +3818,8 @@ export class PartnerMerchantServiceComplaintsV2 {
 }
 export interface PartnerMerchantServiceComplaintsV2Resource extends PartnerMerchantServiceComplaintsV2 {}
 export class PartnerMerchantServiceComplaintNotifications {
-  readonly #executor: Executor
-  constructor(executor: Executor) {
+  readonly #executor: ClientPort
+  constructor(executor: ClientPort) {
     this.#executor = executor
     this.create = this.create.bind(this)
     this.get = this.get.bind(this)
@@ -3354,7 +3830,10 @@ export class PartnerMerchantServiceComplaintNotifications {
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/partner/4012458106.md
    */
-  create(params: Types.ComplaintNotificationAddressParams, options?: RequestOptions) {
+  create(
+    params: Types.ComplaintNotificationAddressParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.ComplaintNotificationAddress> {
     return this.#executor.request(
       'partner.merchantService.complaintNotifications.create',
       params,
@@ -3365,7 +3844,10 @@ export class PartnerMerchantServiceComplaintNotifications {
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/partner/4012459065.md
    */
-  get(params: Types.ComplaintNotificationEmptyParams, options?: RequestOptions) {
+  get(
+    params: Types.ComplaintNotificationEmptyParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.ComplaintNotificationAddress> {
     return this.#executor.request(
       'partner.merchantService.complaintNotifications.get',
       params,
@@ -3376,7 +3858,10 @@ export class PartnerMerchantServiceComplaintNotifications {
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/partner/4012459287.md
    */
-  update(params: Types.ComplaintNotificationAddressParams, options?: RequestOptions) {
+  update(
+    params: Types.ComplaintNotificationAddressParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.ComplaintNotificationAddress> {
     return this.#executor.request(
       'partner.merchantService.complaintNotifications.update',
       params,
@@ -3387,7 +3872,10 @@ export class PartnerMerchantServiceComplaintNotifications {
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/partner/4012460474.md
    */
-  delete(params: Types.ComplaintNotificationEmptyParams, options?: RequestOptions) {
+  delete(
+    params: Types.ComplaintNotificationEmptyParams,
+    options?: RequestOptions,
+  ): APIPromise<void> {
     return this.#executor.request(
       'partner.merchantService.complaintNotifications.delete',
       params,
@@ -3397,8 +3885,8 @@ export class PartnerMerchantServiceComplaintNotifications {
 }
 export interface PartnerMerchantServiceComplaintNotificationsResource extends PartnerMerchantServiceComplaintNotifications {}
 export class PartnerMerchantServiceImages {
-  readonly #executor: Executor
-  constructor(executor: Executor) {
+  readonly #executor: ClientPort
+  constructor(executor: ClientPort) {
     this.#executor = executor
     this.upload = this.upload.bind(this)
     this.download = this.download.bind(this)
@@ -3407,7 +3895,10 @@ export class PartnerMerchantServiceImages {
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/partner/4012467222.md
    */
-  upload(params: Types.ComplaintImageUploadParams, options?: RequestOptions) {
+  upload(
+    params: Types.ComplaintImageUploadParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.ComplaintImageUploaded> {
     return this.#executor.request('partner.merchantService.images.upload', params, options)
   }
   /** 下载投诉图片凭证。普通服务商、银行、支付机构、渠道商、清算机构，可显式开启瞬时故障重试。
@@ -3415,14 +3906,17 @@ export class PartnerMerchantServiceImages {
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/partner/4012467223.md
    */
-  download(params: Types.ComplaintImageDownloadParams, options?: RequestOptions) {
+  download(
+    params: Types.ComplaintImageDownloadParams,
+    options?: RequestOptions,
+  ): APIPromise<Buffer> {
     return this.#executor.request('partner.merchantService.images.download', params, options)
   }
 }
 export interface PartnerMerchantServiceImagesResource extends PartnerMerchantServiceImages {}
 export class PartnerMerchantService {
-  readonly #executor: Executor
-  constructor(executor: Executor) {
+  readonly #executor: ClientPort
+  constructor(executor: ClientPort) {
     this.#executor = executor
   }
   #complaintsV2?: PartnerMerchantServiceComplaintsV2
@@ -3442,8 +3936,8 @@ export class PartnerMerchantService {
 }
 export interface PartnerMerchantServiceResource extends PartnerMerchantService {}
 export class PartnerEcommerceApplyments {
-  readonly #executor: Executor
-  constructor(executor: Executor) {
+  readonly #executor: ClientPort
+  constructor(executor: ClientPort) {
     this.#executor = executor
     this.create = this.create.bind(this)
     this.get = this.get.bind(this)
@@ -3453,7 +3947,10 @@ export class PartnerEcommerceApplyments {
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/partner/4012713017.md
    */
-  create(params: Types.EcommerceApplicationCreateParams, options?: RequestOptions) {
+  create(
+    params: Types.EcommerceApplicationCreateParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.EcommerceApplicationCreated> {
     return this.#executor.request('partner.ecommerce.applyments.create', params, options)
   }
   /** 按业务申请编号查询二级商户申请状态。可显式开启瞬时故障重试。
@@ -3479,7 +3976,10 @@ export class PartnerEcommerceApplyments {
     params: Types.EcommerceApplicationGetParams,
     options?: RequestOptions,
   ): APIPromise<Types.EcommerceApplication>
-  get(params: Types.EcommerceApplicationGetParams, options?: RequestOptions) {
+  get(
+    params: Types.EcommerceApplicationGetParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.EcommerceApplication> {
     return this.#executor.request('partner.ecommerce.applyments.get', params, options)
   }
   /** 按业务申请编号撤销二级商户进件申请。不自动重试。
@@ -3505,14 +4005,17 @@ export class PartnerEcommerceApplyments {
     params: Types.EcommerceApplicationRevokeParams,
     options?: RequestOptions,
   ): APIPromise<Types.EcommerceApplicationRevoked>
-  revoke(params: Types.EcommerceApplicationRevokeParams, options?: RequestOptions) {
+  revoke(
+    params: Types.EcommerceApplicationRevokeParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.EcommerceApplicationRevoked> {
     return this.#executor.request('partner.ecommerce.applyments.revoke', params, options)
   }
 }
 export interface PartnerEcommerceApplymentsResource extends PartnerEcommerceApplyments {}
 export class PartnerEcommerceAccountApplyCancelWithdraw {
-  readonly #executor: Executor
-  constructor(executor: Executor) {
+  readonly #executor: ClientPort
+  constructor(executor: ClientPort) {
     this.#executor = executor
     this.validateCancel = this.validateCancel.bind(this)
     this.create = this.create.bind(this)
@@ -3522,7 +4025,10 @@ export class PartnerEcommerceAccountApplyCancelWithdraw {
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/partner/4016420099.md
    */
-  validateCancel(params: Types.EcommerceCancellationValidateParams, options?: RequestOptions) {
+  validateCancel(
+    params: Types.EcommerceCancellationValidateParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.EcommerceCancellationEligibility> {
     return this.#executor.request(
       'partner.ecommerce.account.applyCancelWithdraw.validateCancel',
       params,
@@ -3533,7 +4039,10 @@ export class PartnerEcommerceAccountApplyCancelWithdraw {
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/partner/4013892756.md
    */
-  create(params: Types.EcommerceCancellationCreateParams, options?: RequestOptions) {
+  create(
+    params: Types.EcommerceCancellationCreateParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.EcommerceCancellationCreated> {
     return this.#executor.request(
       'partner.ecommerce.account.applyCancelWithdraw.create',
       params,
@@ -3563,7 +4072,10 @@ export class PartnerEcommerceAccountApplyCancelWithdraw {
     params: Types.EcommerceCancellationGetParams,
     options?: RequestOptions,
   ): APIPromise<Types.EcommerceCancellation>
-  get(params: Types.EcommerceCancellationGetParams, options?: RequestOptions) {
+  get(
+    params: Types.EcommerceCancellationGetParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.EcommerceCancellation> {
     return this.#executor.request(
       'partner.ecommerce.account.applyCancelWithdraw.get',
       params,
@@ -3573,19 +4085,22 @@ export class PartnerEcommerceAccountApplyCancelWithdraw {
 }
 export interface PartnerEcommerceAccountApplyCancelWithdrawResource extends PartnerEcommerceAccountApplyCancelWithdraw {}
 export class PartnerEcommerceAccountCancelApplications {
-  readonly #executor: Executor
-  constructor(executor: Executor) {
+  readonly #executor: ClientPort
+  constructor(executor: ClientPort) {
     this.#executor = executor
     this.create = this.create.bind(this)
     this.get = this.get.bind(this)
     this.media = this.media.bind(this)
   }
   /** 旧流程提交二级商户注销申请，新增接入优先使用一体化注销提现。平台商户，不自动重试。
-   * @deprecated 注销旧流程将逐步下线。新接入优先使用 ecommerce.account.applyCancelWithdraw。
+   * @deprecated 注销旧流程将逐步下线。新接入优先使用 pay/ecommerce 的 PartnerCancellationAPI 或路径 ecommerce.account.applyCancelWithdraw。
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/partner/4012476217.md
    */
-  create(params: Types.LegacyCancellationCreateParams, options?: RequestOptions) {
+  create(
+    params: Types.LegacyCancellationCreateParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.LegacyCancellationApplication> {
     return this.#executor.request(
       'partner.ecommerce.account.cancelApplications.create',
       params,
@@ -3593,11 +4108,14 @@ export class PartnerEcommerceAccountCancelApplications {
     )
   }
   /** 按原商户注销申请单号查旧流程进度，仅普通服务商。普通服务商，可显式开启瞬时故障重试。
-   * @deprecated 注销旧流程将逐步下线。新接入优先使用 ecommerce.account.applyCancelWithdraw。
+   * @deprecated 注销旧流程将逐步下线。新接入优先使用 pay/ecommerce 的 PartnerCancellationAPI 或路径 ecommerce.account.applyCancelWithdraw。
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/partner/4012476223.md
    */
-  get(params: Types.LegacyCancellationGetParams, options?: RequestOptions) {
+  get(
+    params: Types.LegacyCancellationGetParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.LegacyCancellationApplication> {
     return this.#executor.request(
       'partner.ecommerce.account.cancelApplications.get',
       params,
@@ -3605,11 +4123,14 @@ export class PartnerEcommerceAccountCancelApplications {
     )
   }
   /** 上传旧版注销申请书图片，签名仅覆盖 file_name 和 file_digest。普通服务商、平台商户，不自动重试。
-   * @deprecated 注销旧流程将逐步下线。新接入优先使用 ecommerce.account.applyCancelWithdraw。
+   * @deprecated 注销旧流程将逐步下线。新接入优先使用 pay/ecommerce 的 PartnerCancellationAPI 或路径 ecommerce.account.applyCancelWithdraw。
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/partner/4012691710.md
    */
-  media(params: Types.LegacyCancellationUploadParams, options?: RequestOptions) {
+  media(
+    params: Types.LegacyCancellationUploadParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.LegacyCancellationImage> {
     return this.#executor.request(
       'partner.ecommerce.account.cancelApplications.media',
       params,
@@ -3619,8 +4140,8 @@ export class PartnerEcommerceAccountCancelApplications {
 }
 export interface PartnerEcommerceAccountCancelApplicationsResource extends PartnerEcommerceAccountCancelApplications {}
 export class PartnerEcommerceAccount {
-  readonly #executor: Executor
-  constructor(executor: Executor) {
+  readonly #executor: ClientPort
+  constructor(executor: ClientPort) {
     this.#executor = executor
   }
   #applyCancelWithdraw?: PartnerEcommerceAccountApplyCancelWithdraw
@@ -3638,8 +4159,8 @@ export class PartnerEcommerceAccount {
 }
 export interface PartnerEcommerceAccountResource extends PartnerEcommerceAccount {}
 export class PartnerEcommerceProfitSharingOrders {
-  readonly #executor: Executor
-  constructor(executor: Executor) {
+  readonly #executor: ClientPort
+  constructor(executor: ClientPort) {
     this.#executor = executor
     this.create = this.create.bind(this)
     this.get = this.get.bind(this)
@@ -3649,28 +4170,37 @@ export class PartnerEcommerceProfitSharingOrders {
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/partner/4012691594.md
    */
-  create(params: Types.EcommerceSharingCreateParams, options?: RequestOptions) {
+  create(
+    params: Types.EcommerceSharingCreateParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.EcommerceSharingCreated> {
     return this.#executor.request('partner.ecommerce.profitSharing.orders.create', params, options)
   }
   /** 查询电商分账或解冻结果，逐笔核对接收方。平台商户，可显式开启瞬时故障重试。
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/partner/4012477734.md
    */
-  get(params: Types.EcommerceSharingGetParams, options?: RequestOptions) {
+  get(
+    params: Types.EcommerceSharingGetParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.EcommerceSharingOrder> {
     return this.#executor.request('partner.ecommerce.profitSharing.orders.get', params, options)
   }
   /** 查询电商订单剩余待分金额。平台商户，可显式开启瞬时故障重试。
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/partner/4012477751.md
    */
-  amounts(params: Types.EcommerceSharingRemainingParams, options?: RequestOptions) {
+  amounts(
+    params: Types.EcommerceSharingRemainingParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.EcommerceSharingRemaining> {
     return this.#executor.request('partner.ecommerce.profitSharing.orders.amounts', params, options)
   }
 }
 export interface PartnerEcommerceProfitSharingOrdersResource extends PartnerEcommerceProfitSharingOrders {}
 export class PartnerEcommerceProfitSharingReturnOrders {
-  readonly #executor: Executor
-  constructor(executor: Executor) {
+  readonly #executor: ClientPort
+  constructor(executor: ClientPort) {
     this.#executor = executor
     this.create = this.create.bind(this)
     this.get = this.get.bind(this)
@@ -3679,7 +4209,10 @@ export class PartnerEcommerceProfitSharingReturnOrders {
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/partner/4012477737.md
    */
-  create(params: Types.EcommerceSharingReturnCreateParams, options?: RequestOptions) {
+  create(
+    params: Types.EcommerceSharingReturnCreateParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.EcommerceSharingReturn> {
     return this.#executor.request(
       'partner.ecommerce.profitSharing.returnOrders.create',
       params,
@@ -3690,7 +4223,10 @@ export class PartnerEcommerceProfitSharingReturnOrders {
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/partner/4012477740.md
    */
-  get(params: Types.EcommerceSharingReturnGetParams, options?: RequestOptions) {
+  get(
+    params: Types.EcommerceSharingReturnGetParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.EcommerceSharingReturn> {
     return this.#executor.request(
       'partner.ecommerce.profitSharing.returnOrders.get',
       params,
@@ -3700,8 +4236,8 @@ export class PartnerEcommerceProfitSharingReturnOrders {
 }
 export interface PartnerEcommerceProfitSharingReturnOrdersResource extends PartnerEcommerceProfitSharingReturnOrders {}
 export class PartnerEcommerceProfitSharingReceivers {
-  readonly #executor: Executor
-  constructor(executor: Executor) {
+  readonly #executor: ClientPort
+  constructor(executor: ClientPort) {
     this.#executor = executor
     this.add = this.add.bind(this)
     this.delete = this.delete.bind(this)
@@ -3710,14 +4246,20 @@ export class PartnerEcommerceProfitSharingReceivers {
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/partner/4012477758.md
    */
-  add(params: Types.EcommerceSharingReceiverAddParams, options?: RequestOptions) {
+  add(
+    params: Types.EcommerceSharingReceiverAddParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.EcommerceSharingReceiver> {
     return this.#executor.request('partner.ecommerce.profitSharing.receivers.add', params, options)
   }
   /** 从平台共享列表删除电商分账接收方。平台商户，不自动重试。
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/partner/4012477759.md
    */
-  delete(params: Types.EcommerceSharingReceiverDeleteParams, options?: RequestOptions) {
+  delete(
+    params: Types.EcommerceSharingReceiverDeleteParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.EcommerceSharingReceiver> {
     return this.#executor.request(
       'partner.ecommerce.profitSharing.receivers.delete',
       params,
@@ -3727,8 +4269,8 @@ export class PartnerEcommerceProfitSharingReceivers {
 }
 export interface PartnerEcommerceProfitSharingReceiversResource extends PartnerEcommerceProfitSharingReceivers {}
 export class PartnerEcommerceProfitSharing {
-  readonly #executor: Executor
-  constructor(executor: Executor) {
+  readonly #executor: ClientPort
+  constructor(executor: ClientPort) {
     this.#executor = executor
     this.finishOrder = this.finishOrder.bind(this)
   }
@@ -3744,7 +4286,10 @@ export class PartnerEcommerceProfitSharing {
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/partner/4012477745.md
    */
-  finishOrder(params: Types.EcommerceSharingUnfreezeParams, options?: RequestOptions) {
+  finishOrder(
+    params: Types.EcommerceSharingUnfreezeParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.EcommerceSharingUnfrozen> {
     return this.#executor.request('partner.ecommerce.profitSharing.finishOrder', params, options)
   }
   #receivers?: PartnerEcommerceProfitSharingReceivers
@@ -3754,8 +4299,8 @@ export class PartnerEcommerceProfitSharing {
 }
 export interface PartnerEcommerceProfitSharingResource extends PartnerEcommerceProfitSharing {}
 export class PartnerEcommerceSubsidies {
-  readonly #executor: Executor
-  constructor(executor: Executor) {
+  readonly #executor: ClientPort
+  constructor(executor: ClientPort) {
     this.#executor = executor
     this.create = this.create.bind(this)
     this.return = this.return.bind(this)
@@ -3765,28 +4310,37 @@ export class PartnerEcommerceSubsidies {
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/partner/4012477631.md
    */
-  create(params: Types.EcommerceSubsidyCreateParams, options?: RequestOptions) {
+  create(
+    params: Types.EcommerceSubsidyCreateParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.EcommerceSubsidy> {
     return this.#executor.request('partner.ecommerce.subsidies.create', params, options)
   }
   /** 按原补差单请求补差回退。普通服务商，不自动重试。
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/partner/4012477636.md
    */
-  return(params: Types.EcommerceSubsidyReturnParams, options?: RequestOptions) {
+  return(
+    params: Types.EcommerceSubsidyReturnParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.EcommerceSubsidyReturn> {
     return this.#executor.request('partner.ecommerce.subsidies.return', params, options)
   }
   /** 订单发生退款且不再需要补差时取消补差。普通服务商，不自动重试。
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/partner/4012477639.md
    */
-  cancel(params: Types.EcommerceSubsidyCancelParams, options?: RequestOptions) {
+  cancel(
+    params: Types.EcommerceSubsidyCancelParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.EcommerceSubsidyCanceled> {
     return this.#executor.request('partner.ecommerce.subsidies.cancel', params, options)
   }
 }
 export interface PartnerEcommerceSubsidiesResource extends PartnerEcommerceSubsidies {}
 export class PartnerEcommerceRefundsReturnAdvance {
-  readonly #executor: Executor
-  constructor(executor: Executor) {
+  readonly #executor: ClientPort
+  constructor(executor: ClientPort) {
     this.#executor = executor
     this.get = this.get.bind(this)
     this.create = this.create.bind(this)
@@ -3795,21 +4349,27 @@ export class PartnerEcommerceRefundsReturnAdvance {
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/partner/4012476916.md
    */
-  get(params: Types.EcommerceRefundAdvanceParams, options?: RequestOptions) {
+  get(
+    params: Types.EcommerceRefundAdvanceParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.EcommerceRefundAdvanceReturn> {
     return this.#executor.request('partner.ecommerce.refunds.returnAdvance.get', params, options)
   }
   /** 从二级商户回补已垫付的退款至平台账户。平台商户，不自动重试。
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/partner/4012476927.md
    */
-  create(params: Types.EcommerceRefundAdvanceParams, options?: RequestOptions) {
+  create(
+    params: Types.EcommerceRefundAdvanceParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.EcommerceRefundAdvanceReturn> {
     return this.#executor.request('partner.ecommerce.refunds.returnAdvance.create', params, options)
   }
 }
 export interface PartnerEcommerceRefundsReturnAdvanceResource extends PartnerEcommerceRefundsReturnAdvance {}
 export class PartnerEcommerceRefunds {
-  readonly #executor: Executor
-  constructor(executor: Executor) {
+  readonly #executor: ClientPort
+  constructor(executor: ClientPort) {
     this.#executor = executor
     this.apply = this.apply.bind(this)
     this.get = this.get.bind(this)
@@ -3819,7 +4379,10 @@ export class PartnerEcommerceRefunds {
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/partner/4012476892.md
    */
-  apply(params: Types.EcommerceRefundCreateParams, options?: RequestOptions) {
+  apply(
+    params: Types.EcommerceRefundCreateParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.EcommerceRefundCreated> {
     return this.#executor.request('partner.ecommerce.refunds.apply', params, options)
   }
   /** 按微信支付退款单号查询电商退款。可显式开启瞬时故障重试。
@@ -3845,7 +4408,10 @@ export class PartnerEcommerceRefunds {
     params: Types.EcommerceRefundGetParams,
     options?: RequestOptions,
   ): APIPromise<Types.EcommerceRefund>
-  get(params: Types.EcommerceRefundGetParams, options?: RequestOptions) {
+  get(
+    params: Types.EcommerceRefundGetParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.EcommerceRefund> {
     return this.#executor.request('partner.ecommerce.refunds.get', params, options)
   }
   #returnAdvance?: PartnerEcommerceRefundsReturnAdvance
@@ -3856,14 +4422,17 @@ export class PartnerEcommerceRefunds {
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/partner/4015181616.md
    */
-  applyAbnormalRefund(params: Types.EcommerceRefundAbnormalParams, options?: RequestOptions) {
+  applyAbnormalRefund(
+    params: Types.EcommerceRefundAbnormalParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.EcommerceRefund> {
     return this.#executor.request('partner.ecommerce.refunds.applyAbnormalRefund', params, options)
   }
 }
 export interface PartnerEcommerceRefundsResource extends PartnerEcommerceRefunds {}
 export class PartnerEcommerceFundBalance {
-  readonly #executor: Executor
-  constructor(executor: Executor) {
+  readonly #executor: ClientPort
+  constructor(executor: ClientPort) {
     this.#executor = executor
     this.get = this.get.bind(this)
   }
@@ -3871,14 +4440,17 @@ export class PartnerEcommerceFundBalance {
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/partner/4012476690.md
    */
-  get(params: Types.EcommerceBalanceSubMerchantGetParams, options?: RequestOptions) {
+  get(
+    params: Types.EcommerceBalanceSubMerchantGetParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.EcommerceSubMerchantBalance> {
     return this.#executor.request('partner.ecommerce.fund.balance.get', params, options)
   }
 }
 export interface PartnerEcommerceFundBalanceResource extends PartnerEcommerceFundBalance {}
 export class PartnerEcommerceFundWithdraw {
-  readonly #executor: Executor
-  constructor(executor: Executor) {
+  readonly #executor: ClientPort
+  constructor(executor: ClientPort) {
     this.#executor = executor
     this.create = this.create.bind(this)
     this.get = this.get.bind(this)
@@ -3887,7 +4459,10 @@ export class PartnerEcommerceFundWithdraw {
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/partner/4012476652.md
    */
-  create(params: Types.EcommerceWithdrawalSubMerchantCreateParams, options?: RequestOptions) {
+  create(
+    params: Types.EcommerceWithdrawalSubMerchantCreateParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.EcommerceWithdrawalSubMerchantCreated> {
     return this.#executor.request('partner.ecommerce.fund.withdraw.create', params, options)
   }
   /** 按商户单号查询二级商户预约提现状态。可显式开启瞬时故障重试。
@@ -3913,14 +4488,17 @@ export class PartnerEcommerceFundWithdraw {
     params: Types.EcommerceWithdrawalSubMerchantGetParams,
     options?: RequestOptions,
   ): APIPromise<Types.EcommerceWithdrawalSubMerchantDetail>
-  get(params: Types.EcommerceWithdrawalSubMerchantGetParams, options?: RequestOptions) {
+  get(
+    params: Types.EcommerceWithdrawalSubMerchantGetParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.EcommerceWithdrawalSubMerchantDetail> {
     return this.#executor.request('partner.ecommerce.fund.withdraw.get', params, options)
   }
 }
 export interface PartnerEcommerceFundWithdrawResource extends PartnerEcommerceFundWithdraw {}
 export class PartnerEcommerceFund {
-  readonly #executor: Executor
-  constructor(executor: Executor) {
+  readonly #executor: ClientPort
+  constructor(executor: ClientPort) {
     this.#executor = executor
     this.endDayBalance = this.endDayBalance.bind(this)
   }
@@ -3932,7 +4510,10 @@ export class PartnerEcommerceFund {
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/partner/4012476693.md
    */
-  endDayBalance(params: Types.EcommerceBalanceSubMerchantDayEndParams, options?: RequestOptions) {
+  endDayBalance(
+    params: Types.EcommerceBalanceSubMerchantDayEndParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.EcommerceSubMerchantDayEndBalance> {
     return this.#executor.request('partner.ecommerce.fund.endDayBalance', params, options)
   }
   #withdraw?: PartnerEcommerceFundWithdraw
@@ -3942,8 +4523,8 @@ export class PartnerEcommerceFund {
 }
 export interface PartnerEcommerceFundResource extends PartnerEcommerceFund {}
 export class PartnerEcommerceBill {
-  readonly #executor: Executor
-  constructor(executor: Executor) {
+  readonly #executor: ClientPort
+  constructor(executor: ClientPort) {
     this.#executor = executor
     this.fundFlowBill = this.fundFlowBill.bind(this)
     this.download = this.download.bind(this)
@@ -3953,17 +4534,21 @@ export class PartnerEcommerceBill {
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/partner/4012760697.md
    */
-  fundFlowBill(params: Types.EcommerceFundFlowBillParams, options?: RequestOptions) {
+  fundFlowBill(
+    params: Types.EcommerceFundFlowBillParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.SubMerchantBill> {
     return this.#executor.request('partner.ecommerce.bill.fundFlowBill', params, options)
   }
-  /** 下载同一客户端申请的账单，按序解密、解压并校验摘要后返回原文。 */
+
+  /** 下载同一客户端申请的平台账单，按序解密、解压并校验摘要。返回文件原文。 */
   download(
     bill: Types.Bill | Types.SubMerchantBill,
     options?: BillDownloadOptions,
   ): APIPromise<Buffer> {
     return this.#executor.billDownloader.download(bill, options, 'ecommerceBill')
   }
-  /** 流式下载到本地，全部校验通过后创建目标文件并返回字节数。已有文件不会被覆盖。 */
+  /** 下载同一客户端申请的平台账单，按序解密、解压并校验摘要。流式校验通过后创建新文件并返回字节数，不覆盖已有文件。 */
   downloadToFile(
     bill: Types.Bill | Types.SubMerchantBill,
     path: string,
@@ -3974,8 +4559,8 @@ export class PartnerEcommerceBill {
 }
 export interface PartnerEcommerceBillResource extends PartnerEcommerceBill {}
 export class PartnerEcommerce {
-  readonly #executor: Executor
-  constructor(executor: Executor) {
+  readonly #executor: ClientPort
+  constructor(executor: ClientPort) {
     this.#executor = executor
     this.subjectSubMerchants = this.subjectSubMerchants.bind(this)
   }
@@ -3991,7 +4576,10 @@ export class PartnerEcommerce {
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/partner/4033742105.md
    */
-  subjectSubMerchants(params: Types.EcommerceSubjectListParams, options?: RequestOptions) {
+  subjectSubMerchants(
+    params: Types.EcommerceSubjectListParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.EcommerceSubjectList> {
     return this.#executor.request('partner.ecommerce.subjectSubMerchants', params, options)
   }
   #profitSharing?: PartnerEcommerceProfitSharing
@@ -4017,8 +4605,8 @@ export class PartnerEcommerce {
 }
 export interface PartnerEcommerceResource extends PartnerEcommerce {}
 export class PartnerMchAlterApplyMchSubjectAlterApplyment {
-  readonly #executor: Executor
-  constructor(executor: Executor) {
+  readonly #executor: ClientPort
+  constructor(executor: ClientPort) {
     this.#executor = executor
     this.create = this.create.bind(this)
     this.revoke = this.revoke.bind(this)
@@ -4028,7 +4616,10 @@ export class PartnerMchAlterApplyMchSubjectAlterApplyment {
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/partner/4014090649.md
    */
-  create(params: Types.EcommerceSubjectChangeCreateParams, options?: RequestOptions) {
+  create(
+    params: Types.EcommerceSubjectChangeCreateParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.EcommerceSubjectChangeCreated> {
     return this.#executor.request(
       'partner.mchAlterApply.mchSubjectAlterApplyment.create',
       params,
@@ -4039,7 +4630,10 @@ export class PartnerMchAlterApplyMchSubjectAlterApplyment {
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/partner/4014090672.md
    */
-  revoke(params: Types.EcommerceSubjectChangeRevokeParams, options?: RequestOptions) {
+  revoke(
+    params: Types.EcommerceSubjectChangeRevokeParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.EcommerceSubjectChangeRevoked> {
     return this.#executor.request(
       'partner.mchAlterApply.mchSubjectAlterApplyment.revoke',
       params,
@@ -4069,7 +4663,10 @@ export class PartnerMchAlterApplyMchSubjectAlterApplyment {
     params: Types.EcommerceSubjectChangeGetParams,
     options?: RequestOptions,
   ): APIPromise<Types.EcommerceSubjectChange>
-  get(params: Types.EcommerceSubjectChangeGetParams, options?: RequestOptions) {
+  get(
+    params: Types.EcommerceSubjectChangeGetParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.EcommerceSubjectChange> {
     return this.#executor.request(
       'partner.mchAlterApply.mchSubjectAlterApplyment.get',
       params,
@@ -4079,8 +4676,8 @@ export class PartnerMchAlterApplyMchSubjectAlterApplyment {
 }
 export interface PartnerMchAlterApplyMchSubjectAlterApplymentResource extends PartnerMchAlterApplyMchSubjectAlterApplyment {}
 export class PartnerMchAlterApply {
-  readonly #executor: Executor
-  constructor(executor: Executor) {
+  readonly #executor: ClientPort
+  constructor(executor: ClientPort) {
     this.#executor = executor
   }
   #mchSubjectAlterApplyment?: PartnerMchAlterApplyMchSubjectAlterApplyment
@@ -4092,8 +4689,8 @@ export class PartnerMchAlterApply {
 }
 export interface PartnerMchAlterApplyResource extends PartnerMchAlterApply {}
 export class PartnerPlatSolutionEcommerceWithdrawDayEndBalanceWithdraw {
-  readonly #executor: Executor
-  constructor(executor: Executor) {
+  readonly #executor: ClientPort
+  constructor(executor: ClientPort) {
     this.#executor = executor
     this.create = this.create.bind(this)
     this.get = this.get.bind(this)
@@ -4102,7 +4699,10 @@ export class PartnerPlatSolutionEcommerceWithdrawDayEndBalanceWithdraw {
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/partner/4013328143.md
    */
-  create(params: Types.EcommerceWithdrawalDayEndCreateParams, options?: RequestOptions) {
+  create(
+    params: Types.EcommerceWithdrawalDayEndCreateParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.EcommerceWithdrawalDayEndDetail> {
     return this.#executor.request(
       'partner.platSolution.ecommerce.withdraw.dayEndBalanceWithdraw.create',
       params,
@@ -4113,7 +4713,10 @@ export class PartnerPlatSolutionEcommerceWithdrawDayEndBalanceWithdraw {
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/partner/4013328163.md
    */
-  get(params: Types.EcommerceWithdrawalDayEndGetParams, options?: RequestOptions) {
+  get(
+    params: Types.EcommerceWithdrawalDayEndGetParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.EcommerceWithdrawalDayEndDetail> {
     return this.#executor.request(
       'partner.platSolution.ecommerce.withdraw.dayEndBalanceWithdraw.get',
       params,
@@ -4123,8 +4726,8 @@ export class PartnerPlatSolutionEcommerceWithdrawDayEndBalanceWithdraw {
 }
 export interface PartnerPlatSolutionEcommerceWithdrawDayEndBalanceWithdrawResource extends PartnerPlatSolutionEcommerceWithdrawDayEndBalanceWithdraw {}
 export class PartnerPlatSolutionEcommerceWithdraw {
-  readonly #executor: Executor
-  constructor(executor: Executor) {
+  readonly #executor: ClientPort
+  constructor(executor: ClientPort) {
     this.#executor = executor
   }
   #dayEndBalanceWithdraw?: PartnerPlatSolutionEcommerceWithdrawDayEndBalanceWithdraw
@@ -4135,8 +4738,8 @@ export class PartnerPlatSolutionEcommerceWithdraw {
 }
 export interface PartnerPlatSolutionEcommerceWithdrawResource extends PartnerPlatSolutionEcommerceWithdraw {}
 export class PartnerPlatSolutionEcommerce {
-  readonly #executor: Executor
-  constructor(executor: Executor) {
+  readonly #executor: ClientPort
+  constructor(executor: ClientPort) {
     this.#executor = executor
   }
   #withdraw?: PartnerPlatSolutionEcommerceWithdraw
@@ -4146,8 +4749,8 @@ export class PartnerPlatSolutionEcommerce {
 }
 export interface PartnerPlatSolutionEcommerceResource extends PartnerPlatSolutionEcommerce {}
 export class PartnerPlatSolution {
-  readonly #executor: Executor
-  constructor(executor: Executor) {
+  readonly #executor: ClientPort
+  constructor(executor: ClientPort) {
     this.#executor = executor
   }
   #ecommerce?: PartnerPlatSolutionEcommerce
@@ -4157,8 +4760,8 @@ export class PartnerPlatSolution {
 }
 export interface PartnerPlatSolutionResource extends PartnerPlatSolution {}
 export class PartnerFundsToOverseaTransactions {
-  readonly #executor: Executor
-  constructor(executor: Executor) {
+  readonly #executor: ClientPort
+  constructor(executor: ClientPort) {
     this.#executor = executor
     this.availableAbroadAmounts = this.availableAbroadAmounts.bind(this)
   }
@@ -4166,7 +4769,10 @@ export class PartnerFundsToOverseaTransactions {
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/partner/4012476109.md
    */
-  availableAbroadAmounts(params: Types.EcommerceOverseasRemainingParams, options?: RequestOptions) {
+  availableAbroadAmounts(
+    params: Types.EcommerceOverseasRemainingParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.EcommerceOverseasRemaining> {
     return this.#executor.request(
       'partner.fundsToOversea.transactions.availableAbroadAmounts',
       params,
@@ -4176,8 +4782,8 @@ export class PartnerFundsToOverseaTransactions {
 }
 export interface PartnerFundsToOverseaTransactionsResource extends PartnerFundsToOverseaTransactions {}
 export class PartnerFundsToOverseaOrders {
-  readonly #executor: Executor
-  constructor(executor: Executor) {
+  readonly #executor: ClientPort
+  constructor(executor: ClientPort) {
     this.#executor = executor
     this.create = this.create.bind(this)
     this.get = this.get.bind(this)
@@ -4186,21 +4792,27 @@ export class PartnerFundsToOverseaOrders {
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/partner/4012476113.md
    */
-  create(params: Types.EcommerceOverseasCreateParams, options?: RequestOptions) {
+  create(
+    params: Types.EcommerceOverseasCreateParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.EcommerceOverseasOrder> {
     return this.#executor.request('partner.fundsToOversea.orders.create', params, options)
   }
   /** 按原商户出境单号、二级商户和微信支付订单号查询出境结果。平台商户，可显式开启瞬时故障重试。
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/partner/4012476127.md
    */
-  get(params: Types.EcommerceOverseasGetParams, options?: RequestOptions) {
+  get(
+    params: Types.EcommerceOverseasGetParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.EcommerceOverseasOrder> {
     return this.#executor.request('partner.fundsToOversea.orders.get', params, options)
   }
 }
 export interface PartnerFundsToOverseaOrdersResource extends PartnerFundsToOverseaOrders {}
 export class PartnerFundsToOversea {
-  readonly #executor: Executor
-  constructor(executor: Executor) {
+  readonly #executor: ClientPort
+  constructor(executor: ClientPort) {
     this.#executor = executor
     this.billDownloadUrl = this.billDownloadUrl.bind(this)
   }
@@ -4208,7 +4820,10 @@ export class PartnerFundsToOversea {
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/partner/4012476132.md
    */
-  billDownloadUrl(params: Types.EcommerceExchangeBillParams, options?: RequestOptions) {
+  billDownloadUrl(
+    params: Types.EcommerceExchangeBillParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.Bill> {
     return this.#executor.request('partner.fundsToOversea.billDownloadUrl', params, options)
   }
   #transactions?: PartnerFundsToOverseaTransactions
@@ -4222,8 +4837,8 @@ export class PartnerFundsToOversea {
 }
 export interface PartnerFundsToOverseaResource extends PartnerFundsToOversea {}
 export class PartnerMarketingFavorStocks {
-  readonly #executor: Executor
-  constructor(executor: Executor) {
+  readonly #executor: ClientPort
+  constructor(executor: ClientPort) {
     this.#executor = executor
     this.start = this.start.bind(this)
     this.pause = this.pause.bind(this)
@@ -4241,70 +4856,89 @@ export class PartnerMarketingFavorStocks {
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/partner/4012460237.md
    */
-  start(params: Types.FavorStockParams, options?: RequestOptions) {
+  start(
+    params: Types.FavorStockParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.FavorStockStarted> {
     return this.#executor.request('partner.marketing.favor.stocks.start', params, options)
   }
   /** 暂停代金券批次。普通服务商、渠道商、银行、支付机构、清算机构，不自动重试。
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/partner/4012460340.md
    */
-  pause(params: Types.FavorStockParams, options?: RequestOptions) {
+  pause(
+    params: Types.FavorStockParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.FavorStockPaused> {
     return this.#executor.request('partner.marketing.favor.stocks.pause', params, options)
   }
   /** 重启代金券批次。普通服务商、渠道商、银行、支付机构、清算机构，不自动重试。
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/partner/4012460448.md
    */
-  restart(params: Types.FavorStockParams, options?: RequestOptions) {
+  restart(
+    params: Types.FavorStockParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.FavorStockRestarted> {
     return this.#executor.request('partner.marketing.favor.stocks.restart', params, options)
   }
   /** 条件查询批次列表。普通服务商、渠道商、银行、支付机构、清算机构，可显式开启瞬时故障重试。
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/partner/4012460518.md
    */
-  list(params: Types.FavorStockListParams, options?: RequestOptions) {
+  list(
+    params: Types.FavorStockListParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.FavorStockPage> {
     return this.#executor.request('partner.marketing.favor.stocks.list', params, options)
   }
   /** 查询批次详情。普通服务商、渠道商、银行、支付机构、清算机构，可显式开启瞬时故障重试。
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/partner/4012460606.md
    */
-  get(params: Types.FavorStockParams, options?: RequestOptions) {
+  get(params: Types.FavorStockParams, options?: RequestOptions): APIPromise<Types.FavorStock> {
     return this.#executor.request('partner.marketing.favor.stocks.get', params, options)
   }
   /** 查询代金券可用商户。普通服务商、渠道商、银行、支付机构、清算机构，可显式开启瞬时故障重试。
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/partner/4012463409.md
    */
-  merchants(params: Types.FavorStockScopeParams, options?: RequestOptions) {
+  merchants(
+    params: Types.FavorStockScopeParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.FavorStockMerchants> {
     return this.#executor.request('partner.marketing.favor.stocks.merchants', params, options)
   }
   /** 查询代金券可用单品。普通服务商、渠道商、银行、支付机构、清算机构，可显式开启瞬时故障重试。
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/partner/4012463475.md
    */
-  items(params: Types.FavorStockScopeParams, options?: RequestOptions) {
+  items(
+    params: Types.FavorStockScopeParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.FavorStockItems> {
     return this.#executor.request('partner.marketing.favor.stocks.items', params, options)
   }
   /** 申请批次核销明细，下载链接 30 秒有效。普通服务商、渠道商、银行、支付机构、清算机构，可显式开启瞬时故障重试。
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/partner/4012463698.md
    */
-  useFlow(params: Types.FavorFlowParams, options?: RequestOptions) {
+  useFlow(params: Types.FavorFlowParams, options?: RequestOptions): APIPromise<Types.FavorFlow> {
     return this.#executor.request('partner.marketing.favor.stocks.useFlow', params, options)
   }
   /** 申请批次退款明细，下载链接 30 秒有效。普通服务商、渠道商、银行、支付机构、清算机构，可显式开启瞬时故障重试。
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/partner/4012463548.md
    */
-  refundFlow(params: Types.FavorFlowParams, options?: RequestOptions) {
+  refundFlow(params: Types.FavorFlowParams, options?: RequestOptions): APIPromise<Types.FavorFlow> {
     return this.#executor.request('partner.marketing.favor.stocks.refundFlow', params, options)
   }
-  /** 在 30 秒内下载本客户端申请的代金券明细，校验文件摘要后返回原文。 */
+
+  /** 在 30 秒内下载本客户端申请的代金券明细并校验文件摘要。返回文件原文。 */
   download(flow: Types.FavorFlow, options?: BillDownloadOptions): APIPromise<Buffer> {
     return this.#executor.billDownloader.downloadFlow(flow, options)
   }
-  /** 流式校验明细后创建文件，返回字节数，拒绝覆盖已有文件。 */
+  /** 在 30 秒内下载本客户端申请的代金券明细并校验文件摘要。流式校验通过后创建新文件并返回字节数，不覆盖已有文件。 */
   downloadToFile(
     flow: Types.FavorFlow,
     path: string,
@@ -4315,8 +4949,8 @@ export class PartnerMarketingFavorStocks {
 }
 export interface PartnerMarketingFavorStocksResource extends PartnerMarketingFavorStocks {}
 export class PartnerMarketingFavorUsersCoupons {
-  readonly #executor: Executor
-  constructor(executor: Executor) {
+  readonly #executor: ClientPort
+  constructor(executor: ClientPort) {
     this.#executor = executor
     this.list = this.list.bind(this)
     this.send = this.send.bind(this)
@@ -4326,28 +4960,34 @@ export class PartnerMarketingFavorUsersCoupons {
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/partner/4012494237.md
    */
-  list(params: Types.FavorCouponListParams, options?: RequestOptions) {
+  list(
+    params: Types.FavorCouponListParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.FavorCouponPage> {
     return this.#executor.request('partner.marketing.favor.users.coupons.list', params, options)
   }
   /** 发放指定批次代金券，可由授权发券方跨商户发放。普通服务商、渠道商、银行、支付机构、清算机构，不自动重试。
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/partner/4012463807.md
    */
-  send(params: Types.FavorCouponSendParams, options?: RequestOptions) {
+  send(
+    params: Types.FavorCouponSendParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.FavorCouponSent> {
     return this.#executor.request('partner.marketing.favor.users.coupons.send', params, options)
   }
   /** 查询代金券详情。普通服务商、渠道商、银行、支付机构、清算机构，可显式开启瞬时故障重试。
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/partner/4012492796.md
    */
-  get(params: Types.FavorCouponGetParams, options?: RequestOptions) {
+  get(params: Types.FavorCouponGetParams, options?: RequestOptions): APIPromise<Types.FavorCoupon> {
     return this.#executor.request('partner.marketing.favor.users.coupons.get', params, options)
   }
 }
 export interface PartnerMarketingFavorUsersCouponsResource extends PartnerMarketingFavorUsersCoupons {}
 export class PartnerMarketingFavorUsers {
-  readonly #executor: Executor
-  constructor(executor: Executor) {
+  readonly #executor: ClientPort
+  constructor(executor: ClientPort) {
     this.#executor = executor
   }
   #coupons?: PartnerMarketingFavorUsersCoupons
@@ -4357,8 +4997,8 @@ export class PartnerMarketingFavorUsers {
 }
 export interface PartnerMarketingFavorUsersResource extends PartnerMarketingFavorUsers {}
 export class PartnerMarketingFavorCallbacks {
-  readonly #executor: Executor
-  constructor(executor: Executor) {
+  readonly #executor: ClientPort
+  constructor(executor: ClientPort) {
     this.#executor = executor
     this.get = this.get.bind(this)
     this.set = this.set.bind(this)
@@ -4367,21 +5007,27 @@ export class PartnerMarketingFavorCallbacks {
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/partner/4012464155.md
    */
-  get(params: Types.FavorCallbackGetParams, options?: RequestOptions) {
+  get(
+    params: Types.FavorCallbackGetParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.FavorCallback> {
     return this.#executor.request('partner.marketing.favor.callbacks.get', params, options)
   }
   /** 设置代金券核销通知地址和回传 OpenID 的应用。普通服务商、渠道商、银行、支付机构、清算机构，不自动重试。
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/partner/4012464176.md
    */
-  set(params: Types.FavorCallbackSetParams, options?: RequestOptions) {
+  set(
+    params: Types.FavorCallbackSetParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.FavorCallbackUpdated> {
     return this.#executor.request('partner.marketing.favor.callbacks.set', params, options)
   }
 }
 export interface PartnerMarketingFavorCallbacksResource extends PartnerMarketingFavorCallbacks {}
 export class PartnerMarketingFavorMedia {
-  readonly #executor: Executor
-  constructor(executor: Executor) {
+  readonly #executor: ClientPort
+  constructor(executor: ClientPort) {
     this.#executor = executor
     this.imageUpload = this.imageUpload.bind(this)
   }
@@ -4391,14 +5037,17 @@ export class PartnerMarketingFavorMedia {
    * @see https://pay.weixin.qq.com/doc/v3/partner/4012760270.md
    * @see https://pay.weixin.qq.com/doc/v3/partner/4015900513.md
    */
-  imageUpload(params: Types.MarketingImageParams, options?: RequestOptions) {
+  imageUpload(
+    params: Types.MarketingImageParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.MarketingImage> {
     return this.#executor.request('partner.marketing.favor.media.imageUpload', params, options)
   }
 }
 export interface PartnerMarketingFavorMediaResource extends PartnerMarketingFavorMedia {}
 export class PartnerMarketingFavor {
-  readonly #executor: Executor
-  constructor(executor: Executor) {
+  readonly #executor: ClientPort
+  constructor(executor: ClientPort) {
     this.#executor = executor
     this.couponStocks = this.couponStocks.bind(this)
   }
@@ -4406,7 +5055,10 @@ export class PartnerMarketingFavor {
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/partner/4012534537.md
    */
-  couponStocks(params: Types.FavorStockCreateParams, options?: RequestOptions) {
+  couponStocks(
+    params: Types.FavorStockCreateParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.FavorStockCreated> {
     return this.#executor.request('partner.marketing.favor.couponStocks', params, options)
   }
   #stocks?: PartnerMarketingFavorStocks
@@ -4428,8 +5080,8 @@ export class PartnerMarketingFavor {
 }
 export interface PartnerMarketingFavorResource extends PartnerMarketingFavor {}
 export class PartnerMarketingPartnerships {
-  readonly #executor: Executor
-  constructor(executor: Executor) {
+  readonly #executor: ClientPort
+  constructor(executor: ClientPort) {
     this.#executor = executor
     this.build = this.build.bind(this)
     this.list = this.list.bind(this)
@@ -4438,21 +5090,27 @@ export class PartnerMarketingPartnerships {
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/partner/4012381469.md
    */
-  build(params: Types.MarketingPartnershipBuildParams, options?: RequestOptions) {
+  build(
+    params: Types.MarketingPartnershipBuildParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.MarketingPartnership> {
     return this.#executor.request('partner.marketing.partnerships.build', params, options)
   }
   /** 按批次及合作方查询营销合作关系。普通服务商、渠道商，可显式开启瞬时故障重试。
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/partner/4012381479.md
    */
-  list(params: Types.MarketingPartnershipListParams, options?: RequestOptions) {
+  list(
+    params: Types.MarketingPartnershipListParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.MarketingPartnershipPage> {
     return this.#executor.request('partner.marketing.partnerships.list', params, options)
   }
 }
 export interface PartnerMarketingPartnershipsResource extends PartnerMarketingPartnerships {}
 export class PartnerMarketingBusiFavorStocks {
-  readonly #executor: Executor
-  constructor(executor: Executor) {
+  readonly #executor: ClientPort
+  constructor(executor: ClientPort) {
     this.#executor = executor
     this.create = this.create.bind(this)
   }
@@ -4460,14 +5118,17 @@ export class PartnerMarketingBusiFavorStocks {
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/partner/4012692931.md
    */
-  create(params: Types.PartnerBusiFavorStockCreateParams, options?: RequestOptions) {
+  create(
+    params: Types.PartnerBusiFavorStockCreateParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.BusiFavorStockCreated> {
     return this.#executor.request('partner.marketing.busiFavor.stocks.create', params, options)
   }
 }
 export interface PartnerMarketingBusiFavorStocksResource extends PartnerMarketingBusiFavorStocks {}
 export class PartnerMarketingBusiFavorUsersCouponsAppids {
-  readonly #executor: Executor
-  constructor(executor: Executor) {
+  readonly #executor: ClientPort
+  constructor(executor: ClientPort) {
     this.#executor = executor
     this.get = this.get.bind(this)
   }
@@ -4475,7 +5136,10 @@ export class PartnerMarketingBusiFavorUsersCouponsAppids {
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/partner/4012693103.md
    */
-  get(params: Types.BusiFavorCouponGetParams, options?: RequestOptions) {
+  get(
+    params: Types.BusiFavorCouponGetParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.BusiFavorCoupon> {
     return this.#executor.request(
       'partner.marketing.busiFavor.users.coupons.appids.get',
       params,
@@ -4485,8 +5149,8 @@ export class PartnerMarketingBusiFavorUsersCouponsAppids {
 }
 export interface PartnerMarketingBusiFavorUsersCouponsAppidsResource extends PartnerMarketingBusiFavorUsersCouponsAppids {}
 export class PartnerMarketingBusiFavorUsersCoupons {
-  readonly #executor: Executor
-  constructor(executor: Executor) {
+  readonly #executor: ClientPort
+  constructor(executor: ClientPort) {
     this.#executor = executor
     this.list = this.list.bind(this)
   }
@@ -4494,7 +5158,10 @@ export class PartnerMarketingBusiFavorUsersCoupons {
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/partner/4012693087.md
    */
-  list(params: Types.BusiFavorCouponListParams, options?: RequestOptions) {
+  list(
+    params: Types.BusiFavorCouponListParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.BusiFavorCouponPage> {
     return this.#executor.request('partner.marketing.busiFavor.users.coupons.list', params, options)
   }
   #appids?: PartnerMarketingBusiFavorUsersCouponsAppids
@@ -4504,8 +5171,8 @@ export class PartnerMarketingBusiFavorUsersCoupons {
 }
 export interface PartnerMarketingBusiFavorUsersCouponsResource extends PartnerMarketingBusiFavorUsersCoupons {}
 export class PartnerMarketingBusiFavorUsers {
-  readonly #executor: Executor
-  constructor(executor: Executor) {
+  readonly #executor: ClientPort
+  constructor(executor: ClientPort) {
     this.#executor = executor
   }
   #coupons?: PartnerMarketingBusiFavorUsersCoupons
@@ -4515,8 +5182,8 @@ export class PartnerMarketingBusiFavorUsers {
 }
 export interface PartnerMarketingBusiFavorUsersResource extends PartnerMarketingBusiFavorUsers {}
 export class PartnerMarketingBusiFavor {
-  readonly #executor: Executor
-  constructor(executor: Executor) {
+  readonly #executor: ClientPort
+  constructor(executor: ClientPort) {
     this.#executor = executor
   }
   #stocks?: PartnerMarketingBusiFavorStocks
@@ -4530,8 +5197,8 @@ export class PartnerMarketingBusiFavor {
 }
 export interface PartnerMarketingBusiFavorResource extends PartnerMarketingBusiFavor {}
 export class PartnerMarketingMemberCardOpenCardsCodes {
-  readonly #executor: Executor
-  constructor(executor: Executor) {
+  readonly #executor: ClientPort
+  constructor(executor: ClientPort) {
     this.#executor = executor
     this.rights = this.rights.bind(this)
   }
@@ -4539,7 +5206,7 @@ export class PartnerMarketingMemberCardOpenCardsCodes {
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/partner/4012729622.md
    */
-  rights(params: Types.PartnerMemberCardRightsParams, options?: RequestOptions) {
+  rights(params: Types.PartnerMemberCardRightsParams, options?: RequestOptions): APIPromise<void> {
     return this.#executor.request(
       'partner.marketing.memberCardOpen.cards.codes.rights',
       params,
@@ -4549,8 +5216,8 @@ export class PartnerMarketingMemberCardOpenCardsCodes {
 }
 export interface PartnerMarketingMemberCardOpenCardsCodesResource extends PartnerMarketingMemberCardOpenCardsCodes {}
 export class PartnerMarketingMemberCardOpenCards {
-  readonly #executor: Executor
-  constructor(executor: Executor) {
+  readonly #executor: ClientPort
+  constructor(executor: ClientPort) {
     this.#executor = executor
   }
   #codes?: PartnerMarketingMemberCardOpenCardsCodes
@@ -4560,8 +5227,8 @@ export class PartnerMarketingMemberCardOpenCards {
 }
 export interface PartnerMarketingMemberCardOpenCardsResource extends PartnerMarketingMemberCardOpenCards {}
 export class PartnerMarketingMemberCardOpen {
-  readonly #executor: Executor
-  constructor(executor: Executor) {
+  readonly #executor: ClientPort
+  constructor(executor: ClientPort) {
     this.#executor = executor
   }
   #cards?: PartnerMarketingMemberCardOpenCards
@@ -4571,8 +5238,8 @@ export class PartnerMarketingMemberCardOpen {
 }
 export interface PartnerMarketingMemberCardOpenResource extends PartnerMarketingMemberCardOpen {}
 export class PartnerMarketingPartnerDeliveryPlanDeliveryPlans {
-  readonly #executor: Executor
-  constructor(executor: Executor) {
+  readonly #executor: ClientPort
+  constructor(executor: ClientPort) {
     this.#executor = executor
     this.create = this.create.bind(this)
     this.deliveryPlans = this.deliveryPlans.bind(this)
@@ -4583,7 +5250,10 @@ export class PartnerMarketingPartnerDeliveryPlanDeliveryPlans {
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/partner/4016184554.md
    */
-  create(params: Types.DeliveryPlanCreateParams, options?: RequestOptions) {
+  create(
+    params: Types.DeliveryPlanCreateParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.DeliveryPlanResult> {
     return this.#executor.request(
       'partner.marketing.partner.deliveryPlan.deliveryPlans.create',
       params,
@@ -4594,7 +5264,10 @@ export class PartnerMarketingPartnerDeliveryPlanDeliveryPlans {
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/partner/4016184563.md
    */
-  deliveryPlans(params: Types.DeliveryPlanListParams, options?: RequestOptions) {
+  deliveryPlans(
+    params: Types.DeliveryPlanListParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.DeliveryPlanPage> {
     return this.#executor.request(
       'partner.marketing.partner.deliveryPlan.deliveryPlans.deliveryPlans',
       params,
@@ -4605,7 +5278,10 @@ export class PartnerMarketingPartnerDeliveryPlanDeliveryPlans {
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/partner/4016184594.md
    */
-  update(params: Types.DeliveryPlanUpdateParams, options?: RequestOptions) {
+  update(
+    params: Types.DeliveryPlanUpdateParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.DeliveryPlanResult> {
     return this.#executor.request(
       'partner.marketing.partner.deliveryPlan.deliveryPlans.update',
       params,
@@ -4616,7 +5292,7 @@ export class PartnerMarketingPartnerDeliveryPlanDeliveryPlans {
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/partner/4016184572.md
    */
-  terminate(params: Types.DeliveryPlanTerminateParams, options?: RequestOptions) {
+  terminate(params: Types.DeliveryPlanTerminateParams, options?: RequestOptions): APIPromise<void> {
     return this.#executor.request(
       'partner.marketing.partner.deliveryPlan.deliveryPlans.terminate',
       params,
@@ -4626,8 +5302,8 @@ export class PartnerMarketingPartnerDeliveryPlanDeliveryPlans {
 }
 export interface PartnerMarketingPartnerDeliveryPlanDeliveryPlansResource extends PartnerMarketingPartnerDeliveryPlanDeliveryPlans {}
 export class PartnerMarketingPartnerDeliveryPlan {
-  readonly #executor: Executor
-  constructor(executor: Executor) {
+  readonly #executor: ClientPort
+  constructor(executor: ClientPort) {
     this.#executor = executor
     this.notifyUrl = this.notifyUrl.bind(this)
   }
@@ -4641,7 +5317,10 @@ export class PartnerMarketingPartnerDeliveryPlan {
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/partner/4016184598.md
    */
-  notifyUrl(params: Types.DeliveryPlanCallbackParams, options?: RequestOptions) {
+  notifyUrl(
+    params: Types.DeliveryPlanCallbackParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.DeliveryPlanCallback> {
     return this.#executor.request(
       'partner.marketing.partner.deliveryPlan.notifyUrl',
       params,
@@ -4651,8 +5330,8 @@ export class PartnerMarketingPartnerDeliveryPlan {
 }
 export interface PartnerMarketingPartnerDeliveryPlanResource extends PartnerMarketingPartnerDeliveryPlan {}
 export class PartnerMarketingPartnerProductCouponMedia {
-  readonly #executor: Executor
-  constructor(executor: Executor) {
+  readonly #executor: ClientPort
+  constructor(executor: ClientPort) {
     this.#executor = executor
     this.uploadImage = this.uploadImage.bind(this)
   }
@@ -4661,7 +5340,10 @@ export class PartnerMarketingPartnerProductCouponMedia {
    * @see https://pay.weixin.qq.com/doc/v3/partner/4015781275.md
    * @see https://pay.weixin.qq.com/doc/v3/partner/4016435731.md
    */
-  uploadImage(params: Types.ProductCouponUploadParams, options?: RequestOptions) {
+  uploadImage(
+    params: Types.ProductCouponUploadParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.ProductCouponImage> {
     return this.#executor.request(
       'partner.marketing.partner.productCoupon.media.uploadImage',
       params,
@@ -4671,8 +5353,8 @@ export class PartnerMarketingPartnerProductCouponMedia {
 }
 export interface PartnerMarketingPartnerProductCouponMediaResource extends PartnerMarketingPartnerProductCouponMedia {}
 export class PartnerMarketingPartnerProductCouponProductCouponsStocks {
-  readonly #executor: Executor
-  constructor(executor: Executor) {
+  readonly #executor: ClientPort
+  constructor(executor: ClientPort) {
     this.#executor = executor
     this.create = this.create.bind(this)
     this.list = this.list.bind(this)
@@ -4689,7 +5371,10 @@ export class PartnerMarketingPartnerProductCouponProductCouponsStocks {
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/partner/4015781304.md
    */
-  create(params: Types.ProductStockCreateParams, options?: RequestOptions) {
+  create(
+    params: Types.ProductStockCreateParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.ProductStock> {
     return this.#executor.request(
       'partner.marketing.partner.productCoupon.productCoupons.stocks.create',
       params,
@@ -4701,7 +5386,10 @@ export class PartnerMarketingPartnerProductCouponProductCouponsStocks {
    * @see https://pay.weixin.qq.com/doc/v3/partner/4015781553.md
    * @see https://pay.weixin.qq.com/doc/v3/partner/4016434641.md
    */
-  list(params: Types.ProductStockListParams, options?: RequestOptions) {
+  list(
+    params: Types.ProductStockListParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.ProductStockPage> {
     return this.#executor.request(
       'partner.marketing.partner.productCoupon.productCoupons.stocks.list',
       params,
@@ -4713,7 +5401,10 @@ export class PartnerMarketingPartnerProductCouponProductCouponsStocks {
    * @see https://pay.weixin.qq.com/doc/v3/partner/4015781542.md
    * @see https://pay.weixin.qq.com/doc/v3/partner/4016434649.md
    */
-  get(params: Types.ProductStockGetParams, options?: RequestOptions) {
+  get(
+    params: Types.ProductStockGetParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.ProductStockDetail> {
     return this.#executor.request(
       'partner.marketing.partner.productCoupon.productCoupons.stocks.get',
       params,
@@ -4724,7 +5415,10 @@ export class PartnerMarketingPartnerProductCouponProductCouponsStocks {
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/partner/4015781556.md
    */
-  update(params: Types.ProductStockUpdateParams, options?: RequestOptions) {
+  update(
+    params: Types.ProductStockUpdateParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.ProductStock> {
     return this.#executor.request(
       'partner.marketing.partner.productCoupon.productCoupons.stocks.update',
       params,
@@ -4735,7 +5429,10 @@ export class PartnerMarketingPartnerProductCouponProductCouponsStocks {
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/partner/4015781561.md
    */
-  updateBudget(params: Types.ProductStockBudgetParams, options?: RequestOptions) {
+  updateBudget(
+    params: Types.ProductStockBudgetParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.ProductStock> {
     return this.#executor.request(
       'partner.marketing.partner.productCoupon.productCoupons.stocks.updateBudget',
       params,
@@ -4746,7 +5443,10 @@ export class PartnerMarketingPartnerProductCouponProductCouponsStocks {
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/partner/4015781532.md
    */
-  deactivate(params: Types.ProductStockDeactivateParams, options?: RequestOptions) {
+  deactivate(
+    params: Types.ProductStockDeactivateParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.ProductStock> {
     return this.#executor.request(
       'partner.marketing.partner.productCoupon.productCoupons.stocks.deactivate',
       params,
@@ -4757,7 +5457,10 @@ export class PartnerMarketingPartnerProductCouponProductCouponsStocks {
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/partner/4015781302.md
    */
-  associateStores(params: Types.ProductStockStoresParams, options?: RequestOptions) {
+  associateStores(
+    params: Types.ProductStockStoresParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.ProductStockStoreResult> {
     return this.#executor.request(
       'partner.marketing.partner.productCoupon.productCoupons.stocks.associateStores',
       params,
@@ -4769,7 +5472,10 @@ export class PartnerMarketingPartnerProductCouponProductCouponsStocks {
    * @see https://pay.weixin.qq.com/doc/v3/partner/4015781546.md
    * @see https://pay.weixin.qq.com/doc/v3/partner/4016434665.md
    */
-  associatedStores(params: Types.ProductStockStoreListParams, options?: RequestOptions) {
+  associatedStores(
+    params: Types.ProductStockStoreListParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.ProductStockStorePage> {
     return this.#executor.request(
       'partner.marketing.partner.productCoupon.productCoupons.stocks.associatedStores',
       params,
@@ -4780,7 +5486,10 @@ export class PartnerMarketingPartnerProductCouponProductCouponsStocks {
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/partner/4015781537.md
    */
-  disassociateStores(params: Types.ProductStockStoresParams, options?: RequestOptions) {
+  disassociateStores(
+    params: Types.ProductStockStoresParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.ProductStockStoreResult> {
     return this.#executor.request(
       'partner.marketing.partner.productCoupon.productCoupons.stocks.disassociateStores',
       params,
@@ -4792,7 +5501,10 @@ export class PartnerMarketingPartnerProductCouponProductCouponsStocks {
    * @see https://pay.weixin.qq.com/doc/v3/partner/4015781572.md
    * @see https://pay.weixin.qq.com/doc/v3/partner/4016434668.md
    */
-  uploadCouponCodes(params: Types.ProductStockUploadCodesParams, options?: RequestOptions) {
+  uploadCouponCodes(
+    params: Types.ProductStockUploadCodesParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.ProductStockCodeResult> {
     return this.#executor.request(
       'partner.marketing.partner.productCoupon.productCoupons.stocks.uploadCouponCodes',
       params,
@@ -4802,8 +5514,8 @@ export class PartnerMarketingPartnerProductCouponProductCouponsStocks {
 }
 export interface PartnerMarketingPartnerProductCouponProductCouponsStocksResource extends PartnerMarketingPartnerProductCouponProductCouponsStocks {}
 export class PartnerMarketingPartnerProductCouponProductCouponsStockBundles {
-  readonly #executor: Executor
-  constructor(executor: Executor) {
+  readonly #executor: ClientPort
+  constructor(executor: ClientPort) {
     this.#executor = executor
     this.create = this.create.bind(this)
     this.update = this.update.bind(this)
@@ -4815,7 +5527,10 @@ export class PartnerMarketingPartnerProductCouponProductCouponsStockBundles {
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/partner/4016280622.md
    */
-  create(params: Types.ProductStockBundleCreateParams, options?: RequestOptions) {
+  create(
+    params: Types.ProductStockBundleCreateParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.ProductStockBundle> {
     return this.#executor.request(
       'partner.marketing.partner.productCoupon.productCoupons.stockBundles.create',
       params,
@@ -4826,7 +5541,10 @@ export class PartnerMarketingPartnerProductCouponProductCouponsStockBundles {
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/partner/4016280633.md
    */
-  update(params: Types.ProductStockBundleUpdateParams, options?: RequestOptions) {
+  update(
+    params: Types.ProductStockBundleUpdateParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.ProductStockBundle> {
     return this.#executor.request(
       'partner.marketing.partner.productCoupon.productCoupons.stockBundles.update',
       params,
@@ -4837,7 +5555,10 @@ export class PartnerMarketingPartnerProductCouponProductCouponsStockBundles {
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/partner/4016280642.md
    */
-  updateBudget(params: Types.ProductStockBundleBudgetParams, options?: RequestOptions) {
+  updateBudget(
+    params: Types.ProductStockBundleBudgetParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.ProductStockBundle> {
     return this.#executor.request(
       'partner.marketing.partner.productCoupon.productCoupons.stockBundles.updateBudget',
       params,
@@ -4848,7 +5569,10 @@ export class PartnerMarketingPartnerProductCouponProductCouponsStockBundles {
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/partner/4016280620.md
    */
-  associateStores(params: Types.ProductStockBundleStoresParams, options?: RequestOptions) {
+  associateStores(
+    params: Types.ProductStockBundleStoresParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.ProductStockStoreResult> {
     return this.#executor.request(
       'partner.marketing.partner.productCoupon.productCoupons.stockBundles.associateStores',
       params,
@@ -4859,7 +5583,10 @@ export class PartnerMarketingPartnerProductCouponProductCouponsStockBundles {
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/partner/4016280629.md
    */
-  disassociateStores(params: Types.ProductStockBundleStoresParams, options?: RequestOptions) {
+  disassociateStores(
+    params: Types.ProductStockBundleStoresParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.ProductStockStoreResult> {
     return this.#executor.request(
       'partner.marketing.partner.productCoupon.productCoupons.stockBundles.disassociateStores',
       params,
@@ -4869,8 +5596,8 @@ export class PartnerMarketingPartnerProductCouponProductCouponsStockBundles {
 }
 export interface PartnerMarketingPartnerProductCouponProductCouponsStockBundlesResource extends PartnerMarketingPartnerProductCouponProductCouponsStockBundles {}
 export class PartnerMarketingPartnerProductCouponProductCoupons {
-  readonly #executor: Executor
-  constructor(executor: Executor) {
+  readonly #executor: ClientPort
+  constructor(executor: ClientPort) {
     this.#executor = executor
     this.create = this.create.bind(this)
     this.update = this.update.bind(this)
@@ -4882,7 +5609,10 @@ export class PartnerMarketingPartnerProductCouponProductCoupons {
    * @see https://pay.weixin.qq.com/doc/v3/partner/4015781289.md
    * @see https://pay.weixin.qq.com/doc/v3/partner/4016434630.md
    */
-  create(params: Types.ProductCouponCreateParams, options?: RequestOptions) {
+  create(
+    params: Types.ProductCouponCreateParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.ProductCouponCreated> {
     return this.#executor.request(
       'partner.marketing.partner.productCoupon.productCoupons.create',
       params,
@@ -4894,7 +5624,10 @@ export class PartnerMarketingPartnerProductCouponProductCoupons {
    * @see https://pay.weixin.qq.com/doc/v3/partner/4015781296.md
    * @see https://pay.weixin.qq.com/doc/v3/partner/4016434633.md
    */
-  update(params: Types.ProductCouponUpdateParams, options?: RequestOptions) {
+  update(
+    params: Types.ProductCouponUpdateParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.ProductCoupon> {
     return this.#executor.request(
       'partner.marketing.partner.productCoupon.productCoupons.update',
       params,
@@ -4906,7 +5639,10 @@ export class PartnerMarketingPartnerProductCouponProductCoupons {
    * @see https://pay.weixin.qq.com/doc/v3/partner/4015781292.md
    * @see https://pay.weixin.qq.com/doc/v3/partner/4016434632.md
    */
-  get(params: Types.ProductCouponGetParams, options?: RequestOptions) {
+  get(
+    params: Types.ProductCouponGetParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.ProductCoupon> {
     return this.#executor.request(
       'partner.marketing.partner.productCoupon.productCoupons.get',
       params,
@@ -4918,7 +5654,10 @@ export class PartnerMarketingPartnerProductCouponProductCoupons {
    * @see https://pay.weixin.qq.com/doc/v3/partner/4015781290.md
    * @see https://pay.weixin.qq.com/doc/v3/partner/4016434631.md
    */
-  deactivate(params: Types.ProductCouponDeactivateParams, options?: RequestOptions) {
+  deactivate(
+    params: Types.ProductCouponDeactivateParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.ProductCoupon> {
     return this.#executor.request(
       'partner.marketing.partner.productCoupon.productCoupons.deactivate',
       params,
@@ -4939,8 +5678,8 @@ export class PartnerMarketingPartnerProductCouponProductCoupons {
 }
 export interface PartnerMarketingPartnerProductCouponProductCouponsResource extends PartnerMarketingPartnerProductCouponProductCoupons {}
 export class PartnerMarketingPartnerProductCouponNotifyConfigs {
-  readonly #executor: Executor
-  constructor(executor: Executor) {
+  readonly #executor: ClientPort
+  constructor(executor: ClientPort) {
     this.#executor = executor
     this.get = this.get.bind(this)
     this.set = this.set.bind(this)
@@ -4950,7 +5689,10 @@ export class PartnerMarketingPartnerProductCouponNotifyConfigs {
    * @see https://pay.weixin.qq.com/doc/v3/partner/4015781284.md
    * @see https://pay.weixin.qq.com/doc/v3/partner/4016435718.md
    */
-  get(params: Types.ProductCouponCallbackGetParams, options?: RequestOptions) {
+  get(
+    params: Types.ProductCouponCallbackGetParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.ProductCouponCallback> {
     return this.#executor.request(
       'partner.marketing.partner.productCoupon.notifyConfigs.get',
       params,
@@ -4962,7 +5704,10 @@ export class PartnerMarketingPartnerProductCouponNotifyConfigs {
    * @see https://pay.weixin.qq.com/doc/v3/partner/4015781286.md
    * @see https://pay.weixin.qq.com/doc/v3/partner/4016435719.md
    */
-  set(params: Types.ProductCouponCallbackSetParams, options?: RequestOptions) {
+  set(
+    params: Types.ProductCouponCallbackSetParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.ProductCouponCallback> {
     return this.#executor.request(
       'partner.marketing.partner.productCoupon.notifyConfigs.set',
       params,
@@ -4972,8 +5717,8 @@ export class PartnerMarketingPartnerProductCouponNotifyConfigs {
 }
 export interface PartnerMarketingPartnerProductCouponNotifyConfigsResource extends PartnerMarketingPartnerProductCouponNotifyConfigs {}
 export class PartnerMarketingPartnerProductCouponImageGenerationTasks {
-  readonly #executor: Executor
-  constructor(executor: Executor) {
+  readonly #executor: ClientPort
+  constructor(executor: ClientPort) {
     this.#executor = executor
     this.create = this.create.bind(this)
     this.get = this.get.bind(this)
@@ -4983,7 +5728,10 @@ export class PartnerMarketingPartnerProductCouponImageGenerationTasks {
    * @see https://pay.weixin.qq.com/doc/v3/partner/4017327735.md
    * @see https://pay.weixin.qq.com/doc/v3/partner/4017327752.md
    */
-  create(params: Types.ProductCouponImageCreateParams, options?: RequestOptions) {
+  create(
+    params: Types.ProductCouponImageCreateParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.ProductCouponImageReceipt> {
     return this.#executor.request(
       'partner.marketing.partner.productCoupon.imageGenerationTasks.create',
       params,
@@ -4995,7 +5743,10 @@ export class PartnerMarketingPartnerProductCouponImageGenerationTasks {
    * @see https://pay.weixin.qq.com/doc/v3/partner/4017327739.md
    * @see https://pay.weixin.qq.com/doc/v3/partner/4017327753.md
    */
-  get(params: Types.ProductCouponImageTaskParams, options?: RequestOptions) {
+  get(
+    params: Types.ProductCouponImageTaskParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.ProductCouponImageTask> {
     return this.#executor.request(
       'partner.marketing.partner.productCoupon.imageGenerationTasks.get',
       params,
@@ -5005,8 +5756,8 @@ export class PartnerMarketingPartnerProductCouponImageGenerationTasks {
 }
 export interface PartnerMarketingPartnerProductCouponImageGenerationTasksResource extends PartnerMarketingPartnerProductCouponImageGenerationTasks {}
 export class PartnerMarketingPartnerProductCouponUsersCoupons {
-  readonly #executor: Executor
-  constructor(executor: Executor) {
+  readonly #executor: ClientPort
+  constructor(executor: ClientPort) {
     this.#executor = executor
     this.send = this.send.bind(this)
     this.confirm = this.confirm.bind(this)
@@ -5020,7 +5771,10 @@ export class PartnerMarketingPartnerProductCouponUsersCoupons {
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/partner/4015781605.md
    */
-  send(params: Types.ProductUserSendParams, options?: RequestOptions) {
+  send(
+    params: Types.ProductUserSendParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.ProductUserCoupon> {
     return this.#executor.request(
       'partner.marketing.partner.productCoupon.users.coupons.send',
       params,
@@ -5032,7 +5786,10 @@ export class PartnerMarketingPartnerProductCouponUsersCoupons {
    * @see https://pay.weixin.qq.com/doc/v3/partner/4015781575.md
    * @see https://pay.weixin.qq.com/doc/v3/partner/4016435562.md
    */
-  confirm(params: Types.ProductUserConfirmParams, options?: RequestOptions) {
+  confirm(
+    params: Types.ProductUserConfirmParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.ProductUserConfirmed> {
     return this.#executor.request(
       'partner.marketing.partner.productCoupon.users.coupons.confirm',
       params,
@@ -5044,7 +5801,10 @@ export class PartnerMarketingPartnerProductCouponUsersCoupons {
    * @see https://pay.weixin.qq.com/doc/v3/partner/4015781608.md
    * @see https://pay.weixin.qq.com/doc/v3/partner/4016435636.md
    */
-  use(params: Types.ProductUserUseParams, options?: RequestOptions) {
+  use(
+    params: Types.ProductUserUseParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.ProductUserCoupon> {
     return this.#executor.request(
       'partner.marketing.partner.productCoupon.users.coupons.use',
       params,
@@ -5056,7 +5816,10 @@ export class PartnerMarketingPartnerProductCouponUsersCoupons {
    * @see https://pay.weixin.qq.com/doc/v3/partner/4015781582.md
    * @see https://pay.weixin.qq.com/doc/v3/partner/4016435702.md
    */
-  get(params: Types.ProductUserGetParams, options?: RequestOptions) {
+  get(
+    params: Types.ProductUserGetParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.ProductUserCoupon> {
     return this.#executor.request(
       'partner.marketing.partner.productCoupon.users.coupons.get',
       params,
@@ -5068,7 +5831,10 @@ export class PartnerMarketingPartnerProductCouponUsersCoupons {
    * @see https://pay.weixin.qq.com/doc/v3/partner/4015781590.md
    * @see https://pay.weixin.qq.com/doc/v3/partner/4016435703.md
    */
-  list(params: Types.ProductUserListParams, options?: RequestOptions) {
+  list(
+    params: Types.ProductUserListParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.ProductUserPage> {
     return this.#executor.request(
       'partner.marketing.partner.productCoupon.users.coupons.list',
       params,
@@ -5079,7 +5845,10 @@ export class PartnerMarketingPartnerProductCouponUsersCoupons {
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/partner/4015781578.md
    */
-  deactivate(params: Types.ProductUserDeactivateParams, options?: RequestOptions) {
+  deactivate(
+    params: Types.ProductUserDeactivateParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.ProductUserCoupon> {
     return this.#executor.request(
       'partner.marketing.partner.productCoupon.users.coupons.deactivate',
       params,
@@ -5091,7 +5860,10 @@ export class PartnerMarketingPartnerProductCouponUsersCoupons {
    * @see https://pay.weixin.qq.com/doc/v3/partner/4015781599.md
    * @see https://pay.weixin.qq.com/doc/v3/partner/4016435674.md
    */
-  return(params: Types.ProductUserReturnParams, options?: RequestOptions) {
+  return(
+    params: Types.ProductUserReturnParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.ProductUserReturned> {
     return this.#executor.request(
       'partner.marketing.partner.productCoupon.users.coupons.return',
       params,
@@ -5101,8 +5873,8 @@ export class PartnerMarketingPartnerProductCouponUsersCoupons {
 }
 export interface PartnerMarketingPartnerProductCouponUsersCouponsResource extends PartnerMarketingPartnerProductCouponUsersCoupons {}
 export class PartnerMarketingPartnerProductCouponUsersCouponBundles {
-  readonly #executor: Executor
-  constructor(executor: Executor) {
+  readonly #executor: ClientPort
+  constructor(executor: ClientPort) {
     this.#executor = executor
     this.send = this.send.bind(this)
     this.deactivate = this.deactivate.bind(this)
@@ -5111,7 +5883,10 @@ export class PartnerMarketingPartnerProductCouponUsersCouponBundles {
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/partner/4016280664.md
    */
-  send(params: Types.ProductUserBundleSendParams, options?: RequestOptions) {
+  send(
+    params: Types.ProductUserBundleSendParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.ProductUserBundle> {
     return this.#executor.request(
       'partner.marketing.partner.productCoupon.users.couponBundles.send',
       params,
@@ -5122,7 +5897,10 @@ export class PartnerMarketingPartnerProductCouponUsersCouponBundles {
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/partner/4016280658.md
    */
-  deactivate(params: Types.ProductUserBundleDeactivateParams, options?: RequestOptions) {
+  deactivate(
+    params: Types.ProductUserBundleDeactivateParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.ProductUserBundle> {
     return this.#executor.request(
       'partner.marketing.partner.productCoupon.users.couponBundles.deactivate',
       params,
@@ -5132,8 +5910,8 @@ export class PartnerMarketingPartnerProductCouponUsersCouponBundles {
 }
 export interface PartnerMarketingPartnerProductCouponUsersCouponBundlesResource extends PartnerMarketingPartnerProductCouponUsersCouponBundles {}
 export class PartnerMarketingPartnerProductCouponUsers {
-  readonly #executor: Executor
-  constructor(executor: Executor) {
+  readonly #executor: ClientPort
+  constructor(executor: ClientPort) {
     this.#executor = executor
     this.preSendCoupon = this.preSendCoupon.bind(this)
     this.preSendCouponBundle = this.preSendCouponBundle.bind(this)
@@ -5146,7 +5924,10 @@ export class PartnerMarketingPartnerProductCouponUsers {
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/partner/4016434365.md
    */
-  preSendCoupon(params: Types.ProductUserPreSendParams, options?: RequestOptions) {
+  preSendCoupon(
+    params: Types.ProductUserPreSendParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.ProductUserPreSendToken> {
     return this.#executor.request(
       'partner.marketing.partner.productCoupon.users.preSendCoupon',
       params,
@@ -5163,7 +5944,10 @@ export class PartnerMarketingPartnerProductCouponUsers {
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/partner/4016280670.md
    */
-  preSendCouponBundle(params: Types.ProductUserBundlePreSendParams, options?: RequestOptions) {
+  preSendCouponBundle(
+    params: Types.ProductUserBundlePreSendParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.ProductUserPreSendToken> {
     return this.#executor.request(
       'partner.marketing.partner.productCoupon.users.preSendCouponBundle',
       params,
@@ -5173,8 +5957,8 @@ export class PartnerMarketingPartnerProductCouponUsers {
 }
 export interface PartnerMarketingPartnerProductCouponUsersResource extends PartnerMarketingPartnerProductCouponUsers {}
 export class PartnerMarketingPartnerProductCoupon {
-  readonly #executor: Executor
-  constructor(executor: Executor) {
+  readonly #executor: ClientPort
+  constructor(executor: ClientPort) {
     this.#executor = executor
   }
   #media?: PartnerMarketingPartnerProductCouponMedia
@@ -5205,8 +5989,8 @@ export class PartnerMarketingPartnerProductCoupon {
 }
 export interface PartnerMarketingPartnerProductCouponResource extends PartnerMarketingPartnerProductCoupon {}
 export class PartnerMarketingPartner {
-  readonly #executor: Executor
-  constructor(executor: Executor) {
+  readonly #executor: ClientPort
+  constructor(executor: ClientPort) {
     this.#executor = executor
   }
   #deliveryPlan?: PartnerMarketingPartnerDeliveryPlan
@@ -5220,8 +6004,8 @@ export class PartnerMarketingPartner {
 }
 export interface PartnerMarketingPartnerResource extends PartnerMarketingPartner {}
 export class PartnerMarketingPayGiftActivityActivitiesMerchants {
-  readonly #executor: Executor
-  constructor(executor: Executor) {
+  readonly #executor: ClientPort
+  constructor(executor: ClientPort) {
     this.#executor = executor
     this.list = this.list.bind(this)
     this.add = this.add.bind(this)
@@ -5232,7 +6016,10 @@ export class PartnerMarketingPayGiftActivityActivitiesMerchants {
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/partner/4012466191.md
    */
-  list(params: Types.PayGiftMembersParams, options?: RequestOptions) {
+  list(
+    params: Types.PayGiftMembersParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.PayGiftMerchantPage> {
     return this.#executor.request(
       'partner.marketing.payGiftActivity.activities.merchants.list',
       params,
@@ -5244,7 +6031,10 @@ export class PartnerMarketingPayGiftActivityActivitiesMerchants {
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/partner/4012466735.md
    */
-  add(params: Types.PayGiftAddParams, options?: RequestOptions) {
+  add(
+    params: Types.PayGiftAddParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.PayGiftMerchantsAdded> {
     return this.#executor.request(
       'partner.marketing.payGiftActivity.activities.merchants.add',
       params,
@@ -5256,7 +6046,10 @@ export class PartnerMarketingPayGiftActivityActivitiesMerchants {
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/partner/4012466827.md
    */
-  delete(params: Types.PayGiftRemoveParams, options?: RequestOptions) {
+  delete(
+    params: Types.PayGiftRemoveParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.PayGiftMerchantsRemoved> {
     return this.#executor.request(
       'partner.marketing.payGiftActivity.activities.merchants.delete',
       params,
@@ -5266,8 +6059,8 @@ export class PartnerMarketingPayGiftActivityActivitiesMerchants {
 }
 export interface PartnerMarketingPayGiftActivityActivitiesMerchantsResource extends PartnerMarketingPayGiftActivityActivitiesMerchants {}
 export class PartnerMarketingPayGiftActivityActivitiesGoods {
-  readonly #executor: Executor
-  constructor(executor: Executor) {
+  readonly #executor: ClientPort
+  constructor(executor: ClientPort) {
     this.#executor = executor
     this.list = this.list.bind(this)
   }
@@ -5276,7 +6069,10 @@ export class PartnerMarketingPayGiftActivityActivitiesGoods {
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/partner/4012466492.md
    */
-  list(params: Types.PayGiftMembersParams, options?: RequestOptions) {
+  list(
+    params: Types.PayGiftMembersParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.PayGiftGoodsPage> {
     return this.#executor.request(
       'partner.marketing.payGiftActivity.activities.goods.list',
       params,
@@ -5286,8 +6082,8 @@ export class PartnerMarketingPayGiftActivityActivitiesGoods {
 }
 export interface PartnerMarketingPayGiftActivityActivitiesGoodsResource extends PartnerMarketingPayGiftActivityActivitiesGoods {}
 export class PartnerMarketingPayGiftActivityActivities {
-  readonly #executor: Executor
-  constructor(executor: Executor) {
+  readonly #executor: ClientPort
+  constructor(executor: ClientPort) {
     this.#executor = executor
     this.get = this.get.bind(this)
     this.list = this.list.bind(this)
@@ -5298,7 +6094,7 @@ export class PartnerMarketingPayGiftActivityActivities {
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/partner/4012492967.md
    */
-  get(params: Types.PayGiftGetParams, options?: RequestOptions) {
+  get(params: Types.PayGiftGetParams, options?: RequestOptions): APIPromise<Types.PayGiftActivity> {
     return this.#executor.request(
       'partner.marketing.payGiftActivity.activities.get',
       params,
@@ -5310,7 +6106,7 @@ export class PartnerMarketingPayGiftActivityActivities {
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/partner/4012493214.md
    */
-  list(params: Types.PayGiftListParams, options?: RequestOptions) {
+  list(params: Types.PayGiftListParams, options?: RequestOptions): APIPromise<Types.PayGiftPage> {
     return this.#executor.request(
       'partner.marketing.payGiftActivity.activities.list',
       params,
@@ -5322,7 +6118,10 @@ export class PartnerMarketingPayGiftActivityActivities {
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/partner/4012466633.md
    */
-  terminate(params: Types.PayGiftGetParams, options?: RequestOptions) {
+  terminate(
+    params: Types.PayGiftGetParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.PayGiftTerminated> {
     return this.#executor.request(
       'partner.marketing.payGiftActivity.activities.terminate',
       params,
@@ -5342,8 +6141,8 @@ export class PartnerMarketingPayGiftActivityActivities {
 }
 export interface PartnerMarketingPayGiftActivityActivitiesResource extends PartnerMarketingPayGiftActivityActivities {}
 export class PartnerMarketingPayGiftActivity {
-  readonly #executor: Executor
-  constructor(executor: Executor) {
+  readonly #executor: ClientPort
+  constructor(executor: ClientPort) {
     this.#executor = executor
     this.uniqueThresholdActivity = this.uniqueThresholdActivity.bind(this)
   }
@@ -5355,7 +6154,10 @@ export class PartnerMarketingPayGiftActivity {
    * @see https://pay.weixin.qq.com/doc/v3/partner/4012072119.md
    * @see https://pay.weixin.qq.com/doc/v3/partner/4055251397.md
    */
-  uniqueThresholdActivity(params: Types.PayGiftCreateParams, options?: RequestOptions) {
+  uniqueThresholdActivity(
+    params: Types.PayGiftCreateParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.PayGiftCreated> {
     return this.#executor.request(
       'partner.marketing.payGiftActivity.uniqueThresholdActivity',
       params,
@@ -5369,8 +6171,8 @@ export class PartnerMarketingPayGiftActivity {
 }
 export interface PartnerMarketingPayGiftActivityResource extends PartnerMarketingPayGiftActivity {}
 export class PartnerMarketing {
-  readonly #executor: Executor
-  constructor(executor: Executor) {
+  readonly #executor: ClientPort
+  constructor(executor: ClientPort) {
     this.#executor = executor
   }
   #favor?: PartnerMarketingFavor
@@ -5400,8 +6202,8 @@ export class PartnerMarketing {
 }
 export interface PartnerMarketingResource extends PartnerMarketing {}
 export class PartnerBusinessCirclePoints {
-  readonly #executor: Executor
-  constructor(executor: Executor) {
+  readonly #executor: ClientPort
+  constructor(executor: ClientPort) {
     this.#executor = executor
     this.notify = this.notify.bind(this)
   }
@@ -5409,14 +6211,17 @@ export class PartnerBusinessCirclePoints {
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/partner/4012474133.md
    */
-  notify(params: Types.PartnerBusinessCircleNotifyPointsParams, options?: RequestOptions) {
+  notify(
+    params: Types.PartnerBusinessCircleNotifyPointsParams,
+    options?: RequestOptions,
+  ): APIPromise<void> {
     return this.#executor.request('partner.businessCircle.points.notify', params, options)
   }
 }
 export interface PartnerBusinessCirclePointsResource extends PartnerBusinessCirclePoints {}
 export class PartnerBusinessCircleUsersPoints {
-  readonly #executor: Executor
-  constructor(executor: Executor) {
+  readonly #executor: ClientPort
+  constructor(executor: ClientPort) {
     this.#executor = executor
     this.commitStatus = this.commitStatus.bind(this)
   }
@@ -5424,7 +6229,10 @@ export class PartnerBusinessCircleUsersPoints {
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/partner/4012474129.md
    */
-  commitStatus(params: Types.PartnerBusinessCircleGetPointsStatusParams, options?: RequestOptions) {
+  commitStatus(
+    params: Types.PartnerBusinessCircleGetPointsStatusParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.BusinessCirclePointsStatus> {
     return this.#executor.request(
       'partner.businessCircle.users.points.commitStatus',
       params,
@@ -5434,8 +6242,8 @@ export class PartnerBusinessCircleUsersPoints {
 }
 export interface PartnerBusinessCircleUsersPointsResource extends PartnerBusinessCircleUsersPoints {}
 export class PartnerBusinessCircleUsers {
-  readonly #executor: Executor
-  constructor(executor: Executor) {
+  readonly #executor: ClientPort
+  constructor(executor: ClientPort) {
     this.#executor = executor
   }
   #points?: PartnerBusinessCircleUsersPoints
@@ -5445,8 +6253,8 @@ export class PartnerBusinessCircleUsers {
 }
 export interface PartnerBusinessCircleUsersResource extends PartnerBusinessCircleUsers {}
 export class PartnerBusinessCircle {
-  readonly #executor: Executor
-  constructor(executor: Executor) {
+  readonly #executor: ClientPort
+  constructor(executor: ClientPort) {
     this.#executor = executor
     this.userAuthorizations = this.userAuthorizations.bind(this)
     this.parkings = this.parkings.bind(this)
@@ -5462,7 +6270,7 @@ export class PartnerBusinessCircle {
   userAuthorizations(
     params: Types.PartnerBusinessCircleGetAuthorizationParams,
     options?: RequestOptions,
-  ) {
+  ): APIPromise<Types.BusinessCircleAuthorization> {
     return this.#executor.request('partner.businessCircle.userAuthorizations', params, options)
   }
   #users?: PartnerBusinessCircleUsers
@@ -5473,14 +6281,17 @@ export class PartnerBusinessCircle {
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/partner/4012474127.md
    */
-  parkings(params: Types.PartnerBusinessCircleSyncParkingParams, options?: RequestOptions) {
+  parkings(
+    params: Types.PartnerBusinessCircleSyncParkingParams,
+    options?: RequestOptions,
+  ): APIPromise<void> {
     return this.#executor.request('partner.businessCircle.parkings', params, options)
   }
 }
 export interface PartnerBusinessCircleResource extends PartnerBusinessCircle {}
 export class PartnerSmartGuideGuides {
-  readonly #executor: Executor
-  constructor(executor: Executor) {
+  readonly #executor: ClientPort
+  constructor(executor: ClientPort) {
     this.#executor = executor
     this.list = this.list.bind(this)
     this.create = this.create.bind(this)
@@ -5491,35 +6302,41 @@ export class PartnerSmartGuideGuides {
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/partner/4012688558.md
    */
-  list(params: Types.PartnerSmartGuideListParams, options?: RequestOptions) {
+  list(
+    params: Types.PartnerSmartGuideListParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.SmartGuidePage> {
     return this.#executor.request('partner.smartGuide.guides.list', params, options)
   }
   /** 注册企业微信服务人员。普通服务商，不自动重试。
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/partner/4012688564.md
    */
-  create(params: Types.PartnerSmartGuideCreateParams, options?: RequestOptions) {
+  create(
+    params: Types.PartnerSmartGuideCreateParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.SmartGuideCreated> {
     return this.#executor.request('partner.smartGuide.guides.create', params, options)
   }
   /** 更新服务人员资料，至少指定一个修改字段。普通服务商，不自动重试。
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/partner/4012688570.md
    */
-  update(params: Types.PartnerSmartGuideUpdateParams, options?: RequestOptions) {
+  update(params: Types.PartnerSmartGuideUpdateParams, options?: RequestOptions): APIPromise<void> {
     return this.#executor.request('partner.smartGuide.guides.update', params, options)
   }
   /** 顾客下单后、支付完成前分配服务人员。普通服务商，不自动重试。
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/partner/4012474145.md
    */
-  assign(params: Types.PartnerSmartGuideAssignParams, options?: RequestOptions) {
+  assign(params: Types.PartnerSmartGuideAssignParams, options?: RequestOptions): APIPromise<void> {
     return this.#executor.request('partner.smartGuide.guides.assign', params, options)
   }
 }
 export interface PartnerSmartGuideGuidesResource extends PartnerSmartGuideGuides {}
 export class PartnerSmartGuide {
-  readonly #executor: Executor
-  constructor(executor: Executor) {
+  readonly #executor: ClientPort
+  constructor(executor: ClientPort) {
     this.#executor = executor
   }
   #guides?: PartnerSmartGuideGuides
@@ -5529,8 +6346,8 @@ export class PartnerSmartGuide {
 }
 export interface PartnerSmartGuideResource extends PartnerSmartGuide {}
 export class PartnerBrandApplyments {
-  readonly #executor: Executor
-  constructor(executor: Executor) {
+  readonly #executor: ClientPort
+  constructor(executor: ClientPort) {
     this.#executor = executor
     this.create = this.create.bind(this)
     this.get = this.get.bind(this)
@@ -5540,7 +6357,10 @@ export class PartnerBrandApplyments {
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/partner/4016249989.md
    */
-  create(params: Types.BrandApplicationCreateParams, options?: RequestOptions) {
+  create(
+    params: Types.BrandApplicationCreateParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.BrandApplicationReceipt> {
     return this.#executor.request('partner.brand.applyments.create', params, options)
   }
   /** 按业务申请编号查询品牌入驻状态。可显式开启瞬时故障重试。
@@ -5566,21 +6386,27 @@ export class PartnerBrandApplyments {
     params: Types.BrandApplicationGetParams,
     options?: RequestOptions,
   ): APIPromise<Types.BrandApplication>
-  get(params: Types.BrandApplicationGetParams, options?: RequestOptions) {
+  get(
+    params: Types.BrandApplicationGetParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.BrandApplication> {
     return this.#executor.request('partner.brand.applyments.get', params, options)
   }
   /** 撤销品牌入驻申请，提交前先核实状态。普通服务商，不自动重试。
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/partner/4016257700.md
    */
-  cancelApplyment(params: Types.BrandApplicationCancelParams, options?: RequestOptions) {
+  cancelApplyment(
+    params: Types.BrandApplicationCancelParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.BrandApplicationReceipt> {
     return this.#executor.request('partner.brand.applyments.cancelApplyment', params, options)
   }
 }
 export interface PartnerBrandApplymentsResource extends PartnerBrandApplyments {}
 export class PartnerBrandCardCardConfigs {
-  readonly #executor: Executor
-  constructor(executor: Executor) {
+  readonly #executor: ClientPort
+  constructor(executor: ClientPort) {
     this.#executor = executor
     this.create = this.create.bind(this)
     this.publish = this.publish.bind(this)
@@ -5592,42 +6418,57 @@ export class PartnerBrandCardCardConfigs {
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/partner/4016468440.md
    */
-  create(params: Types.BrandCardCreateParams, options?: RequestOptions) {
+  create(
+    params: Types.BrandCardCreateParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.BrandCardPreview> {
     return this.#executor.request('partner.brand.card.cardConfigs.create', params, options)
   }
   /** 申请立即或定时发布商家名片。普通服务商，不自动重试。
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/partner/4016475176.md
    */
-  publish(params: Types.BrandCardPublishParams, options?: RequestOptions) {
+  publish(
+    params: Types.BrandCardPublishParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.BrandCardPublication> {
     return this.#executor.request('partner.brand.card.cardConfigs.publish', params, options)
   }
   /** 撤销尚未发布的商家名片配置申请。普通服务商，不自动重试。
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/partner/4016475172.md
    */
-  cancelApplyment(params: Types.BrandCardLookupParams, options?: RequestOptions) {
+  cancelApplyment(
+    params: Types.BrandCardLookupParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.BrandCardCancellation> {
     return this.#executor.request('partner.brand.card.cardConfigs.cancelApplyment', params, options)
   }
   /** 查询商家名片配置申请状态。普通服务商，可显式开启瞬时故障重试。
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/partner/4016475174.md
    */
-  get(params: Types.BrandCardLookupParams, options?: RequestOptions) {
+  get(
+    params: Types.BrandCardLookupParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.BrandCardConfiguration> {
     return this.#executor.request('partner.brand.card.cardConfigs.get', params, options)
   }
   /** 发布前重新获取商家名片预览二维码链接。普通服务商，可显式开启瞬时故障重试。
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/partner/4016641998.md
    */
-  previewUrl(params: Types.BrandCardLookupParams, options?: RequestOptions) {
+  previewUrl(
+    params: Types.BrandCardLookupParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.BrandCardPreview> {
     return this.#executor.request('partner.brand.card.cardConfigs.previewUrl', params, options)
   }
 }
 export interface PartnerBrandCardCardConfigsResource extends PartnerBrandCardCardConfigs {}
 export class PartnerBrandCardCardLinks {
-  readonly #executor: Executor
-  constructor(executor: Executor) {
+  readonly #executor: ClientPort
+  constructor(executor: ClientPort) {
     this.#executor = executor
     this.create = this.create.bind(this)
     this.unbindCardLink = this.unbindCardLink.bind(this)
@@ -5639,42 +6480,57 @@ export class PartnerBrandCardCardLinks {
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/partner/4016333302.md
    */
-  create(params: Types.BrandCardLinkCreateParams, options?: RequestOptions) {
+  create(
+    params: Types.BrandCardLinkCreateParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.BrandCardLinkCreated> {
     return this.#executor.request('partner.brand.card.cardLinks.create', params, options)
   }
   /** 解除已生效的交易连接名片规则。普通服务商，不自动重试。
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/partner/4016366804.md
    */
-  unbindCardLink(params: Types.BrandCardLinkUnbindParams, options?: RequestOptions) {
+  unbindCardLink(
+    params: Types.BrandCardLinkUnbindParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.BrandCardLinkUnbound> {
     return this.#executor.request('partner.brand.card.cardLinks.unbindCardLink', params, options)
   }
   /** 撤销交易连接名片规则申请。普通服务商，不自动重试。
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/partner/4016366797.md
    */
-  cancelApplyment(params: Types.BrandCardLinkGetParams, options?: RequestOptions) {
+  cancelApplyment(
+    params: Types.BrandCardLinkGetParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.BrandCardLinkCanceled> {
     return this.#executor.request('partner.brand.card.cardLinks.cancelApplyment', params, options)
   }
   /** 分页查询已生效的交易连接名片规则。普通服务商，可显式开启瞬时故障重试。
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/partner/4016366785.md
    */
-  list(params: Types.BrandCardLinkListParams, options?: RequestOptions) {
+  list(
+    params: Types.BrandCardLinkListParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.BrandCardLinkPage> {
     return this.#executor.request('partner.brand.card.cardLinks.list', params, options)
   }
   /** 按业务编号查询交易连接名片规则申请状态。普通服务商，可显式开启瞬时故障重试。
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/partner/4016366816.md
    */
-  get(params: Types.BrandCardLinkGetParams, options?: RequestOptions) {
+  get(
+    params: Types.BrandCardLinkGetParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.BrandCardLink> {
     return this.#executor.request('partner.brand.card.cardLinks.get', params, options)
   }
 }
 export interface PartnerBrandCardCardLinksResource extends PartnerBrandCardCardLinks {}
 export class PartnerBrandCard {
-  readonly #executor: Executor
-  constructor(executor: Executor) {
+  readonly #executor: ClientPort
+  constructor(executor: ClientPort) {
     this.#executor = executor
   }
   #cardConfigs?: PartnerBrandCardCardConfigs
@@ -5688,8 +6544,8 @@ export class PartnerBrandCard {
 }
 export interface PartnerBrandCardResource extends PartnerBrandCard {}
 export class PartnerBrandPartnerStoreBrandStores {
-  readonly #executor: Executor
-  constructor(executor: Executor) {
+  readonly #executor: ClientPort
+  constructor(executor: ClientPort) {
     this.#executor = executor
     this.create = this.create.bind(this)
     this.get = this.get.bind(this)
@@ -5703,56 +6559,71 @@ export class PartnerBrandPartnerStoreBrandStores {
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/partner/4015783183.md
    */
-  create(params: Types.BrandStoreCreateParams, options?: RequestOptions) {
+  create(
+    params: Types.BrandStoreCreateParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.BrandStore> {
     return this.#executor.request('partner.brand.partner.store.brandStores.create', params, options)
   }
   /** 查询品牌门店及审核结果。普通服务商，可显式开启瞬时故障重试。
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/partner/4015783153.md
    */
-  get(params: Types.BrandStoreParams, options?: RequestOptions) {
+  get(params: Types.BrandStoreParams, options?: RequestOptions): APIPromise<Types.BrandStore> {
     return this.#executor.request('partner.brand.partner.store.brandStores.get', params, options)
   }
   /** 按品牌及营业状态分页查询门店。普通服务商，可显式开启瞬时故障重试。
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/partner/4016756674.md
    */
-  list(params: Types.BrandStoreListParams, options?: RequestOptions) {
+  list(
+    params: Types.BrandStoreListParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.BrandStorePage> {
     return this.#executor.request('partner.brand.partner.store.brandStores.list', params, options)
   }
   /** 部分更新品牌门店资料，修改资料可能触发审核。普通服务商，不自动重试。
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/partner/4015783158.md
    */
-  update(params: Types.BrandStoreUpdateParams, options?: RequestOptions) {
+  update(
+    params: Types.BrandStoreUpdateParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.BrandStore> {
     return this.#executor.request('partner.brand.partner.store.brandStores.update', params, options)
   }
   /** 永久删除品牌门店，删除后无法恢复。普通服务商，不自动重试。
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/partner/4015783113.md
    */
-  delete(params: Types.BrandStoreParams, options?: RequestOptions) {
+  delete(params: Types.BrandStoreParams, options?: RequestOptions): APIPromise<void> {
     return this.#executor.request('partner.brand.partner.store.brandStores.delete', params, options)
   }
   /** 暂停品牌门店营业。普通服务商，不自动重试。
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/partner/4016756671.md
    */
-  close(params: Types.BrandStoreParams, options?: RequestOptions) {
+  close(
+    params: Types.BrandStoreParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.BrandStoreState> {
     return this.#executor.request('partner.brand.partner.store.brandStores.close', params, options)
   }
   /** 恢复品牌门店营业。普通服务商，不自动重试。
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/partner/4016756672.md
    */
-  resume(params: Types.BrandStoreParams, options?: RequestOptions) {
+  resume(
+    params: Types.BrandStoreParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.BrandStoreState> {
     return this.#executor.request('partner.brand.partner.store.brandStores.resume', params, options)
   }
 }
 export interface PartnerBrandPartnerStoreBrandStoresResource extends PartnerBrandPartnerStoreBrandStores {}
 export class PartnerBrandPartnerStore {
-  readonly #executor: Executor
-  constructor(executor: Executor) {
+  readonly #executor: ClientPort
+  constructor(executor: ClientPort) {
     this.#executor = executor
   }
   #brandStores?: PartnerBrandPartnerStoreBrandStores
@@ -5762,8 +6633,8 @@ export class PartnerBrandPartnerStore {
 }
 export interface PartnerBrandPartnerStoreResource extends PartnerBrandPartnerStore {}
 export class PartnerBrandPartnerCardMemberCards {
-  readonly #executor: Executor
-  constructor(executor: Executor) {
+  readonly #executor: ClientPort
+  constructor(executor: ClientPort) {
     this.#executor = executor
     this.create = this.create.bind(this)
     this.list = this.list.bind(this)
@@ -5775,35 +6646,50 @@ export class PartnerBrandPartnerCardMemberCards {
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/partner/4015336970.md
    */
-  create(params: Types.BrandMemberCardCreateParams, options?: RequestOptions) {
+  create(
+    params: Types.BrandMemberCardCreateParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.BrandMemberCard> {
     return this.#executor.request('partner.brand.partner.cardMember.cards.create', params, options)
   }
   /** 按品牌查询会员卡模板列表。普通服务商，可显式开启瞬时故障重试。
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/partner/4015336976.md
    */
-  list(params: Types.BrandMemberCardListParams, options?: RequestOptions) {
+  list(
+    params: Types.BrandMemberCardListParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.BrandMemberCardPage> {
     return this.#executor.request('partner.brand.partner.cardMember.cards.list', params, options)
   }
   /** 查询会员卡模板信息。普通服务商，可显式开启瞬时故障重试。
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/partner/4015336974.md
    */
-  get(params: Types.BrandMemberCardParams, options?: RequestOptions) {
+  get(
+    params: Types.BrandMemberCardParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.BrandMemberCard> {
     return this.#executor.request('partner.brand.partner.cardMember.cards.get', params, options)
   }
   /** 修改会员卡模板信息，仅提交变更项。普通服务商，不自动重试。
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/partner/4015336977.md
    */
-  update(params: Types.BrandMemberCardUpdateParams, options?: RequestOptions) {
+  update(
+    params: Types.BrandMemberCardUpdateParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.BrandMemberCard> {
     return this.#executor.request('partner.brand.partner.cardMember.cards.update', params, options)
   }
   /** 作废会员卡模板，停止投放。普通服务商，不自动重试。
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/partner/4015336972.md
    */
-  invalidate(params: Types.BrandMemberCardParams, options?: RequestOptions) {
+  invalidate(
+    params: Types.BrandMemberCardParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.BrandMemberCard> {
     return this.#executor.request(
       'partner.brand.partner.cardMember.cards.invalidate',
       params,
@@ -5813,8 +6699,8 @@ export class PartnerBrandPartnerCardMemberCards {
 }
 export interface PartnerBrandPartnerCardMemberCardsResource extends PartnerBrandPartnerCardMemberCards {}
 export class PartnerBrandPartnerCardMemberUserCards {
-  readonly #executor: Executor
-  constructor(executor: Executor) {
+  readonly #executor: ClientPort
+  constructor(executor: ClientPort) {
     this.#executor = executor
     this.get = this.get.bind(this)
     this.list = this.list.bind(this)
@@ -5827,14 +6713,20 @@ export class PartnerBrandPartnerCardMemberUserCards {
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/partner/4015336980.md
    */
-  get(params: Types.BrandMemberUserCardParams, options?: RequestOptions) {
+  get(
+    params: Types.BrandMemberUserCardParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.BrandMemberUserCard> {
     return this.#executor.request('partner.brand.partner.cardMember.userCards.get', params, options)
   }
   /** 查询用户在品牌下的会员卡。普通服务商，可显式开启瞬时故障重试。
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/partner/4015336984.md
    */
-  list(params: Types.BrandMemberUserCardListParams, options?: RequestOptions) {
+  list(
+    params: Types.BrandMemberUserCardListParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.BrandMemberUserCardPage> {
     return this.#executor.request(
       'partner.brand.partner.cardMember.userCards.list',
       params,
@@ -5845,7 +6737,10 @@ export class PartnerBrandPartnerCardMemberUserCards {
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/partner/4015336985.md
    */
-  update(params: Types.BrandMemberUserCardUpdateParams, options?: RequestOptions) {
+  update(
+    params: Types.BrandMemberUserCardUpdateParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.BrandMemberUserCard> {
     return this.#executor.request(
       'partner.brand.partner.cardMember.userCards.update',
       params,
@@ -5856,7 +6751,10 @@ export class PartnerBrandPartnerCardMemberUserCards {
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/partner/4015336983.md
    */
-  invalidate(params: Types.BrandMemberUserCardInvalidateParams, options?: RequestOptions) {
+  invalidate(
+    params: Types.BrandMemberUserCardInvalidateParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.BrandMemberUserCard> {
     return this.#executor.request(
       'partner.brand.partner.cardMember.userCards.invalidate',
       params,
@@ -5867,7 +6765,10 @@ export class PartnerBrandPartnerCardMemberUserCards {
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/partner/4015336981.md
    */
-  importByOpenid(params: Types.BrandMemberUserCardImportParams, options?: RequestOptions) {
+  importByOpenid(
+    params: Types.BrandMemberUserCardImportParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.BrandMemberUserCard> {
     return this.#executor.request(
       'partner.brand.partner.cardMember.userCards.importByOpenid',
       params,
@@ -5878,7 +6779,10 @@ export class PartnerBrandPartnerCardMemberUserCards {
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/partner/4015336979.md
    */
-  confirm(params: Types.BrandMemberUserCardConfirmParams, options?: RequestOptions) {
+  confirm(
+    params: Types.BrandMemberUserCardConfirmParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.BrandMemberUserCard> {
     return this.#executor.request(
       'partner.brand.partner.cardMember.userCards.confirm',
       params,
@@ -5888,8 +6792,8 @@ export class PartnerBrandPartnerCardMemberUserCards {
 }
 export interface PartnerBrandPartnerCardMemberUserCardsResource extends PartnerBrandPartnerCardMemberUserCards {}
 export class PartnerBrandPartnerCardMemberPreAuthTokens {
-  readonly #executor: Executor
-  constructor(executor: Executor) {
+  readonly #executor: ClientPort
+  constructor(executor: ClientPort) {
     this.#executor = executor
     this.create = this.create.bind(this)
   }
@@ -5897,7 +6801,10 @@ export class PartnerBrandPartnerCardMemberPreAuthTokens {
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/partner/4015336986.md
    */
-  create(params: Types.BrandMemberPreAuthTokenParams, options?: RequestOptions) {
+  create(
+    params: Types.BrandMemberPreAuthTokenParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.BrandMemberPreAuthToken> {
     return this.#executor.request(
       'partner.brand.partner.cardMember.preAuthTokens.create',
       params,
@@ -5907,8 +6814,8 @@ export class PartnerBrandPartnerCardMemberPreAuthTokens {
 }
 export interface PartnerBrandPartnerCardMemberPreAuthTokensResource extends PartnerBrandPartnerCardMemberPreAuthTokens {}
 export class PartnerBrandPartnerCardMemberUserFeeds {
-  readonly #executor: Executor
-  constructor(executor: Executor) {
+  readonly #executor: ClientPort
+  constructor(executor: ClientPort) {
     this.#executor = executor
     this.create = this.create.bind(this)
   }
@@ -5916,7 +6823,10 @@ export class PartnerBrandPartnerCardMemberUserFeeds {
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/partner/4015336987.md
    */
-  create(params: Types.BrandMemberFeedCreateParams, options?: RequestOptions) {
+  create(
+    params: Types.BrandMemberFeedCreateParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.BrandMemberFeed> {
     return this.#executor.request(
       'partner.brand.partner.cardMember.userFeeds.create',
       params,
@@ -5926,8 +6836,8 @@ export class PartnerBrandPartnerCardMemberUserFeeds {
 }
 export interface PartnerBrandPartnerCardMemberUserFeedsResource extends PartnerBrandPartnerCardMemberUserFeeds {}
 export class PartnerBrandPartnerCardMemberMemberDiscountActivities {
-  readonly #executor: Executor
-  constructor(executor: Executor) {
+  readonly #executor: ClientPort
+  constructor(executor: ClientPort) {
     this.#executor = executor
     this.create = this.create.bind(this)
   }
@@ -5935,7 +6845,10 @@ export class PartnerBrandPartnerCardMemberMemberDiscountActivities {
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/partner/4046372594.md
    */
-  create(params: Types.BrandMemberDiscountActivityCreateParams, options?: RequestOptions) {
+  create(
+    params: Types.BrandMemberDiscountActivityCreateParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.BrandMemberDiscountActivity> {
     return this.#executor.request(
       'partner.brand.partner.cardMember.memberDiscountActivities.create',
       params,
@@ -5945,8 +6858,8 @@ export class PartnerBrandPartnerCardMemberMemberDiscountActivities {
 }
 export interface PartnerBrandPartnerCardMemberMemberDiscountActivitiesResource extends PartnerBrandPartnerCardMemberMemberDiscountActivities {}
 export class PartnerBrandPartnerCardMemberUserPointsExchangeCoupon {
-  readonly #executor: Executor
-  constructor(executor: Executor) {
+  readonly #executor: ClientPort
+  constructor(executor: ClientPort) {
     this.#executor = executor
     this.confirm = this.confirm.bind(this)
   }
@@ -5954,7 +6867,10 @@ export class PartnerBrandPartnerCardMemberUserPointsExchangeCoupon {
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/partner/4015897268.md
    */
-  confirm(params: Types.BrandMemberExchangeConfirmParams, options?: RequestOptions) {
+  confirm(
+    params: Types.BrandMemberExchangeConfirmParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.BrandMemberExchange> {
     return this.#executor.request(
       'partner.brand.partner.cardMember.userPoints.exchangeCoupon.confirm',
       params,
@@ -5964,8 +6880,8 @@ export class PartnerBrandPartnerCardMemberUserPointsExchangeCoupon {
 }
 export interface PartnerBrandPartnerCardMemberUserPointsExchangeCouponResource extends PartnerBrandPartnerCardMemberUserPointsExchangeCoupon {}
 export class PartnerBrandPartnerCardMemberUserPoints {
-  readonly #executor: Executor
-  constructor(executor: Executor) {
+  readonly #executor: ClientPort
+  constructor(executor: ClientPort) {
     this.#executor = executor
     this.sync = this.sync.bind(this)
   }
@@ -5979,7 +6895,10 @@ export class PartnerBrandPartnerCardMemberUserPoints {
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/partner/4015897280.md
    */
-  sync(params: Types.BrandMemberPointsSyncParams, options?: RequestOptions) {
+  sync(
+    params: Types.BrandMemberPointsSyncParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.BrandMemberPoints> {
     return this.#executor.request(
       'partner.brand.partner.cardMember.userPoints.sync',
       params,
@@ -5989,8 +6908,8 @@ export class PartnerBrandPartnerCardMemberUserPoints {
 }
 export interface PartnerBrandPartnerCardMemberUserPointsResource extends PartnerBrandPartnerCardMemberUserPoints {}
 export class PartnerBrandPartnerCardMember {
-  readonly #executor: Executor
-  constructor(executor: Executor) {
+  readonly #executor: ClientPort
+  constructor(executor: ClientPort) {
     this.#executor = executor
   }
   #cards?: PartnerBrandPartnerCardMemberCards
@@ -6021,8 +6940,8 @@ export class PartnerBrandPartnerCardMember {
 }
 export interface PartnerBrandPartnerCardMemberResource extends PartnerBrandPartnerCardMember {}
 export class PartnerBrandPartner {
-  readonly #executor: Executor
-  constructor(executor: Executor) {
+  readonly #executor: ClientPort
+  constructor(executor: ClientPort) {
     this.#executor = executor
   }
   #store?: PartnerBrandPartnerStore
@@ -6036,8 +6955,8 @@ export class PartnerBrandPartner {
 }
 export interface PartnerBrandPartnerResource extends PartnerBrandPartner {}
 export class PartnerBrandProfitSharingOrders {
-  readonly #executor: Executor
-  constructor(executor: Executor) {
+  readonly #executor: ClientPort
+  constructor(executor: ClientPort) {
     this.#executor = executor
     this.create = this.create.bind(this)
     this.get = this.get.bind(this)
@@ -6047,28 +6966,37 @@ export class PartnerBrandProfitSharingOrders {
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/partner/4012692975.md
    */
-  create(params: Types.BrandSharingCreateParams, options?: RequestOptions) {
+  create(
+    params: Types.BrandSharingCreateParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.BrandSharingCreated> {
     return this.#executor.request('partner.brand.profitSharing.orders.create', params, options)
   }
   /** 按收款商户、微信订单号与商户分账单号查询品牌分账或解冻。普通服务商，可显式开启瞬时故障重试。
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/partner/4012467002.md
    */
-  get(params: Types.BrandSharingGetParams, options?: RequestOptions) {
+  get(
+    params: Types.BrandSharingGetParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.BrandSharingOrder> {
     return this.#executor.request('partner.brand.profitSharing.orders.get', params, options)
   }
   /** 查询品牌订单剩余可分金额，单位分。普通服务商，可显式开启瞬时故障重试。
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/partner/4012467021.md
    */
-  amounts(params: Types.BrandSharingRemainingParams, options?: RequestOptions) {
+  amounts(
+    params: Types.BrandSharingRemainingParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.BrandSharingRemaining> {
     return this.#executor.request('partner.brand.profitSharing.orders.amounts', params, options)
   }
 }
 export interface PartnerBrandProfitSharingOrdersResource extends PartnerBrandProfitSharingOrders {}
 export class PartnerBrandProfitSharingReturnOrders {
-  readonly #executor: Executor
-  constructor(executor: Executor) {
+  readonly #executor: ClientPort
+  constructor(executor: ClientPort) {
     this.#executor = executor
     this.create = this.create.bind(this)
     this.get = this.get.bind(this)
@@ -6077,7 +7005,10 @@ export class PartnerBrandProfitSharingReturnOrders {
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/partner/4012467097.md
    */
-  create(params: Types.BrandSharingReturnCreateParams, options?: RequestOptions) {
+  create(
+    params: Types.BrandSharingReturnCreateParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.BrandSharingReturn> {
     return this.#executor.request(
       'partner.brand.profitSharing.returnOrders.create',
       params,
@@ -6088,14 +7019,17 @@ export class PartnerBrandProfitSharingReturnOrders {
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/partner/4012467011.md
    */
-  get(params: Types.BrandSharingReturnGetParams, options?: RequestOptions) {
+  get(
+    params: Types.BrandSharingReturnGetParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.BrandSharingReturn> {
     return this.#executor.request('partner.brand.profitSharing.returnOrders.get', params, options)
   }
 }
 export interface PartnerBrandProfitSharingReturnOrdersResource extends PartnerBrandProfitSharingReturnOrders {}
 export class PartnerBrandProfitSharingReceivers {
-  readonly #executor: Executor
-  constructor(executor: Executor) {
+  readonly #executor: ClientPort
+  constructor(executor: ClientPort) {
     this.#executor = executor
     this.add = this.add.bind(this)
     this.delete = this.delete.bind(this)
@@ -6104,21 +7038,27 @@ export class PartnerBrandProfitSharingReceivers {
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/partner/4012467100.md
    */
-  add(params: Types.BrandSharingReceiverAddParams, options?: RequestOptions) {
+  add(
+    params: Types.BrandSharingReceiverAddParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.BrandSharingReceiver> {
     return this.#executor.request('partner.brand.profitSharing.receivers.add', params, options)
   }
   /** 从品牌主接收方列表移除接收方。普通服务商，不自动重试。
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/partner/4012467103.md
    */
-  delete(params: Types.BrandSharingReceiverDeleteParams, options?: RequestOptions) {
+  delete(
+    params: Types.BrandSharingReceiverDeleteParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.BrandSharingReceiver> {
     return this.#executor.request('partner.brand.profitSharing.receivers.delete', params, options)
   }
 }
 export interface PartnerBrandProfitSharingReceiversResource extends PartnerBrandProfitSharingReceivers {}
 export class PartnerBrandProfitSharing {
-  readonly #executor: Executor
-  constructor(executor: Executor) {
+  readonly #executor: ClientPort
+  constructor(executor: ClientPort) {
     this.#executor = executor
     this.finishOrder = this.finishOrder.bind(this)
     this.brandConfigs = this.brandConfigs.bind(this)
@@ -6135,14 +7075,20 @@ export class PartnerBrandProfitSharing {
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/partner/4012467016.md
    */
-  finishOrder(params: Types.BrandSharingUnfreezeParams, options?: RequestOptions) {
+  finishOrder(
+    params: Types.BrandSharingUnfreezeParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.BrandSharingUnfrozen> {
     return this.#executor.request('partner.brand.profitSharing.finishOrder', params, options)
   }
   /** 查询品牌最大分账比例，单位万分之一。普通服务商，可显式开启瞬时故障重试。
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/partner/4012467022.md
    */
-  brandConfigs(params: Types.BrandSharingRatioParams, options?: RequestOptions) {
+  brandConfigs(
+    params: Types.BrandSharingRatioParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.BrandSharingRatio> {
     return this.#executor.request('partner.brand.profitSharing.brandConfigs', params, options)
   }
   #receivers?: PartnerBrandProfitSharingReceivers
@@ -6152,8 +7098,8 @@ export class PartnerBrandProfitSharing {
 }
 export interface PartnerBrandProfitSharingResource extends PartnerBrandProfitSharing {}
 export class PartnerBrand {
-  readonly #executor: Executor
-  constructor(executor: Executor) {
+  readonly #executor: ClientPort
+  constructor(executor: ClientPort) {
     this.#executor = executor
   }
   #applyments?: PartnerBrandApplyments
@@ -6175,8 +7121,8 @@ export class PartnerBrand {
 }
 export interface PartnerBrandResource extends PartnerBrand {}
 export class PartnerBrandBasicPartnerBrandsProductAuthorities {
-  readonly #executor: Executor
-  constructor(executor: Executor) {
+  readonly #executor: ClientPort
+  constructor(executor: ClientPort) {
     this.#executor = executor
     this.get = this.get.bind(this)
   }
@@ -6184,7 +7130,10 @@ export class PartnerBrandBasicPartnerBrandsProductAuthorities {
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/partner/4017410365.md
    */
-  get(params: Types.BrandAuthorityParams, options?: RequestOptions) {
+  get(
+    params: Types.BrandAuthorityParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.BrandAuthority> {
     return this.#executor.request(
       'partner.brandBasic.partner.brands.productAuthorities.get',
       params,
@@ -6194,8 +7143,8 @@ export class PartnerBrandBasicPartnerBrandsProductAuthorities {
 }
 export interface PartnerBrandBasicPartnerBrandsProductAuthoritiesResource extends PartnerBrandBasicPartnerBrandsProductAuthorities {}
 export class PartnerBrandBasicPartnerBrands {
-  readonly #executor: Executor
-  constructor(executor: Executor) {
+  readonly #executor: ClientPort
+  constructor(executor: ClientPort) {
     this.#executor = executor
   }
   #productAuthorities?: PartnerBrandBasicPartnerBrandsProductAuthorities
@@ -6207,8 +7156,8 @@ export class PartnerBrandBasicPartnerBrands {
 }
 export interface PartnerBrandBasicPartnerBrandsResource extends PartnerBrandBasicPartnerBrands {}
 export class PartnerBrandBasicPartner {
-  readonly #executor: Executor
-  constructor(executor: Executor) {
+  readonly #executor: ClientPort
+  constructor(executor: ClientPort) {
     this.#executor = executor
   }
   #brands?: PartnerBrandBasicPartnerBrands
@@ -6218,8 +7167,8 @@ export class PartnerBrandBasicPartner {
 }
 export interface PartnerBrandBasicPartnerResource extends PartnerBrandBasicPartner {}
 export class PartnerBrandBasic {
-  readonly #executor: Executor
-  constructor(executor: Executor) {
+  readonly #executor: ClientPort
+  constructor(executor: ClientPort) {
     this.#executor = executor
   }
   #partner?: PartnerBrandBasicPartner
@@ -6229,8 +7178,8 @@ export class PartnerBrandBasic {
 }
 export interface PartnerBrandBasicResource extends PartnerBrandBasic {}
 export class PartnerGoldPlanMerchants {
-  readonly #executor: Executor
-  constructor(executor: Executor) {
+  readonly #executor: ClientPort
+  constructor(executor: ClientPort) {
     this.#executor = executor
     this.changeGoldPlanStatus = this.changeGoldPlanStatus.bind(this)
     this.changeCustomPageStatus = this.changeCustomPageStatus.bind(this)
@@ -6242,7 +7191,10 @@ export class PartnerGoldPlanMerchants {
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/partner/4012473796.md
    */
-  changeGoldPlanStatus(params: Types.GoldPlanChangeParams, options?: RequestOptions) {
+  changeGoldPlanStatus(
+    params: Types.GoldPlanChangeParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.GoldPlanMerchant> {
     return this.#executor.request(
       'partner.goldPlan.merchants.changeGoldPlanStatus',
       params,
@@ -6253,7 +7205,10 @@ export class PartnerGoldPlanMerchants {
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/partner/4012473788.md
    */
-  changeCustomPageStatus(params: Types.GoldPlanReceiptParams, options?: RequestOptions) {
+  changeCustomPageStatus(
+    params: Types.GoldPlanReceiptParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.GoldPlanMerchant> {
     return this.#executor.request(
       'partner.goldPlan.merchants.changeCustomPageStatus',
       params,
@@ -6264,7 +7219,10 @@ export class PartnerGoldPlanMerchants {
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/partner/4012473784.md
    */
-  setAdvertisingIndustryFilter(params: Types.GoldPlanFilterParams, options?: RequestOptions) {
+  setAdvertisingIndustryFilter(
+    params: Types.GoldPlanFilterParams,
+    options?: RequestOptions,
+  ): APIPromise<void> {
     return this.#executor.request(
       'partner.goldPlan.merchants.setAdvertisingIndustryFilter',
       params,
@@ -6275,14 +7233,20 @@ export class PartnerGoldPlanMerchants {
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/partner/4012473794.md
    */
-  openAdvertisingShow(params: Types.GoldPlanOpenAdsParams, options?: RequestOptions) {
+  openAdvertisingShow(
+    params: Types.GoldPlanOpenAdsParams,
+    options?: RequestOptions,
+  ): APIPromise<void> {
     return this.#executor.request('partner.goldPlan.merchants.openAdvertisingShow', params, options)
   }
   /** 关闭点金计划广告展示。普通服务商、渠道商，不自动重试。
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/partner/4012473781.md
    */
-  closeAdvertisingShow(params: Types.GoldPlanCloseAdsParams, options?: RequestOptions) {
+  closeAdvertisingShow(
+    params: Types.GoldPlanCloseAdsParams,
+    options?: RequestOptions,
+  ): APIPromise<void> {
     return this.#executor.request(
       'partner.goldPlan.merchants.closeAdvertisingShow',
       params,
@@ -6292,8 +7256,8 @@ export class PartnerGoldPlanMerchants {
 }
 export interface PartnerGoldPlanMerchantsResource extends PartnerGoldPlanMerchants {}
 export class PartnerGoldPlan {
-  readonly #executor: Executor
-  constructor(executor: Executor) {
+  readonly #executor: ClientPort
+  constructor(executor: ClientPort) {
     this.#executor = executor
   }
   #merchants?: PartnerGoldPlanMerchants
@@ -6303,8 +7267,8 @@ export class PartnerGoldPlan {
 }
 export interface PartnerGoldPlanResource extends PartnerGoldPlan {}
 export class PartnerPayScorePartnerServiceOrder {
-  readonly #executor: Executor
-  constructor(executor: Executor) {
+  readonly #executor: ClientPort
+  constructor(executor: ClientPort) {
     this.#executor = executor
     this.create = this.create.bind(this)
     this.get = this.get.bind(this)
@@ -6317,49 +7281,64 @@ export class PartnerPayScorePartnerServiceOrder {
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/partner/4013138534.md
    */
-  create(params: Types.PartnerPayScoreOrderCreateParams, options?: RequestOptions) {
+  create(
+    params: Types.PartnerPayScoreOrderCreateParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.PartnerPayScoreOrderCreated> {
     return this.#executor.request('partner.payScore.partner.serviceOrder.create', params, options)
   }
   /** 按商户服务订单号或确认页查单 ID 查询支付分订单。普通服务商，可显式开启瞬时故障重试。
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/partner/4013138559.md
    */
-  get(params: Types.PartnerPayScoreOrderGetParams, options?: RequestOptions) {
+  get(
+    params: Types.PartnerPayScoreOrderGetParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.PartnerPayScoreOrderDetail> {
     return this.#executor.request('partner.payScore.partner.serviceOrder.get', params, options)
   }
   /** 取消未完成的支付分订单。普通服务商，不自动重试。
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/partner/4013138589.md
    */
-  cancel(params: Types.PartnerPayScoreOrderCancelParams, options?: RequestOptions) {
+  cancel(
+    params: Types.PartnerPayScoreOrderCancelParams,
+    options?: RequestOptions,
+  ): APIPromise<void> {
     return this.#executor.request('partner.payScore.partner.serviceOrder.cancel', params, options)
   }
   /** 完结支付分订单并按实际明细收款。普通服务商，不自动重试。
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/partner/4013138598.md
    */
-  complete(params: Types.PartnerPayScoreOrderCompleteParams, options?: RequestOptions) {
+  complete(
+    params: Types.PartnerPayScoreOrderCompleteParams,
+    options?: RequestOptions,
+  ): APIPromise<void> {
     return this.#executor.request('partner.payScore.partner.serviceOrder.complete', params, options)
   }
   /** 下调待支付的支付分订单金额。普通服务商，不自动重试。
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/partner/4013138819.md
    */
-  modify(params: Types.PartnerPayScoreOrderModifyParams, options?: RequestOptions) {
+  modify(
+    params: Types.PartnerPayScoreOrderModifyParams,
+    options?: RequestOptions,
+  ): APIPromise<void> {
     return this.#executor.request('partner.payScore.partner.serviceOrder.modify', params, options)
   }
   /** 同步已在其他渠道收款的支付分订单。普通服务商，不自动重试。
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/partner/4013138975.md
    */
-  sync(params: Types.PartnerPayScoreOrderSyncParams, options?: RequestOptions) {
+  sync(params: Types.PartnerPayScoreOrderSyncParams, options?: RequestOptions): APIPromise<void> {
     return this.#executor.request('partner.payScore.partner.serviceOrder.sync', params, options)
   }
 }
 export interface PartnerPayScorePartnerServiceOrderResource extends PartnerPayScorePartnerServiceOrder {}
 export class PartnerPayScorePartner {
-  readonly #executor: Executor
-  constructor(executor: Executor) {
+  readonly #executor: ClientPort
+  constructor(executor: ClientPort) {
     this.#executor = executor
   }
   #serviceOrder?: PartnerPayScorePartnerServiceOrder
@@ -6369,8 +7348,8 @@ export class PartnerPayScorePartner {
 }
 export interface PartnerPayScorePartnerResource extends PartnerPayScorePartner {}
 export class PartnerPayScore {
-  readonly #executor: Executor
-  constructor(executor: Executor) {
+  readonly #executor: ClientPort
+  constructor(executor: ClientPort) {
     this.#executor = executor
   }
   #partner?: PartnerPayScorePartner
@@ -6380,8 +7359,8 @@ export class PartnerPayScore {
 }
 export interface PartnerPayScoreResource extends PartnerPayScore {}
 export class PartnerMobilePlusContract {
-  readonly #executor: Executor
-  constructor(executor: Executor) {
+  readonly #executor: ClientPort
+  constructor(executor: ClientPort) {
     this.#executor = executor
     this.presign = this.presign.bind(this)
     this.queryContractByContractNo = this.queryContractByContractNo.bind(this)
@@ -6392,14 +7371,20 @@ export class PartnerMobilePlusContract {
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/partner/4070039293.md
    */
-  presign(params: Types.PartnerMobilePlusPresignParams, options?: RequestOptions) {
+  presign(
+    params: Types.PartnerMobilePlusPresignParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.MobilePlusPresignToken> {
     return this.#executor.request('partner.mobilePlus.contract.presign', params, options)
   }
   /** 按微信协议号查约，须核对本地签约记录。普通服务商，可显式开启瞬时故障重试。
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/partner/4070039350.md
    */
-  queryContractByContractNo(params: Types.MobilePlusContractGetParams, options?: RequestOptions) {
+  queryContractByContractNo(
+    params: Types.MobilePlusContractGetParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.PartnerMobilePlusContract> {
     return this.#executor.request(
       'partner.mobilePlus.contract.queryContractByContractNo',
       params,
@@ -6413,7 +7398,7 @@ export class PartnerMobilePlusContract {
   queryContractByOutContractNo(
     params: Types.MobilePlusContractGetByOutContractNoParams,
     options?: RequestOptions,
-  ) {
+  ): APIPromise<Types.PartnerMobilePlusContract> {
     return this.#executor.request(
       'partner.mobilePlus.contract.queryContractByOutContractNo',
       params,
@@ -6424,14 +7409,17 @@ export class PartnerMobilePlusContract {
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/partner/4070039492.md
    */
-  terminateContract(params: Types.PartnerMobilePlusTerminateParams, options?: RequestOptions) {
+  terminateContract(
+    params: Types.PartnerMobilePlusTerminateParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.MobilePlusTermination> {
     return this.#executor.request('partner.mobilePlus.contract.terminateContract', params, options)
   }
 }
 export interface PartnerMobilePlusContractResource extends PartnerMobilePlusContract {}
 export class PartnerMobilePlusOrders {
-  readonly #executor: Executor
-  constructor(executor: Executor) {
+  readonly #executor: ClientPort
+  constructor(executor: ClientPort) {
     this.#executor = executor
     this.create = this.create.bind(this)
     this.get = this.get.bind(this)
@@ -6440,21 +7428,27 @@ export class PartnerMobilePlusOrders {
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/partner/4070039553.md
    */
-  create(params: Types.PartnerMobilePlusOrderCreateParams, options?: RequestOptions) {
+  create(
+    params: Types.PartnerMobilePlusOrderCreateParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.PartnerMobilePlusOrderAcceptance> {
     return this.#executor.request('partner.mobilePlus.orders.create', params, options)
   }
   /** 按商户订单号查询高速手机+代扣结果。普通服务商，可显式开启瞬时故障重试。
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/partner/4070042620.md
    */
-  get(params: Types.PartnerMobilePlusOrderGetParams, options?: RequestOptions) {
+  get(
+    params: Types.PartnerMobilePlusOrderGetParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.PartnerMobilePlusOrder> {
     return this.#executor.request('partner.mobilePlus.orders.get', params, options)
   }
 }
 export interface PartnerMobilePlusOrdersResource extends PartnerMobilePlusOrders {}
 export class PartnerMobilePlus {
-  readonly #executor: Executor
-  constructor(executor: Executor) {
+  readonly #executor: ClientPort
+  constructor(executor: ClientPort) {
     this.#executor = executor
   }
   #contract?: PartnerMobilePlusContract
@@ -6468,8 +7462,8 @@ export class PartnerMobilePlus {
 }
 export interface PartnerMobilePlusResource extends PartnerMobilePlus {}
 export class PartnerVehicleParkingParkings {
-  readonly #executor: Executor
-  constructor(executor: Executor) {
+  readonly #executor: ClientPort
+  constructor(executor: ClientPort) {
     this.#executor = executor
     this.create = this.create.bind(this)
   }
@@ -6477,14 +7471,17 @@ export class PartnerVehicleParkingParkings {
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/partner/4012533994.md
    */
-  create(params: Types.PartnerParkingEntryCreateParams, options?: RequestOptions) {
+  create(
+    params: Types.PartnerParkingEntryCreateParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.ParkingEntry> {
     return this.#executor.request('partner.vehicle.parking.parkings.create', params, options)
   }
 }
 export interface PartnerVehicleParkingParkingsResource extends PartnerVehicleParkingParkings {}
 export class PartnerVehicleParkingServices {
-  readonly #executor: Executor
-  constructor(executor: Executor) {
+  readonly #executor: ClientPort
+  constructor(executor: ClientPort) {
     this.#executor = executor
     this.find = this.find.bind(this)
   }
@@ -6492,14 +7489,17 @@ export class PartnerVehicleParkingServices {
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/partner/4012534183.md
    */
-  find(params: Types.PartnerParkingServiceFindParams, options?: RequestOptions) {
+  find(
+    params: Types.PartnerParkingServiceFindParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.ParkingService> {
     return this.#executor.request('partner.vehicle.parking.services.find', params, options)
   }
 }
 export interface PartnerVehicleParkingServicesResource extends PartnerVehicleParkingServices {}
 export class PartnerVehicleParking {
-  readonly #executor: Executor
-  constructor(executor: Executor) {
+  readonly #executor: ClientPort
+  constructor(executor: ClientPort) {
     this.#executor = executor
   }
   #parkings?: PartnerVehicleParkingParkings
@@ -6513,8 +7513,8 @@ export class PartnerVehicleParking {
 }
 export interface PartnerVehicleParkingResource extends PartnerVehicleParking {}
 export class PartnerVehicleTransactions {
-  readonly #executor: Executor
-  constructor(executor: Executor) {
+  readonly #executor: ClientPort
+  constructor(executor: ClientPort) {
     this.#executor = executor
     this.get = this.get.bind(this)
     this.parking = this.parking.bind(this)
@@ -6523,21 +7523,27 @@ export class PartnerVehicleTransactions {
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/partner/4012534441.md
    */
-  get(params: Types.PartnerParkingOrderGetParams, options?: RequestOptions) {
+  get(
+    params: Types.PartnerParkingOrderGetParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.PartnerParkingOrder> {
     return this.#executor.request('partner.vehicle.transactions.get', params, options)
   }
   /** 提交异步停车扣费，核对原入场 ID 与受理状态。普通服务商，不自动重试。
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/partner/4012534427.md
    */
-  parking(params: Types.PartnerParkingOrderCreateParams, options?: RequestOptions) {
+  parking(
+    params: Types.PartnerParkingOrderCreateParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.PartnerParkingOrderAcceptance> {
     return this.#executor.request('partner.vehicle.transactions.parking', params, options)
   }
 }
 export interface PartnerVehicleTransactionsResource extends PartnerVehicleTransactions {}
 export class PartnerVehicle {
-  readonly #executor: Executor
-  constructor(executor: Executor) {
+  readonly #executor: ClientPort
+  constructor(executor: ClientPort) {
     this.#executor = executor
   }
   #parking?: PartnerVehicleParking
@@ -6551,8 +7557,8 @@ export class PartnerVehicle {
 }
 export interface PartnerVehicleResource extends PartnerVehicle {}
 export class PartnerParkingRemindersApplication {
-  readonly #executor: Executor
-  constructor(executor: Executor) {
+  readonly #executor: ClientPort
+  constructor(executor: ClientPort) {
     this.#executor = executor
     this.create = this.create.bind(this)
     this.query = this.query.bind(this)
@@ -6562,28 +7568,37 @@ export class PartnerParkingRemindersApplication {
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/partner/4019557780.md
    */
-  create(params: Types.ParkingReminderCreateParams, options?: RequestOptions) {
+  create(
+    params: Types.ParkingReminderCreateParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.ParkingReminderCreated> {
     return this.#executor.request('partner.parking.reminders.application.create', params, options)
   }
   /** 按审核单号和商户停车场编号查询申请。普通服务商、平台商户，可显式开启瞬时故障重试。
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/partner/4019557794.md
    */
-  query(params: Types.ParkingReminderGetParams, options?: RequestOptions) {
+  query(
+    params: Types.ParkingReminderGetParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.ParkingReminderDetail> {
     return this.#executor.request('partner.parking.reminders.application.query', params, options)
   }
   /** 撤回停车场进件申请。普通服务商、平台商户，不自动重试。
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/partner/4019557799.md
    */
-  withdraw(params: Types.ParkingReminderWithdrawParams, options?: RequestOptions) {
+  withdraw(
+    params: Types.ParkingReminderWithdrawParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.ParkingReminderAccepted> {
     return this.#executor.request('partner.parking.reminders.application.withdraw', params, options)
   }
 }
 export interface PartnerParkingRemindersApplicationResource extends PartnerParkingRemindersApplication {}
 export class PartnerParkingRemindersApplications {
-  readonly #executor: Executor
-  constructor(executor: Executor) {
+  readonly #executor: ClientPort
+  constructor(executor: ClientPort) {
     this.#executor = executor
     this.list = this.list.bind(this)
   }
@@ -6591,14 +7606,17 @@ export class PartnerParkingRemindersApplications {
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/partner/4019557811.md
    */
-  list(params: Types.ParkingReminderListParams, options?: RequestOptions) {
+  list(
+    params: Types.ParkingReminderListParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.ParkingReminderPage> {
     return this.#executor.request('partner.parking.reminders.applications.list', params, options)
   }
 }
 export interface PartnerParkingRemindersApplicationsResource extends PartnerParkingRemindersApplications {}
 export class PartnerParkingReminders {
-  readonly #executor: Executor
-  constructor(executor: Executor) {
+  readonly #executor: ClientPort
+  constructor(executor: ClientPort) {
     this.#executor = executor
     this.entry = this.entry.bind(this)
     this.exit = this.exit.bind(this)
@@ -6619,49 +7637,67 @@ export class PartnerParkingReminders {
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/partner/4019557757.md
    */
-  entry(params: Types.ParkingReminderEntryParams, options?: RequestOptions) {
+  entry(
+    params: Types.ParkingReminderEntryParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.ParkingReminderEntered> {
     return this.#executor.request('partner.parking.reminders.entry', params, options)
   }
   /** 同步车辆离场，可一并同步微信支付结果。普通服务商、平台商户，不自动重试。
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/partner/4019557725.md
    */
-  exit(params: Types.ParkingReminderExitParams, options?: RequestOptions) {
+  exit(
+    params: Types.ParkingReminderExitParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.ParkingReminderAccepted> {
     return this.#executor.request('partner.parking.reminders.exit', params, options)
   }
   /** 同步微信支付缴费结果。普通服务商、平台商户，不自动重试。
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/partner/4019557765.md
    */
-  payment(params: Types.ParkingReminderPaymentParams, options?: RequestOptions) {
+  payment(
+    params: Types.ParkingReminderPaymentParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.ParkingReminderAccepted> {
     return this.#executor.request('partner.parking.reminders.payment', params, options)
   }
   /** 同步月卡等非临停费用。普通服务商、平台商户，不自动重试。
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/partner/4020338487.md
    */
-  extPayment(params: Types.ParkingReminderExtPaymentParams, options?: RequestOptions) {
+  extPayment(
+    params: Types.ParkingReminderExtPaymentParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.ParkingReminderAccepted> {
     return this.#executor.request('partner.parking.reminders.extPayment', params, options)
   }
   /** 按商户或微信停车场编号查询启用情况。普通服务商、平台商户，可显式开启瞬时故障重试。
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/partner/4023070758.md
    */
-  parkingLot(params: Types.ParkingReminderLotGetParams, options?: RequestOptions) {
+  parkingLot(
+    params: Types.ParkingReminderLotGetParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.ParkingReminderLotDetail> {
     return this.#executor.request('partner.parking.reminders.parkingLot', params, options)
   }
   /** 主动查询停车费用和当前状态。普通服务商、平台商户，不自动重试。
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/partner/4019557825.md
    */
-  parkingFee(params: Types.ParkingReminderFeeParams, options?: RequestOptions) {
+  parkingFee(
+    params: Types.ParkingReminderFeeParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.ParkingReminderFee> {
     return this.#executor.request('partner.parking.reminders.parkingFee', params, options)
   }
 }
 export interface PartnerParkingRemindersResource extends PartnerParkingReminders {}
 export class PartnerParking {
-  readonly #executor: Executor
-  constructor(executor: Executor) {
+  readonly #executor: ClientPort
+  constructor(executor: ClientPort) {
     this.#executor = executor
   }
   #reminders?: PartnerParkingReminders
@@ -6671,8 +7707,8 @@ export class PartnerParking {
 }
 export interface PartnerParkingResource extends PartnerParking {}
 export class PartnerMedInsOrders {
-  readonly #executor: Executor
-  constructor(executor: Executor) {
+  readonly #executor: ClientPort
+  constructor(executor: ClientPort) {
     this.#executor = executor
     this.create = this.create.bind(this)
     this.get = this.get.bind(this)
@@ -6682,7 +7718,10 @@ export class PartnerMedInsOrders {
    * @see https://pay.weixin.qq.com/doc/v3/partner/4012503131.md
    * @see https://pay.weixin.qq.com/doc/v3/partner/4018300080.md
    */
-  create(params: Types.PartnerMedicalOrderCreateParams, options?: RequestOptions) {
+  create(
+    params: Types.PartnerMedicalOrderCreateParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.PartnerMedicalOrder> {
     return this.#executor.request('partner.medIns.orders.create', params, options)
   }
   /** 按医保自费混合订单号查单。可显式开启瞬时故障重试。
@@ -6710,14 +7749,17 @@ export class PartnerMedInsOrders {
     params: Types.PartnerMedicalOrderGetParams,
     options?: RequestOptions,
   ): APIPromise<Types.PartnerMedicalOrder>
-  get(params: Types.PartnerMedicalOrderGetParams, options?: RequestOptions) {
+  get(
+    params: Types.PartnerMedicalOrderGetParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.PartnerMedicalOrder> {
     return this.#executor.request('partner.medIns.orders.get', params, options)
   }
 }
 export interface PartnerMedInsOrdersResource extends PartnerMedInsOrders {}
 export class PartnerMedInsRefunds {
-  readonly #executor: Executor
-  constructor(executor: Executor) {
+  readonly #executor: ClientPort
+  constructor(executor: ClientPort) {
     this.#executor = executor
     this.notify = this.notify.bind(this)
   }
@@ -6726,14 +7768,17 @@ export class PartnerMedInsRefunds {
    * @see https://pay.weixin.qq.com/doc/v3/partner/4012166534.md
    * @see https://pay.weixin.qq.com/doc/v3/partner/4018300085.md
    */
-  notify(params: Types.PartnerMedicalRefundNotifyParams, options?: RequestOptions) {
+  notify(
+    params: Types.PartnerMedicalRefundNotifyParams,
+    options?: RequestOptions,
+  ): APIPromise<void> {
     return this.#executor.request('partner.medIns.refunds.notify', params, options)
   }
 }
 export interface PartnerMedInsRefundsResource extends PartnerMedInsRefunds {}
 export class PartnerMedIns {
-  readonly #executor: Executor
-  constructor(executor: Executor) {
+  readonly #executor: ClientPort
+  constructor(executor: ClientPort) {
     this.#executor = executor
   }
   #orders?: PartnerMedInsOrders
@@ -6747,8 +7792,8 @@ export class PartnerMedIns {
 }
 export interface PartnerMedInsResource extends PartnerMedIns {}
 export class PartnerNewTaxControlFapiaoFapiaoMerchant {
-  readonly #executor: Executor
-  constructor(executor: Executor) {
+  readonly #executor: ClientPort
+  constructor(executor: ClientPort) {
     this.#executor = executor
     this.getSpInviteUrl = this.getSpInviteUrl.bind(this)
     this.listSpInviteMchInfo = this.listSpInviteMchInfo.bind(this)
@@ -6757,7 +7802,10 @@ export class PartnerNewTaxControlFapiaoFapiaoMerchant {
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/partner/4015941495.md
    */
-  getSpInviteUrl(params: Types.InvoiceInviteUrlParams, options?: RequestOptions) {
+  getSpInviteUrl(
+    params: Types.InvoiceInviteUrlParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.InvoiceInviteUrl> {
     return this.#executor.request(
       'partner.newTaxControlFapiao.fapiaoMerchant.getSpInviteUrl',
       params,
@@ -6768,7 +7816,10 @@ export class PartnerNewTaxControlFapiaoFapiaoMerchant {
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/partner/4015941524.md
    */
-  listSpInviteMchInfo(params: Types.InvoiceInvitedListParams, options?: RequestOptions) {
+  listSpInviteMchInfo(
+    params: Types.InvoiceInvitedListParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.InvoiceInvitedPage> {
     return this.#executor.request(
       'partner.newTaxControlFapiao.fapiaoMerchant.listSpInviteMchInfo',
       params,
@@ -6778,8 +7829,8 @@ export class PartnerNewTaxControlFapiaoFapiaoMerchant {
 }
 export interface PartnerNewTaxControlFapiaoFapiaoMerchantResource extends PartnerNewTaxControlFapiaoFapiaoMerchant {}
 export class PartnerNewTaxControlFapiaoMerchant {
-  readonly #executor: Executor
-  constructor(executor: Executor) {
+  readonly #executor: ClientPort
+  constructor(executor: ClientPort) {
     this.#executor = executor
     this.checkStatus = this.checkStatus.bind(this)
     this.developmentConfig = this.developmentConfig.bind(this)
@@ -6788,7 +7839,10 @@ export class PartnerNewTaxControlFapiaoMerchant {
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/partner/4015792561.md
    */
-  checkStatus(params: Types.InvoiceMerchantStatusParams, options?: RequestOptions) {
+  checkStatus(
+    params: Types.InvoiceMerchantStatusParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.InvoiceMerchantStatus> {
     return this.#executor.request(
       'partner.newTaxControlFapiao.merchant.checkStatus',
       params,
@@ -6799,7 +7853,10 @@ export class PartnerNewTaxControlFapiaoMerchant {
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/partner/4015792563.md
    */
-  developmentConfig(params: Types.InvoiceConfigureParams, options?: RequestOptions) {
+  developmentConfig(
+    params: Types.InvoiceConfigureParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.InvoiceConfiguration> {
     return this.#executor.request(
       'partner.newTaxControlFapiao.merchant.developmentConfig',
       params,
@@ -6809,8 +7866,8 @@ export class PartnerNewTaxControlFapiaoMerchant {
 }
 export interface PartnerNewTaxControlFapiaoMerchantResource extends PartnerNewTaxControlFapiaoMerchant {}
 export class PartnerNewTaxControlFapiaoCardTemplate {
-  readonly #executor: Executor
-  constructor(executor: Executor) {
+  readonly #executor: ClientPort
+  constructor(executor: ClientPort) {
     this.#executor = executor
     this.create = this.create.bind(this)
   }
@@ -6818,7 +7875,10 @@ export class PartnerNewTaxControlFapiaoCardTemplate {
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/partner/4015792562.md
    */
-  create(params: Types.InvoiceTemplateCreateParams, options?: RequestOptions) {
+  create(
+    params: Types.InvoiceTemplateCreateParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.InvoiceTemplate> {
     return this.#executor.request(
       'partner.newTaxControlFapiao.cardTemplate.create',
       params,
@@ -6828,8 +7888,8 @@ export class PartnerNewTaxControlFapiaoCardTemplate {
 }
 export interface PartnerNewTaxControlFapiaoCardTemplateResource extends PartnerNewTaxControlFapiaoCardTemplate {}
 export class PartnerNewTaxControlFapiaoUserTitle {
-  readonly #executor: Executor
-  constructor(executor: Executor) {
+  readonly #executor: ClientPort
+  constructor(executor: ClientPort) {
     this.#executor = executor
     this.titleUrl = this.titleUrl.bind(this)
     this.get = this.get.bind(this)
@@ -6838,21 +7898,27 @@ export class PartnerNewTaxControlFapiaoUserTitle {
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/partner/4015770776.md
    */
-  titleUrl(params: Types.InvoiceTitleUrlParams, options?: RequestOptions) {
+  titleUrl(
+    params: Types.InvoiceTitleUrlParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.InvoiceTitleUrl> {
     return this.#executor.request('partner.newTaxControlFapiao.userTitle.titleUrl', params, options)
   }
   /** 查询用户填写的抬头。普通服务商，可显式开启瞬时故障重试。
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/partner/4015784260.md
    */
-  get(params: Types.InvoiceTitleGetParams, options?: RequestOptions) {
+  get(
+    params: Types.InvoiceTitleGetParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.InvoiceTitle> {
     return this.#executor.request('partner.newTaxControlFapiao.userTitle.get', params, options)
   }
 }
 export interface PartnerNewTaxControlFapiaoUserTitleResource extends PartnerNewTaxControlFapiaoUserTitle {}
 export class PartnerNewTaxControlFapiaoFapiaoApplicationsFapiaoFiles {
-  readonly #executor: Executor
-  constructor(executor: Executor) {
+  readonly #executor: ClientPort
+  constructor(executor: ClientPort) {
     this.#executor = executor
     this.get = this.get.bind(this)
     this.download = this.download.bind(this)
@@ -6862,13 +7928,17 @@ export class PartnerNewTaxControlFapiaoFapiaoApplicationsFapiaoFiles {
    * @see https://pay.weixin.qq.com/doc/v3/partner/4015792576.md
    * @see https://pay.weixin.qq.com/doc/v3/partner/4015792569.md
    */
-  get(params: Types.InvoiceFilesGetParams, options?: RequestOptions) {
+  get(
+    params: Types.InvoiceFilesGetParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.InvoiceFiles> {
     return this.#executor.request(
       'partner.newTaxControlFapiao.fapiaoApplications.fapiaoFiles.get',
       params,
       options,
     )
   }
+
   /** 仅接受同一客户端最近验签的查询结果。下载时不使用普通 API 请求头，返回已核对 SM3 的文件。 */
   download(
     files: Types.InvoiceFiles,
@@ -6880,8 +7950,8 @@ export class PartnerNewTaxControlFapiaoFapiaoApplicationsFapiaoFiles {
 }
 export interface PartnerNewTaxControlFapiaoFapiaoApplicationsFapiaoFilesResource extends PartnerNewTaxControlFapiaoFapiaoApplicationsFapiaoFiles {}
 export class PartnerNewTaxControlFapiaoFapiaoApplications {
-  readonly #executor: Executor
-  constructor(executor: Executor) {
+  readonly #executor: ClientPort
+  constructor(executor: ClientPort) {
     this.#executor = executor
     this.issueGeneral = this.issueGeneral.bind(this)
     this.realEstateLeasing = this.realEstateLeasing.bind(this)
@@ -6893,11 +7963,14 @@ export class PartnerNewTaxControlFapiaoFapiaoApplications {
     this.insertCards = this.insertCards.bind(this)
   }
   /** 开具通用行业电子发票。普通服务商，不自动重试。
-   * HTTP 202 仅表示请求已受理。等待结果通知或使用 newTaxControlFapiao.fapiaoApplications.get 按原申请单核实。
+   * HTTP 202 仅表示请求已受理。等待结果通知，或用 PartnerApplicationAPI.query（路径 newTaxControlFapiao.fapiaoApplications.get）按原申请单核实。
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/partner/4015792574.md
    */
-  issueGeneral(params: Types.InvoiceIssueGeneralParams, options?: RequestOptions) {
+  issueGeneral(
+    params: Types.InvoiceIssueGeneralParams,
+    options?: RequestOptions,
+  ): APIPromise<void> {
     return this.#executor.request(
       'partner.newTaxControlFapiao.fapiaoApplications.issueGeneral',
       params,
@@ -6905,11 +7978,14 @@ export class PartnerNewTaxControlFapiaoFapiaoApplications {
     )
   }
   /** 开具不动产租赁行业电子发票。普通服务商，不自动重试。
-   * HTTP 202 仅表示请求已受理。等待结果通知或使用 newTaxControlFapiao.fapiaoApplications.get 按原申请单核实。
+   * HTTP 202 仅表示请求已受理。等待结果通知，或用 PartnerApplicationAPI.query（路径 newTaxControlFapiao.fapiaoApplications.get）按原申请单核实。
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/partner/4015941740.md
    */
-  realEstateLeasing(params: Types.InvoiceIssueRealEstateLeasingParams, options?: RequestOptions) {
+  realEstateLeasing(
+    params: Types.InvoiceIssueRealEstateLeasingParams,
+    options?: RequestOptions,
+  ): APIPromise<void> {
     return this.#executor.request(
       'partner.newTaxControlFapiao.fapiaoApplications.realEstateLeasing',
       params,
@@ -6917,11 +7993,14 @@ export class PartnerNewTaxControlFapiaoFapiaoApplications {
     )
   }
   /** 开具成品油行业电子发票。普通服务商，不自动重试。
-   * HTTP 202 仅表示请求已受理。等待结果通知或使用 newTaxControlFapiao.fapiaoApplications.get 按原申请单核实。
+   * HTTP 202 仅表示请求已受理。等待结果通知，或用 PartnerApplicationAPI.query（路径 newTaxControlFapiao.fapiaoApplications.get）按原申请单核实。
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/partner/4016760559.md
    */
-  issueRefinedOil(params: Types.InvoiceIssueRefinedOilParams, options?: RequestOptions) {
+  issueRefinedOil(
+    params: Types.InvoiceIssueRefinedOilParams,
+    options?: RequestOptions,
+  ): APIPromise<void> {
     return this.#executor.request(
       'partner.newTaxControlFapiao.fapiaoApplications.issueRefinedOil',
       params,
@@ -6929,14 +8008,14 @@ export class PartnerNewTaxControlFapiaoFapiaoApplications {
     )
   }
   /** 开具旅客运输行业电子发票。普通服务商，不自动重试。
-   * HTTP 202 仅表示请求已受理。等待结果通知或使用 newTaxControlFapiao.fapiaoApplications.get 按原申请单核实。
+   * HTTP 202 仅表示请求已受理。等待结果通知，或用 PartnerApplicationAPI.query（路径 newTaxControlFapiao.fapiaoApplications.get）按原申请单核实。
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/partner/4025863376.md
    */
   issuePassengerTransport(
     params: Types.InvoiceIssuePassengerTransportParams,
     options?: RequestOptions,
-  ) {
+  ): APIPromise<void> {
     return this.#executor.request(
       'partner.newTaxControlFapiao.fapiaoApplications.issuePassengerTransport',
       params,
@@ -6944,11 +8023,11 @@ export class PartnerNewTaxControlFapiaoFapiaoApplications {
     )
   }
   /** 申请冲红电子发票，受理后按申请单回查。普通服务商，不自动重试。
-   * HTTP 202 仅表示请求已受理。等待结果通知或使用 newTaxControlFapiao.fapiaoApplications.get 按原申请单核实。
+   * HTTP 202 仅表示请求已受理。等待结果通知，或用 PartnerApplicationAPI.query（路径 newTaxControlFapiao.fapiaoApplications.get）按原申请单核实。
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/partner/4015792575.md
    */
-  reverse(params: Types.InvoiceReverseParams, options?: RequestOptions) {
+  reverse(params: Types.InvoiceReverseParams, options?: RequestOptions): APIPromise<void> {
     return this.#executor.request(
       'partner.newTaxControlFapiao.fapiaoApplications.reverse',
       params,
@@ -6959,7 +8038,10 @@ export class PartnerNewTaxControlFapiaoFapiaoApplications {
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/partner/4015792567.md
    */
-  get(params: Types.InvoiceApplicationGetParams, options?: RequestOptions) {
+  get(
+    params: Types.InvoiceApplicationGetParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.InvoiceApplication> {
     return this.#executor.request(
       'partner.newTaxControlFapiao.fapiaoApplications.get',
       params,
@@ -6976,7 +8058,10 @@ export class PartnerNewTaxControlFapiaoFapiaoApplications {
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/partner/4015792580.md
    */
-  uploadFapiaoFile(params: Types.InvoiceFileUploadParams, options?: RequestOptions) {
+  uploadFapiaoFile(
+    params: Types.InvoiceFileUploadParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.InvoiceFileUpload> {
     return this.#executor.request(
       'partner.newTaxControlFapiao.fapiaoApplications.uploadFapiaoFile',
       params,
@@ -6984,11 +8069,11 @@ export class PartnerNewTaxControlFapiaoFapiaoApplications {
     )
   }
   /** 将自行开具的发票插入卡包，受理后按申请单回查。普通服务商，不自动重试。
-   * HTTP 202 仅表示请求已受理。等待结果通知或使用 newTaxControlFapiao.fapiaoApplications.get 按原申请单核实。
+   * HTTP 202 仅表示请求已受理。等待结果通知，或用 PartnerApplicationAPI.query（路径 newTaxControlFapiao.fapiaoApplications.get）按原申请单核实。
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/partner/4015792579.md
    */
-  insertCards(params: Types.InvoiceInsertParams, options?: RequestOptions) {
+  insertCards(params: Types.InvoiceInsertParams, options?: RequestOptions): APIPromise<void> {
     return this.#executor.request(
       'partner.newTaxControlFapiao.fapiaoApplications.insertCards',
       params,
@@ -6998,8 +8083,8 @@ export class PartnerNewTaxControlFapiaoFapiaoApplications {
 }
 export interface PartnerNewTaxControlFapiaoFapiaoApplicationsResource extends PartnerNewTaxControlFapiaoFapiaoApplications {}
 export class PartnerNewTaxControlFapiao {
-  readonly #executor: Executor
-  constructor(executor: Executor) {
+  readonly #executor: ClientPort
+  constructor(executor: ClientPort) {
     this.#executor = executor
   }
   #fapiaoMerchant?: PartnerNewTaxControlFapiaoFapiaoMerchant
@@ -7027,8 +8112,8 @@ export class PartnerNewTaxControlFapiao {
 }
 export interface PartnerNewTaxControlFapiaoResource extends PartnerNewTaxControlFapiao {}
 export class PartnerMerchantRiskManageViolationNotifications {
-  readonly #executor: Executor
-  constructor(executor: Executor) {
+  readonly #executor: ClientPort
+  constructor(executor: ClientPort) {
     this.#executor = executor
     this.get = this.get.bind(this)
     this.delete = this.delete.bind(this)
@@ -7038,7 +8123,10 @@ export class PartnerMerchantRiskManageViolationNotifications {
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/partner/4012471327.md
    */
-  get(params: Types.LegacyViolationCallbackParams, options?: RequestOptions) {
+  get(
+    params: Types.LegacyViolationCallbackParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.LegacyViolationAddress> {
     return this.#executor.request(
       'partner.merchantRiskManage.violationNotifications.get',
       params,
@@ -7050,7 +8138,7 @@ export class PartnerMerchantRiskManageViolationNotifications {
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/partner/4012471334.md
    */
-  delete(params: Types.LegacyViolationCallbackParams, options?: RequestOptions) {
+  delete(params: Types.LegacyViolationCallbackParams, options?: RequestOptions): APIPromise<void> {
     return this.#executor.request(
       'partner.merchantRiskManage.violationNotifications.delete',
       params,
@@ -7060,8 +8148,8 @@ export class PartnerMerchantRiskManageViolationNotifications {
 }
 export interface PartnerMerchantRiskManageViolationNotificationsResource extends PartnerMerchantRiskManageViolationNotifications {}
 export class PartnerMerchantRiskManage {
-  readonly #executor: Executor
-  constructor(executor: Executor) {
+  readonly #executor: ClientPort
+  constructor(executor: ClientPort) {
     this.#executor = executor
   }
   #violationNotifications?: PartnerMerchantRiskManageViolationNotifications
@@ -7073,18 +8161,21 @@ export class PartnerMerchantRiskManage {
 }
 export interface PartnerMerchantRiskManageResource extends PartnerMerchantRiskManage {}
 export class PartnerMchOperateRiskWithdrawlApply {
-  readonly #executor: Executor
-  constructor(executor: Executor) {
+  readonly #executor: ClientPort
+  constructor(executor: ClientPort) {
     this.#executor = executor
     this.create = this.create.bind(this)
     this.get = this.get.bind(this)
   }
   /** 旧流程为已注销二级商户提交余额提现申请，结果不明时先查原单。平台商户，不自动重试。
-   * @deprecated 注销旧流程将逐步下线。新接入优先使用 ecommerce.account.applyCancelWithdraw。
+   * @deprecated 注销旧流程将逐步下线。新接入优先使用 pay/ecommerce 的 PartnerCancellationAPI 或路径 ecommerce.account.applyCancelWithdraw。
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/partner/4012488950.md
    */
-  create(params: Types.LegacyCancellationWithdrawalCreateParams, options?: RequestOptions) {
+  create(
+    params: Types.LegacyCancellationWithdrawalCreateParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.LegacyCancellationWithdrawalCreated> {
     return this.#executor.request('partner.mchOperate.risk.withdrawlApply.create', params, options)
   }
   /** 按商户提现申请单号查询旧流程出款状态与银行退票。可显式开启瞬时故障重试。
@@ -7102,7 +8193,7 @@ export class PartnerMchOperateRiskWithdrawlApply {
     options?: RequestOptions,
   ): APIPromise<Types.LegacyCancellationWithdrawal>
   /** 按商户提现申请单号查询旧流程出款状态与银行退票或按微信支付提现申请单号查询旧流程出款状态与银行退票。平台商户，可显式开启瞬时故障重试。
-   * @deprecated 注销旧流程将逐步下线。新接入优先使用 ecommerce.account.applyCancelWithdraw。
+   * @deprecated 注销旧流程将逐步下线。新接入优先使用 pay/ecommerce 的 PartnerCancellationAPI 或路径 ecommerce.account.applyCancelWithdraw。
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/partner/4012476164.md
    * @see https://pay.weixin.qq.com/doc/v3/partner/4012778400.md
@@ -7111,14 +8202,17 @@ export class PartnerMchOperateRiskWithdrawlApply {
     params: Types.LegacyCancellationWithdrawalGetParams,
     options?: RequestOptions,
   ): APIPromise<Types.LegacyCancellationWithdrawal>
-  get(params: Types.LegacyCancellationWithdrawalGetParams, options?: RequestOptions) {
+  get(
+    params: Types.LegacyCancellationWithdrawalGetParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.LegacyCancellationWithdrawal> {
     return this.#executor.request('partner.mchOperate.risk.withdrawlApply.get', params, options)
   }
 }
 export interface PartnerMchOperateRiskWithdrawlApplyResource extends PartnerMchOperateRiskWithdrawlApply {}
 export class PartnerMchOperateRisk {
-  readonly #executor: Executor
-  constructor(executor: Executor) {
+  readonly #executor: ClientPort
+  constructor(executor: ClientPort) {
     this.#executor = executor
   }
   #withdrawlApply?: PartnerMchOperateRiskWithdrawlApply
@@ -7128,8 +8222,8 @@ export class PartnerMchOperateRisk {
 }
 export interface PartnerMchOperateRiskResource extends PartnerMchOperateRisk {}
 export class PartnerMchOperate {
-  readonly #executor: Executor
-  constructor(executor: Executor) {
+  readonly #executor: ClientPort
+  constructor(executor: ClientPort) {
     this.#executor = executor
   }
   #risk?: PartnerMchOperateRisk
@@ -7139,8 +8233,8 @@ export class PartnerMchOperate {
 }
 export interface PartnerMchOperateResource extends PartnerMchOperate {}
 export class PartnerApply4subjectApplymentMerchants {
-  readonly #executor: Executor
-  constructor(executor: Executor) {
+  readonly #executor: ClientPort
+  constructor(executor: ClientPort) {
     this.#executor = executor
     this.state = this.state.bind(this)
   }
@@ -7148,7 +8242,10 @@ export class PartnerApply4subjectApplymentMerchants {
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/partner/4012467549.md
    */
-  state(params: Types.OpeningConfirmationStateParams, options?: RequestOptions) {
+  state(
+    params: Types.OpeningConfirmationStateParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.OpeningConfirmationState> {
     return this.#executor.request(
       'partner.apply4subject.applyment.merchants.state',
       params,
@@ -7158,8 +8255,8 @@ export class PartnerApply4subjectApplymentMerchants {
 }
 export interface PartnerApply4subjectApplymentMerchantsResource extends PartnerApply4subjectApplymentMerchants {}
 export class PartnerApply4subjectApplyment {
-  readonly #executor: Executor
-  constructor(executor: Executor) {
+  readonly #executor: ClientPort
+  constructor(executor: ClientPort) {
     this.#executor = executor
     this.create = this.create.bind(this)
     this.cancel = this.cancel.bind(this)
@@ -7169,21 +8266,27 @@ export class PartnerApply4subjectApplyment {
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/partner/4012722388.md
    */
-  create(params: Types.OpeningApplicationCreateParams, options?: RequestOptions) {
+  create(
+    params: Types.OpeningApplicationCreateParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.OpeningApplicationCreated> {
     return this.#executor.request('partner.apply4subject.applyment.create', params, options)
   }
   /** 按业务申请编号或微信支付申请单号撤销开户意愿申请，结果不明时先查单。渠道商、银行、支付机构，不自动重试。
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/partner/4012697627.md
    */
-  cancel(params: Types.OpeningApplicationCancelParams, options?: RequestOptions) {
+  cancel(params: Types.OpeningApplicationCancelParams, options?: RequestOptions): APIPromise<void> {
     return this.#executor.request('partner.apply4subject.applyment.cancel', params, options)
   }
   /** 查询开户意愿申请单审核结果，审核通过后仍须核实授权。渠道商、银行、支付机构，可显式开启瞬时故障重试。
    * @throws 请求校验失败、验签失败或平台返回业务错误时抛出 WeChatPayError 的子类。
    * @see https://pay.weixin.qq.com/doc/v3/partner/4012697715.md
    */
-  get(params: Types.OpeningApplicationGetParams, options?: RequestOptions) {
+  get(
+    params: Types.OpeningApplicationGetParams,
+    options?: RequestOptions,
+  ): APIPromise<Types.OpeningApplication> {
     return this.#executor.request('partner.apply4subject.applyment.get', params, options)
   }
   #merchants?: PartnerApply4subjectApplymentMerchants
@@ -7193,8 +8296,8 @@ export class PartnerApply4subjectApplyment {
 }
 export interface PartnerApply4subjectApplymentResource extends PartnerApply4subjectApplyment {}
 export class PartnerApply4subject {
-  readonly #executor: Executor
-  constructor(executor: Executor) {
+  readonly #executor: ClientPort
+  constructor(executor: ClientPort) {
     this.#executor = executor
   }
   #applyment?: PartnerApply4subjectApplyment
@@ -7204,8 +8307,8 @@ export class PartnerApply4subject {
 }
 export interface PartnerApply4subjectResource extends PartnerApply4subject {}
 export class PartnerResources {
-  readonly #executor: Executor
-  constructor(executor: Executor) {
+  readonly #executor: ClientPort
+  constructor(executor: ClientPort) {
     this.#executor = executor
   }
   #pay?: PartnerPay

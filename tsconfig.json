@@ -18,7 +18,37 @@
       "wechatpay-next": ["./src/index.ts"],
       "wechatpay-next/x402": ["./src/x402/index.ts"],
       "wechatpay-next/v2": ["./src/v2/index.ts"],
-      "wechatpay-next/callbacks": ["./src/callbacks/index.ts"]
+      "wechatpay-next/callbacks": ["./src/callbacks/index.ts"],
+      "wechatpay-next/v3": ["./src/v3/index.ts"],
+      "wechatpay-next/v3/api/pay": ["./src/generated/v3-api-pay.ts"],
+      "wechatpay-next/v3/api/pay/ecommerce": ["./src/generated/v3-api-pay-ecommerce.ts"],
+      "wechatpay-next/v3/api/pay/score": ["./src/generated/v3-api-pay-score.ts"],
+      "wechatpay-next/v3/api/pay/score/parking": ["./src/generated/v3-api-pay-score-parking.ts"],
+      "wechatpay-next/v3/api/pay/mobile-plus": ["./src/generated/v3-api-pay-mobile-plus.ts"],
+      "wechatpay-next/v3/api/pay/ecommerce/legacy": [
+        "./src/generated/v3-api-pay-ecommerce-legacy.ts"
+      ],
+      "wechatpay-next/v3/api/pay/papay": ["./src/generated/v3-api-pay-papay.ts"],
+      "wechatpay-next/v3/api/profit-sharing": ["./src/generated/v3-api-profit-sharing.ts"],
+      "wechatpay-next/v3/api/brand": ["./src/generated/v3-api-brand.ts"],
+      "wechatpay-next/v3/api/cross-border": ["./src/generated/v3-api-cross-border.ts"],
+      "wechatpay-next/v3/api/invoice": ["./src/generated/v3-api-invoice.ts"],
+      "wechatpay-next/v3/api/marketing": ["./src/generated/v3-api-marketing.ts"],
+      "wechatpay-next/v3/api/marketing/favor": ["./src/generated/v3-api-marketing-favor.ts"],
+      "wechatpay-next/v3/api/marketing/busi-favor": [
+        "./src/generated/v3-api-marketing-busi-favor.ts"
+      ],
+      "wechatpay-next/v3/api/marketing/pay-gift": ["./src/generated/v3-api-marketing-pay-gift.ts"],
+      "wechatpay-next/v3/api/marketing/product-coupon": [
+        "./src/generated/v3-api-marketing-product-coupon.ts"
+      ],
+      "wechatpay-next/v3/api/medical": ["./src/generated/v3-api-medical.ts"],
+      "wechatpay-next/v3/api/merchant": ["./src/generated/v3-api-merchant.ts"],
+      "wechatpay-next/v3/api/merchant/service": ["./src/generated/v3-api-merchant-service.ts"],
+      "wechatpay-next/v3/api/parking": ["./src/generated/v3-api-parking.ts"],
+      "wechatpay-next/v3/api/security": ["./src/generated/v3-api-security.ts"],
+      "wechatpay-next/v3/api/transfer": ["./src/generated/v3-api-transfer.ts"],
+      "wechatpay-next/v3/api/transfer/batch": ["./src/generated/v3-api-transfer-batch.ts"]
     }
   },
   "include": ["src", "examples", "tests/*/*.test.ts"]

@@ -1,4 +1,5 @@
 import { systemSources } from '../auth/shared.js'
+import { parseJSON } from '../core/json.js'
 import {
   HTTPError,
   RequestValidationError,
@@ -34,7 +35,7 @@ export interface X402DeliveryOptions {
 export function paymentCode(bytes: Buffer, status: number) {
   let data: unknown
   try {
-    data = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(bytes))
+    data = parseJSON(new TextDecoder('utf-8', { fatal: true }).decode(bytes)).value
   } catch {
     if (status !== route.status) throw new HTTPError(route.id, status)
     throw new ResponseValidationError(route.id)

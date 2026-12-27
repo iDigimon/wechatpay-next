@@ -1,4 +1,4 @@
-import type { Merchant } from '../auth/merchant.js'
+import type { MerchantIdentity } from '../auth/merchant.js'
 import { RequestValidationError } from '../core/errors.js'
 import { matchesIdentity } from './identity.js'
 
@@ -49,7 +49,7 @@ export function matchesBusinessCircle(
   _model: string,
   data: Record<string, unknown>,
   params: Record<string, unknown>,
-  merchant: Merchant,
+  merchant: MerchantIdentity,
 ) {
   if (
     ['openid', 'appid', 'brandid', 'sub_mchid'].some(

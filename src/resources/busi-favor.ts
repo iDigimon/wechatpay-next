@@ -1,4 +1,4 @@
-import type { Merchant } from '../auth/merchant.js'
+import type { MerchantIdentity } from '../auth/merchant.js'
 import { ConfigurationError, RequestValidationError } from '../core/errors.js'
 import type {
   BusiFavorCoupon,
@@ -104,7 +104,7 @@ function validateStock(operation: string, stock: BusiFavorStockCreateParams) {
 export function validateBusiFavor(
   operation: string,
   values: Record<string, unknown>,
-  merchant: Merchant,
+  merchant: MerchantIdentity,
 ) {
   for (const k of ['openid', 'coupon_code', 'stock_id']) {
     const id = values[k]
@@ -157,7 +157,7 @@ export function matchesBusiFavor(
   model: string,
   data: Record<string, unknown>,
   params: Record<string, unknown>,
-  merchant: Merchant,
+  merchant: MerchantIdentity,
 ) {
   if (!marketingIdentity(data, merchant, params.appid)) return false
   if (model === 'BusiFavorStockCreated')

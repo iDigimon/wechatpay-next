@@ -1,4 +1,4 @@
-import type { Merchant } from '../auth/merchant.js'
+import type { FieldDecryptor, MerchantIdentity } from '../auth/merchant.js'
 import { RequestValidationError, ResponseValidationError } from '../core/errors.js'
 import type {
   BrandMemberCard,
@@ -331,7 +331,7 @@ export function matchesBrandMember(
   model: string,
   data: Fields,
   params: Fields,
-  merchant: Merchant,
+  merchant: MerchantIdentity,
 ) {
   function matches(row: Fields) {
     // 会员模板的 appid 是品牌绑定的商家应用，独立于服务商应用。
@@ -378,7 +378,7 @@ export function acceptBrandMember(
   operation: string,
   data: unknown,
   params: Fields,
-  merchant: Merchant,
+  merchant: FieldDecryptor,
 ) {
   const rows = operation.endsWith('.list')
     ? ((data as BrandMemberUserCardPage).data ?? [])

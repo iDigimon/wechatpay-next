@@ -86,6 +86,8 @@ test('普通支付和合单核对平台应用、二级商户、同单身份和�
   }
   for (const change of [
     { sp_mchid: '1900000099' },
+    { sub_mchid: v.mchId },
+    { mch_id: v.mchId },
     { mchid: v.mchId },
     { payer: { ...paid.payer, sub_openid: 'oInvalid' } },
     { amount: { ...paid.amount, payer_total: paid.amount.total + 1 } },
@@ -98,6 +100,13 @@ test('普通支付和合单核对平台应用、二级商户、同单身份和�
       { code: 'RESOURCE' },
     )
   const [first, second] = [combine.sub_orders[0]!, combine.sub_orders[1]!]
+  await assert.rejects(
+    notify.parse({
+      scenario: 'partner_ecommerce_combine',
+      ...encrypted(basket, { mch_id: v.mchId }),
+    }),
+    { code: 'RESOURCE' },
+  )
   const bound = notify.forSubMerchant(first.sub_mchid)
   await assert.rejects(
     bound.parse({ scenario: 'partner_ecommerce_combine', ...signed(basket.raw) }),
@@ -111,6 +120,7 @@ test('普通支付和合单核对平台应用、二级商户、同单身份和�
     { attach: undefined },
     { mchid: '1900000999' },
     { sub_mchid: undefined },
+    { sub_mchid: v.mchId },
     { trade_state: 'REFUND' },
     { amount: { ...first.amount, payer_amount: first.amount.total_amount + 1 } },
     { transaction_id: second.transaction_id },
@@ -138,6 +148,8 @@ test('垫资退款来源、金额和成功时间随退款状态核对，异常�
       { out_refund_no: 'abc/xyz' },
       { sp_mchid: undefined },
       { sub_mchid: undefined },
+      { sub_mchid: v.mchId },
+      { mch_id: v.mchId },
       { mchid: v.mchId },
       ...[
         { refund: 1201 },

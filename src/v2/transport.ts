@@ -2,6 +2,7 @@ import https from 'node:https'
 import { createSecureContext, type SecureContextOptions } from 'node:tls'
 import { ConfigurationError } from '../core/errors.js'
 import { toResponse } from '../transport/requests.js'
+import type { EntityOperation } from './operations.js'
 import { v2Routes, type V2Operation } from '../generated/v2.js'
 
 const merchantOrigin = 'https://api.mch.weixin.qq.com'
@@ -113,20 +114,23 @@ export class V2Sender {
     this.#ordinary = ordinary
     this.#certified = certified
   }
-  select(name: V2Operation) {
+  select(name: V2Operation, entity?: EntityOperation) {
     const route = v2Routes[name]
+    const path = entity?.policy?.path ?? route.path
     const transport = route.cert ? this.#certified : this.#ordinary
-    if (!transport) throw new ConfigurationError('v2.' + name, 'certificate')
+    if (!transport) throw new ConfigurationError('v2.' + (entity?.name ?? name), 'certificate')
     const method = 'method' in route ? route.method : 'POST'
-    return (body: Buffer, signal: AbortSignal, query?: string) =>
-      transport.send({
-        origin:
-          name === 'risk.getPublicKey'
-            ? v2Routes['risk.getPublicKey'].origin
-            : route.profile === 'face'
-              ? faceOrigin
-              : merchantOrigin,
-        target: query === undefined ? route.path : route.path + '?' + query,
+    const origin =
+      name === 'risk.getPublicKey'
+        ? v2Routes['risk.getPublicKey'].origin
+        : route.profile === 'face'
+          ? faceOrigin
+          : merchantOrigin
+    return (body: Buffer, signal: AbortSignal, query?: string) => {
+      const target = query === undefined ? path : path + '?' + query
+      const response = transport.send({
+        origin,
+        target,
         method,
         signal,
         body,
@@ -137,5 +141,7 @@ export class V2Sender {
           'Accept-Encoding': 'identity',
         },
       })
+      return { url: origin + target, response }
+    }
   }
 }

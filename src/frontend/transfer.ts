@@ -1,4 +1,4 @@
-import type { Merchant } from '../auth/merchant.js'
+import type { Merchant, MerchantIdentity } from '../auth/merchant.js'
 import { ConfigurationError, RequestValidationError } from '../core/errors.js'
 import { hasOnlyDataFields } from '../resources/input.js'
 import { Frontend, type AppPlatform } from './index.js'
@@ -19,10 +19,10 @@ export interface TransferAppLaunch {
 
 /** 直连商户的客户端调起参数。服务商客户端仅提供支付调起。 */
 export class MerchantFrontend extends Frontend {
-  readonly #merchant: Merchant
+  readonly #merchant: MerchantIdentity
   constructor(merchant: Merchant) {
     super(merchant)
-    this.#merchant = merchant
+    this.#merchant = merchant.identity
     this.transfer = this.transfer.bind(this)
   }
   /** 本地生成收款或授权调起参数。APP 的 query 已编码，请勿再次编码。 */

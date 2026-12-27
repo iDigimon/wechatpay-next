@@ -1,4 +1,4 @@
-import type { Merchant } from '../auth/merchant.js'
+import type { MerchantIdentity } from '../auth/merchant.js'
 import { validMerchant } from '../auth/shared.js'
 import { RequestValidationError } from '../core/errors.js'
 import type {
@@ -19,7 +19,7 @@ function validAccount(type: unknown, value: string) {
 export function validateBrandSharing(
   operation: string,
   params: Record<string, unknown>,
-  merchant: Merchant,
+  merchant: MerchantIdentity,
 ) {
   // 品牌主可以是收款方。平台服务商不能冒用其签名商户号作为品牌主或原单收款方。
   for (const field of ['sub_mchid', 'brand_mchid'])
@@ -78,7 +78,7 @@ export function matchesBrandSharing(
   model: string,
   data: Record<string, unknown>,
   params: Record<string, unknown>,
-  merchant: Merchant,
+  merchant: MerchantIdentity,
 ) {
   if (
     !matchesIdentity(

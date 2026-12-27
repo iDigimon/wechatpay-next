@@ -1,6 +1,7 @@
 import { RequestValidationError, ResponseValidationError } from '../core/errors.js'
 import { isRecord } from '../resources/input.js'
 import { indexedRows, type ResponseFields } from './indexed.js'
+import { validPapayTime } from './papay-formats.js'
 import type { V2Result } from './response.js'
 import type { Fields } from './xml.js'
 
@@ -115,6 +116,8 @@ function refundRows(data: ResponseFields) {
       !Number(refund_fee) ||
       ids.has(refund_id) ||
       numbers.has(out_refund_no) ||
+      (row.refund_success_time !== undefined &&
+        (refund_status !== 'SUCCESS' || !validPapayTime(row.refund_success_time))) ||
       !validRefundAmounts(row, data) ||
       coupons === undefined
     )
@@ -129,10 +132,14 @@ function refundRows(data: ResponseFields) {
     numbers.add(out_refund_no)
     result.push({ ...row, index, refund_id, out_refund_no, refund_fee, refund_status })
   }
-  // 分页和可选列会使本页实际可见的金额少于整单合计，只校验上界。
+  // 只在本页覆盖全部退款且每一笔都已成功时核对合计。分页或仍在处理时只校验上界。
   if (
     exceeds(successful.refund, data.total_fee) ||
     exceeds(successful.refund, data.refund_fee) ||
+    (data.refund_fee !== undefined &&
+      rows.size === Number(data.total_refund_count) &&
+      result.every((row) => row.refund_status === 'SUCCESS') &&
+      successful.refund !== Number(data.refund_fee)) ||
     exceeds(successful.cash, data.cash_fee) ||
     exceeds(successful.coupons, data.coupon_refund_fee) ||
     exceeds(successful.settlement, data.settlement_total_fee)

@@ -1,4 +1,4 @@
-import type { Merchant } from '../auth/merchant.js'
+import type { FieldDecryptor, MerchantIdentity } from '../auth/merchant.js'
 import { RequestValidationError, ResponseValidationError } from '../core/errors.js'
 import type { Operation } from '../core/operation.js'
 import type {
@@ -21,7 +21,7 @@ const historyLimit = 300
 export function validateComplaintQuery(
   operation: string,
   values: Record<string, unknown>,
-  merchant: Merchant,
+  merchant: MerchantIdentity,
 ) {
   if (
     typeof values.limit === 'number' &&
@@ -103,7 +103,7 @@ export function matchesComplaintQuery(
   model: string,
   value: Record<string, unknown>,
   params: Record<string, unknown>,
-  merchant: Merchant,
+  merchant: MerchantIdentity,
 ) {
   const { role, mchId, appId } = merchant
   const expected = role === 'merchant' ? mchId : params.complainted_mchid
@@ -163,7 +163,7 @@ export function matchesComplaintQuery(
 }
 
 /** 只在验签、模型检查和整页归属核验成功后解密。协商历史不含联系方式。 */
-export function acceptComplaintQuery(op: Operation, data: unknown, merchant: Merchant) {
+export function acceptComplaintQuery(op: Operation, data: unknown, merchant: FieldDecryptor) {
   function decrypt(row: ComplaintSummary) {
     if (row.payer_phone === undefined) return
     const phone = merchant.decryptText(op.id, row.payer_phone)

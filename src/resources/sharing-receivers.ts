@@ -1,4 +1,4 @@
-import type { Merchant } from '../auth/merchant.js'
+import type { FieldDecryptor } from '../auth/merchant.js'
 import type { TrustStore } from '../auth/platform.js'
 import { validMerchant } from '../auth/shared.js'
 import { RequestValidationError, ResponseValidationError } from '../core/errors.js'
@@ -28,7 +28,7 @@ export function acceptSharingReceiver(
   op: Operation,
   data: unknown,
   params: Record<string, unknown>,
-  merchant: Merchant,
+  merchant: FieldDecryptor,
 ) {
   if (!isReceiverOperation(op)) return
   const receiver = data as Record<string, unknown>

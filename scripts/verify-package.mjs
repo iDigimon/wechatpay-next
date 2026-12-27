@@ -15,6 +15,8 @@ import { tmpdir } from 'node:os'
 import { basename, delimiter, join, posix, resolve } from 'node:path'
 import { strict as assert } from 'node:assert'
 import { verifyEditor } from '../tests/package/editor.mjs'
+import { verifyEntityDeclarations } from '../tests/package/entity-declarations.mjs'
+import { entities, products } from '../tests/package/entities.mjs'
 import { declarationTests } from '../tests/package/v3-paths.mjs'
 
 const examples = [
@@ -116,6 +118,9 @@ const examples = [
   'v2-launch.ts',
   'v2-sandbox.ts',
   'x402.ts',
+  'v3-entities.ts',
+  'v2-entities.ts',
+  'x402-entities.ts',
 ]
 const dir = mkdtempSync(join(tmpdir(), 'wechatpay-pack-'))
 const pkg = JSON.parse(readFileSync('package.json', 'utf8'))
@@ -170,11 +175,26 @@ try {
   for (const key of ['name', 'version', 'engines', 'dependencies', 'peerDependencies', 'exports'])
     assert.deepEqual(manifest[key], pkg[key])
   assert.equal(manifest.engines.node, '>=22.0.0')
-  for (const name of ['.', './callbacks', './v2', './x402'])
+  const entries = ['.', './callbacks', './v2', './x402', './v3', ...products.map((p) => './' + p)]
+  assert.deepEqual(new Set(Object.keys(manifest.exports)), new Set([...entries, './package.json']))
+  const { paths } = JSON.parse(readFileSync('tsconfig.json', 'utf8')).compilerOptions
+  for (const name of entries) {
+    const publicName = manifest.name + name.slice(1)
+    const base = name === '.' ? 'index' : name.slice(2).replaceAll('/', '-')
+    const source = name.startsWith('./v3/api/')
+      ? './src/generated/' + base + '.ts'
+      : './src' + name.slice(1) + '/index.ts'
+    assert.deepEqual(paths[publicName], [source], publicName)
+    assert(statSync(source).isFile(), publicName + ' 缺少源码')
+    assert.deepEqual(manifest.exports[name], {
+      import: { types: './dist/' + base + '.d.ts', default: './dist/' + base + '.js' },
+      require: { types: './dist/' + base + '.d.cts', default: './dist/' + base + '.cjs' },
+    })
     for (const mode of ['import', 'require']) {
       for (const target of Object.values(manifest.exports[name][mode]))
         assert(members.includes('package/' + target.slice(2)), target)
     }
+  }
   const current = createRequire(import.meta.url)('zod/package.json').version
   for (const version of new Set(['3.23.0', '4.0.0', current])) verifyConsumer(file, version)
   // 保留一次无显式 peer 的安装，核实 npm 自动解析。
@@ -263,7 +283,8 @@ function verifyConsumer(file, expected) {
   }
   copyFileSync('tests/package/mixed.mts', join(cwd, 'mixed.mts'))
   copyFileSync('tests/package/entries.mjs', join(cwd, 'entries.mjs'))
-  run(process.execPath, ['entries.mjs', pkg.version])
+  writeFileSync(join(cwd, 'entities.json'), JSON.stringify(entities))
+  run(process.execPath, ['--import', resolve('tests/guard.mjs'), 'entries.mjs', pkg.version])
   writeFileSync(
     join(cwd, 'consumer.cts'),
     `import W = require('wechatpay-next')
@@ -300,6 +321,7 @@ void p
   // 单独验证封装库的声明生成。下游只读取生成的声明，不能回退到原始 .mts。
   if (!expected) {
     const { wrapper, downstream } = declarationTests()
+    verifyEntityDeclarations(cwd)
     for (const name of ['v2-only', 'resources']) {
       const source = readFileSync('tests/package/' + name + '.mts', 'utf8')
       writeFileSync(join(cwd, name + '.mts'), name === 'resources' ? source + wrapper : source)

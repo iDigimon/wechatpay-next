@@ -1,4 +1,4 @@
-import type { Merchant } from '../auth/merchant.js'
+import type { MerchantIdentity } from '../auth/merchant.js'
 import { validAppId } from '../auth/shared.js'
 import { RequestValidationError } from '../core/errors.js'
 import type { FavorCoupon, FavorStock, FavorStockCreateParams } from '../generated/models.js'
@@ -146,7 +146,7 @@ export function matchesFavor(
   model: string,
   data: Record<string, unknown>,
   params: Record<string, unknown>,
-  merchant: Merchant,
+  merchant: MerchantIdentity,
 ) {
   const callback = model === 'FavorCallback' || model === 'FavorCallbackUpdated'
   function matches(row: Record<string, unknown>) {

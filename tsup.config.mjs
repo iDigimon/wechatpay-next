@@ -6,7 +6,16 @@ const entry = {
   index: 'src/index.ts',
   callbacks: 'src/callbacks/index.ts',
   v2: 'src/v2/index.ts',
+  v3: 'src/v3/index.ts',
   x402: 'src/x402/index.ts',
+}
+// 产品子路径使用显式导出，构建时统一指向扁平产物。
+const manifest = createRequire(import.meta.url)('./package.json')
+for (const path of Object.keys(manifest.exports)) {
+  if (!path.startsWith('./v3/api/')) continue
+  const name = path.slice(2).replaceAll('/', '-')
+  if (Object.hasOwn(entry, name)) throw new Error('构建入口重名 ' + name)
+  entry[name] = 'src/generated/' + name + '.ts'
 }
 export default defineConfig([
   {

@@ -1,0 +1,242 @@
+{
+  "pay.unifiedOrder": [
+    "OrderAPI",
+    "create",
+    true
+  ],
+  "pay.orderQuery": [
+    "OrderAPI",
+    "query",
+    true
+  ],
+  "pay.closeOrder": [
+    "OrderAPI",
+    "close",
+    true
+  ],
+  "pay.microPay": [
+    "OrderAPI",
+    "microPay",
+    true
+  ],
+  "secapi.pay.reverse": [
+    "OrderAPI",
+    "reverse",
+    true
+  ],
+  "secapi.pay.refund": [
+    "RefundAPI",
+    "create",
+    true
+  ],
+  "pay.refundQuery": [
+    "RefundAPI",
+    "query",
+    true
+  ],
+  "pay.downloadBill": [
+    "BillAPI",
+    "downloadTrade",
+    true
+  ],
+  "pay.downloadFundFlow": [
+    "BillAPI",
+    "downloadFundFlow",
+    true
+  ],
+  "tools.authCodeToOpenId": [
+    "ToolAPI",
+    "authCodeToOpenId",
+    true
+  ],
+  "payitil.report": [
+    "ToolAPI",
+    "report",
+    true
+  ],
+  "mmpaymkttransfers.sendRedPack": [
+    "RedPacketAPI",
+    "send",
+    true
+  ],
+  "mmpaymkttransfers.getHbInfo": [
+    "RedPacketAPI",
+    "query",
+    true
+  ],
+  "mmpaymkttransfers.sendWorkWxRedPack": [
+    "WorkRedPacketAPI",
+    "send",
+    false
+  ],
+  "mmpaymkttransfers.queryWorkWxRedPack": [
+    "WorkRedPacketAPI",
+    "query",
+    false
+  ],
+  "mmpaymkttransfers.promotion.payWwSpTrans2Pocket": [
+    "WorkPaymentAPI",
+    "create",
+    false
+  ],
+  "mmpaymkttransfers.promotion.queryWwSpTrans2Pocket": [
+    "WorkPaymentAPI",
+    "query",
+    false
+  ],
+  "cgiBin.mch.customs.customDeclareOrder": [
+    "DeclarationAPI",
+    "create",
+    false
+  ],
+  "cgiBin.mch.customs.customDeclareQuery": [
+    "DeclarationAPI",
+    "query",
+    false
+  ],
+  "cgiBin.mch.newCustoms.customDeclareRedeclare": [
+    "DeclarationAPI",
+    "redeclare",
+    false
+  ],
+  "face.getWxPayFaceAuthInfo": [
+    "ToolAPI",
+    "faceAuthInfo",
+    true
+  ],
+  "tools.shortUrl": [
+    "ToolAPI",
+    "shortUrl",
+    true
+  ],
+  "secapi.pay.profitSharing": [
+    "ProfitSharingOrderAPI",
+    "create",
+    true
+  ],
+  "secapi.pay.multiProfitSharing": [
+    "ProfitSharingOrderAPI",
+    "createMultiple",
+    true
+  ],
+  "pay.profitSharingQuery": [
+    "ProfitSharingOrderAPI",
+    "query",
+    true
+  ],
+  "pay.profitSharingAddReceiver": [
+    "ProfitSharingReceiverAPI",
+    "add",
+    true
+  ],
+  "pay.profitSharingRemoveReceiver": [
+    "ProfitSharingReceiverAPI",
+    "remove",
+    true
+  ],
+  "secapi.pay.profitSharingFinish": [
+    "ProfitSharingOrderAPI",
+    "finish",
+    true
+  ],
+  "pay.profitSharingOrderAmountQuery": [
+    "ProfitSharingOrderAPI",
+    "queryAmount",
+    true
+  ],
+  "secapi.pay.profitSharingReturn": [
+    "ProfitSharingReturnOrderAPI",
+    "create",
+    true
+  ],
+  "pay.profitSharingReturnQuery": [
+    "ProfitSharingReturnOrderAPI",
+    "query",
+    true
+  ],
+  "papay.preEntrustWeb": [
+    "PapayContractAPI",
+    "preEntrustWeb",
+    true
+  ],
+  "papay.h5EntrustWeb": [
+    "PapayContractAPI",
+    "h5EntrustWeb",
+    true
+  ],
+  "pay.contractOrder": [
+    "PapayPaymentAPI",
+    "contractOrder",
+    false
+  ],
+  "pay.papPayApply": [
+    "PapayPaymentAPI",
+    "apply",
+    true
+  ],
+  "papay.orderQuery": [
+    "PapayOrderAPI",
+    "query",
+    true
+  ],
+  "papay.refund": [
+    "PapayRefundAPI",
+    "create",
+    true
+  ],
+  "papay.refundQuery": [
+    "PapayRefundAPI",
+    "query",
+    true
+  ],
+  "papay.deleteContract": [
+    "PapayContractAPI",
+    "delete",
+    true
+  ],
+  "papay.queryContract": [
+    "PapayContractAPI",
+    "query",
+    true
+  ],
+  "mmpaymkttransfers.sendMiniProgramHb": [
+    "RedPacketAPI",
+    "sendMiniProgram",
+    false
+  ],
+  "risk.getPublicKey": [
+    "BankAPI",
+    "getPublicKey",
+    false
+  ],
+  "mmpaysptrans.payBank": [
+    "BankAPI",
+    "create",
+    false
+  ],
+  "mmpaysptrans.queryBank": [
+    "BankAPI",
+    "query",
+    false
+  ],
+  "xdc.apiV2GetSignKey.sign.getSignKey": [
+    "SignKeyAPI",
+    "initialize",
+    false
+  ],
+  "xdc.apiV2Sandbox.pay.microPay": [
+    "SandboxOrderAPI",
+    "microPay",
+    false
+  ],
+  "xdc.apiV2Sandbox.pay.orderQuery": [
+    "SandboxOrderAPI",
+    "query",
+    false
+  ],
+  "xdc.apiV2Sandbox.secapi.pay.reverse": [
+    "SandboxOrderAPI",
+    "reverse",
+    false
+  ]
+}

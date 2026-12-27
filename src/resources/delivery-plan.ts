@@ -1,4 +1,4 @@
-import type { Merchant } from '../auth/merchant.js'
+import type { MerchantIdentity } from '../auth/merchant.js'
 import { RequestValidationError } from '../core/errors.js'
 import type { DeliveryPlan, DeliveryPlanPage } from '../generated/models.js'
 import { matchesIdentity } from './identity.js'
@@ -106,7 +106,12 @@ export function validPromotion(model: string, data: Fields) {
   )
 }
 
-export function matchesPromotion(model: string, data: Fields, params: Fields, merchant: Merchant) {
+export function matchesPromotion(
+  model: string,
+  data: Fields,
+  params: Fields,
+  merchant: MerchantIdentity,
+) {
   if (model === 'GoldPlanMerchant')
     return (
       data.sub_mchid === params.sub_mchid &&

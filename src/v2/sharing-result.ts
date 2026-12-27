@@ -5,7 +5,7 @@ import { paymentDateTime } from '../resources/formats.js'
 import { isRecord } from '../resources/input.js'
 import { compactDate } from './fields.js'
 import type { V2Result } from './response.js'
-import type { V2SharingAccount, V2SharingAllocation } from './sharing-input.js'
+import type { V2SharingAllocation, V2SharingAccount } from './sharing-input.js'
 import type { Fields } from './xml.js'
 
 type SharingOrder =
@@ -40,9 +40,13 @@ export interface V2SharingDetail {
   /** 分账金额，单位为分。查询时可能与描述一同省略。 */
   amount?: number
   description?: string
-  /** 申请返回 RFC3339，查询返回 yyyyMMddHHmmss，保留原格式。 */
+  /** 直连申请返回 RFC3339，服务商申请和查询返回 yyyyMMddHHmmss，保留原格式。 */
   finish_time?: string
   fail_reason?: string
+}
+
+export type V2PartnerSharingDetail = Omit<V2SharingDetail, 'type'> & {
+  type: V2SharingDetail['type'] | 'PERSONAL_SUB_OPENID'
 }
 
 function text(value: unknown, max: number): value is string {
@@ -64,12 +68,18 @@ function json(raw: unknown, limit: number) {
 }
 
 // 只解析已验签的 JSON，不能先序列化再验签。查询与申请的接收方字段和时间格式各异。
-function detail(row: unknown, query: boolean): V2SharingDetail | undefined {
+function detail(
+  row: unknown,
+  query: boolean,
+  partner: boolean,
+): V2PartnerSharingDetail | undefined {
   if (!isRecord(row)) return
   const { type, detail_id, amount, description, result, finish_time, fail_reason } = row
-  const account = query ? row.account : row.receiver_account
+  const account = query || partner ? row.account : row.receiver_account
   if (
-    (type !== 'MERCHANT_ID' && type !== 'PERSONAL_OPENID') ||
+    (type !== 'MERCHANT_ID' &&
+      type !== 'PERSONAL_OPENID' &&
+      !(partner && type === 'PERSONAL_SUB_OPENID')) ||
     !text(account, 64) ||
     !text(detail_id, 64) ||
     (type === 'MERCHANT_ID' && !validMerchant(account)) ||
@@ -81,7 +91,7 @@ function detail(row: unknown, query: boolean): V2SharingDetail | undefined {
     (result !== 'SUCCESS' && result !== 'CLOSED' && result !== 'PENDING')
   )
     return
-  const item: V2SharingDetail = { type, account, detail_id, result }
+  const item: V2PartnerSharingDetail = { type, account, detail_id, result }
   if (!query || amount !== undefined || description !== undefined) {
     if (
       typeof amount !== 'number' ||
@@ -96,7 +106,7 @@ function detail(row: unknown, query: boolean): V2SharingDetail | undefined {
   if (result !== 'PENDING' || finish_time !== undefined) {
     if (
       !text(finish_time, 64) ||
-      !(query ? compactDate(finish_time, true) : paymentDateTime(finish_time))
+      !(query || partner ? compactDate(finish_time, true) : paymentDateTime(finish_time))
     )
       return
     item.finish_time = finish_time
@@ -108,20 +118,20 @@ function detail(row: unknown, query: boolean): V2SharingDetail | undefined {
   return item
 }
 
-function key(item: V2SharingAccount) {
+function key(item: Pick<V2PartnerSharingDetail, 'type' | 'account'>) {
   return item.type + ':' + item.account
 }
 
-function details(status: unknown, raw: unknown, query: boolean) {
+function details(status: unknown, raw: unknown, query: boolean, partner: boolean) {
   if (status !== 'PROCESSING' && status !== 'FINISHED') return
   const rows = json(raw, 10240)
   if (!Array.isArray(rows) || rows.length > 50 || (!rows.length && status === 'FINISHED')) return
   const accounts = new Set<string>()
   const ids = new Set<string>()
-  const result: V2SharingDetail[] = []
+  const result: V2PartnerSharingDetail[] = []
   let total = 0
   for (const row of rows) {
-    const item = detail(row, query)
+    const item = detail(row, query, partner)
     if (!item || (status === 'FINISHED' && item.result === 'PENDING')) return
     total += item.amount ?? 0
     const account = key(item)
@@ -134,9 +144,14 @@ function details(status: unknown, raw: unknown, query: boolean) {
 }
 
 /** 解析已验签的分账申请或查询结果。不会更改 XML 字段，也不替代申请记录核对。 */
-export function parseV2SharingReceivers(result: V2Result<SharingOrder>): V2SharingDetail[] {
+export function parseV2SharingReceivers(
+  result: V2Result<SharingOrder> & { sub_mch_id: string },
+): V2PartnerSharingDetail[]
+export function parseV2SharingReceivers(result: V2Result<SharingOrder>): V2SharingDetail[]
+export function parseV2SharingReceivers(result: V2Result<SharingOrder>): V2PartnerSharingDetail[] {
   const rows =
-    isRecord(result) && details(result.status, result.receivers, result.appid === undefined)
+    isRecord(result) &&
+    details(result.status, result.receivers, result.appid === undefined, !!result.sub_mch_id)
   if (!rows) throw new ResponseValidationError('v2.profitSharing')
   return rows
 }
@@ -147,7 +162,7 @@ export function validSharingReceipt(data: Fields, sent: Fields) {
 
 export function validSharingOrder(data: Fields, sent: Fields) {
   if (!validSharingReceipt(data, sent)) return false
-  const rows = details(data.status, data.receivers, sent.receivers === undefined)
+  const rows = details(data.status, data.receivers, sent.receivers === undefined, !!sent.sub_mch_id)
   if (!rows) return false
   if (sent.receivers === undefined) return true
   // 请求在签名前已经校验并序列化，按发送的快照匹配，忽略回包顺序。

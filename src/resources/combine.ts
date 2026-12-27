@@ -1,4 +1,4 @@
-import type { Merchant } from '../auth/merchant.js'
+import type { MerchantIdentity } from '../auth/merchant.js'
 import { RequestValidationError } from '../core/errors.js'
 import type {
   CombineCloseOrder,
@@ -14,7 +14,11 @@ function validCount(orders: readonly unknown[], partner: boolean, partial = fals
 }
 
 /** 在请求模型校验后处理跨商品单约束。服务商号来自签名配置，不能由子单指定。 */
-export function prepareCombine(name: string, params: Record<string, unknown>, merchant: Merchant) {
+export function prepareCombine(
+  name: string,
+  params: Record<string, unknown>,
+  merchant: MerchantIdentity,
+) {
   if (
     !params.sub_orders ||
     !/^(?:v3\.)?(?:partner\.(?:ecommerce\.)?)?combineTransactions?\./.test(name)
@@ -28,6 +32,8 @@ export function prepareCombine(name: string, params: Record<string, unknown>, me
   )
     throw new RequestValidationError(name, 'sub_orders', 'invalid_combination')
   if (!partner) return
+  if (orders.some((order) => 'sub_mchid' in order && order.sub_mchid === merchant.mchId))
+    throw new RequestValidationError(name, 'sub_orders.sub_mchid', 'invalid_combination')
 
   if (params.combine_payer_info) {
     const payer = params.combine_payer_info as PartnerCombinePayer
@@ -53,6 +59,7 @@ export function validCombine(model: string, data: Record<string, unknown>) {
   for (const field of [
     'appid',
     'mchid',
+    'mch_id',
     'sp_appid',
     'sp_mchid',
     'sub_mchid',
@@ -82,7 +89,11 @@ export function validCombine(model: string, data: Record<string, unknown>) {
       amount,
     } = order
     if (partner) {
-      if (mchid !== combine_mchid || (sub_openid !== undefined && sub_appid === undefined))
+      if (
+        mchid !== combine_mchid ||
+        sub_mchid === combine_mchid ||
+        (sub_openid !== undefined && sub_appid === undefined)
+      )
         return false
     } else if (sub_mchid !== undefined || sub_appid !== undefined || sub_openid !== undefined)
       return false

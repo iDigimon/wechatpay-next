@@ -1,4 +1,4 @@
-import type { Merchant } from '../auth/merchant.js'
+import type { MerchantIdentity } from '../auth/merchant.js'
 import { RequestValidationError } from '../core/errors.js'
 import type {
   MobilePlusContract,
@@ -214,7 +214,12 @@ function sameParking(a: ParkingInfo, b: ParkingChargeInfo) {
 }
 
 /** 停车两种模式均返回 sp_mchid，高速查单两种模式均返回 mchid。 */
-export function matchesTraffic(model: string, data: Fields, params: Fields, merchant: Merchant) {
+export function matchesTraffic(
+  model: string,
+  data: Fields,
+  params: Fields,
+  merchant: MerchantIdentity,
+) {
   const { sp_mchid, sub_mchid, sub_appid, sub_openid, ...direct } = data
   const parking = model.includes('Parking')
   const partner = merchant.role === 'partner'
